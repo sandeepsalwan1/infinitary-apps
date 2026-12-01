@@ -357,6 +357,12 @@ export const computerMoveViewSchema = z.object({
    * holds, such as a move off a computer out of reach.
    */
   messages: z.enum(["wait", "reach"]).optional(),
+  /**
+   * The move was cancelled and the computer it stays on (`from`) has not
+   * confirmed the cancel yet; messages to it wait until it has. Absent
+   * otherwise.
+   */
+  cancelling: z.literal(true).optional(),
 });
 export type ComputerMoveView = z.infer<typeof computerMoveViewSchema>;
 

@@ -531,6 +531,9 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * behind what `from` holds (docs/helper.md, "Moving a task off a computer
  * that is out of reach"): it continues on `to` from `head`, the commit this
  * Mac held of its branch, brought home at `at` when that is known.
+ * `unconfirmed`: `from`'s heavy-run line has not yet answered an order that
+ * lists the task as moving, so the move does not look for its safe pause
+ * (docs/heavy-runs.md, "A task that moves").
  */
 export const computerMoveSchema = z.object({
   from: z.string().min(1),
@@ -544,8 +547,24 @@ export const computerMoveSchema = z.object({
   keep: z.array(z.string().min(1).max(4096)).max(256).optional(),
   away: z.object({ head: z.string().min(1), at: z.number().optional() }).optional(),
   problem: z.string().optional(),
+  unconfirmed: z.literal(true).optional(),
 });
 export type ComputerMove = z.infer<typeof computerMoveSchema>;
+
+/**
+ * A move cancelled while the computer it waited on had not yet confirmed
+ * the cancel (docs/heavy-runs.md, "A task that moves"): `from` still
+ * refuses the task's heavy runs until its line answers an order sent after
+ * the cancel, so messages to the task wait until then. `at` names this
+ * cancel, so an answer meant for an earlier one, or for a move asked again
+ * since, settles nothing. Written only by the host.
+ */
+export const moveCancelSchema = z.object({
+  from: z.string().min(1),
+  to: z.string().min(1),
+  at: z.number(),
+});
+export type MoveCancel = z.infer<typeof moveCancelSchema>;
 
 /**
  * The commit this Mac last brought home of the branch of a task that runs

@@ -82,6 +82,7 @@
     "other": "connaissances : {count}"
   },
   "recordMoreValidation": "validation en direct",
+  "recordMoveCancelling": "Déplacement annulé ; elle reste sur {computer}. Les messages qui lui sont adressés attendent que {computer} confirme l'annulation.",
   "recordMoveKeepsWorking": "D'ici là, elle continue de travailler.",
   "recordMoveMessagesWait": "Les messages qui lui sont adressés attendent qu'elle soit ouverte là-bas.",
   "recordOpenKeptEvidence": "Ouvrir la preuve conservée",

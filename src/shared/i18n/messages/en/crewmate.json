@@ -27,6 +27,7 @@
     "one": "+{count} line",
     "other": "+{count} lines"
   },
+  "crewmateMoveSourceConfirms": "{computer} confirms the move",
   "crewmateMoveSourceSilent": "{computer} is connected but does not answer, so the move cannot go on there",
   "crewmateNoOutput": "no output",
   "crewmateNoResult": "no result",

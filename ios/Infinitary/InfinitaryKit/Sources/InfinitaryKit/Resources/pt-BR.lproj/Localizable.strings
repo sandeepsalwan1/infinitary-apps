@@ -1002,6 +1002,7 @@
 "crewmateFold" = "recolher";
 "crewmateIdle" = "Ocioso";
 "crewmateInterruptHint" = "para interromper";
+"crewmateMoveSourceConfirms" = "%1$@ confirmar a mudança";
 "crewmateMoveSourceSilent" = "%1$@ está conectado, mas não responde, então a mudança não pode continuar lá";
 "crewmateNoOutput" = "sem saída";
 "crewmateNoResult" = "sem resultado";
@@ -2882,6 +2883,7 @@
 "recordMoreComputerChoice" = "a escolha do computador";
 "recordMoreDelivery" = "entrega";
 "recordMoreValidation" = "validação ao vivo";
+"recordMoveCancelling" = "Mudança cancelada; ela fica em %1$@. As mensagens para ela esperam até que %1$@ confirme o cancelamento.";
 "recordMoveKeepsWorking" = "Até lá, ela continua trabalhando.";
 "recordMoveMessagesWait" = "As mensagens para ela esperam até que ela esteja aberta lá.";
 "recordOpenKeptEvidence" = "Abrir a evidência guardada";

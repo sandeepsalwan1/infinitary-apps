@@ -166,10 +166,13 @@ Cancelling the move lets the task's claims in again.
 The home's own line reads the task's move from its record; a computer that runs work reads the home's list of tasks moving off it from the `moving` field of the `inf:computer:load` order, beside the overrides.
 The home sends that order at once when a move is asked for or cancelled, beside any round already on its way, rather than at its next two-second round.
 That computer's claims follow the new list from when its line answers the order.
-A move or a cancel counts only once that line answered an order carrying it (`ComputerLoads.confirm`), so a computer that is slow or does not answer never looks as if it had the change.
-Until then the answer to the move or the cancel says that computer has not confirmed it yet.
-A move does not look for its safe pause before that answer, so a run the line granted just before it had the move is read as running, and the move waits for it.
-A cancel brings the crewmate what waited for it only after that answer, so a run it starts on hearing it is not refused; the two-second rounds keep carrying the change until that computer answers.
+A move or a cancel counts only once that line answered an order carrying it (`ComputerLoads.confirm`, `SourceConfirmations`), so a computer that is slow or does not answer never looks as if it had the change.
+Until then the answer to the move or the cancel says that computer has not confirmed it yet, and the task's record keeps it unconfirmed, so a restart asks that line again.
+A move is written unconfirmed before anything reads it, and it does not look for its safe pause before that answer, at a turn's end, a command's exit or the shared tick alike; its footer says it moves once that computer confirms it.
+So a run the line granted just before it had the move is read as running, and the move waits for it.
+A cancel keeps the task's messages waiting until that answer, and its footer says so; then what waited reaches the crewmate, so a run it starts on hearing it is not refused.
+An answer settles only the move or cancel it was asked for: a cancel's late answer after the move was asked again brings nothing, and the move asked again waits for its own.
+The two-second rounds keep carrying the change until that computer answers.
 A move off a computer out of reach does not wait for an answer, since it leaves that computer as it is ([Running work for another Mac](helper.md)).
 A computer without that field ignores it, and a move off it waits for its waiting runs as before.
 

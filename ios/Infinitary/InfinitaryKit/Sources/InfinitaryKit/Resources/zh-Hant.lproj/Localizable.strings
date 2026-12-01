@@ -1002,6 +1002,7 @@
 "crewmateFold" = "收合";
 "crewmateIdle" = "閒置";
 "crewmateInterruptHint" = "可中斷";
+"crewmateMoveSourceConfirms" = "%1$@ 確認這次移動";
 "crewmateMoveSourceSilent" = "%1$@ 已連線但沒有回應，因此這次移動無法在那裡繼續";
 "crewmateNoOutput" = "沒有輸出";
 "crewmateNoResult" = "沒有結果";
@@ -2882,6 +2883,7 @@
 "recordMoreComputerChoice" = "電腦的選擇";
 "recordMoreDelivery" = "交付方式";
 "recordMoreValidation" = "實際驗證";
+"recordMoveCancelling" = "已取消移動，它留在 %1$@。在 %1$@ 確認取消之前，傳給它的訊息會等待。";
 "recordMoveKeepsWorking" = "在此之前，它會繼續工作。";
 "recordMoveMessagesWait" = "傳給它的訊息會等到它在那裡開啟後再送達。";
 "recordOpenKeptEvidence" = "開啟保存的證據";

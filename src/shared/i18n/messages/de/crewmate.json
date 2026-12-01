@@ -27,6 +27,7 @@
     "one": "+{count} Zeile",
     "other": "+{count} Zeilen"
   },
+  "crewmateMoveSourceConfirms": "{computer} den Umzug bestätigt",
   "crewmateMoveSourceSilent": "{computer} ist verbunden, antwortet aber nicht, deshalb kann der Umzug dort nicht weitergehen",
   "crewmateNoOutput": "keine Ausgabe",
   "crewmateNoResult": "kein Ergebnis",

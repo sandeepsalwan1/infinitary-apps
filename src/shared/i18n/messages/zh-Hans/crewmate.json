@@ -24,6 +24,7 @@
     "plural": "count",
     "other": "+{count} 行"
   },
+  "crewmateMoveSourceConfirms": "{computer} 确认这次移动",
   "crewmateMoveSourceSilent": "{computer} 已连接但没有响应，因此这次移动无法在那里继续",
   "crewmateNoOutput": "没有输出",
   "crewmateNoResult": "没有结果",

@@ -1057,6 +1057,7 @@ public enum PhoneMessages {
     public static func `crewmateIdle`() -> String { PhoneWords.format("crewmateIdle", []) }
     public static func `crewmateInterruptHint`() -> String { PhoneWords.format("crewmateInterruptHint", []) }
     public static func `crewmateMoreLines`(`count`: Int) -> String { PhoneWords.format("crewmateMoreLines", [`count`]) }
+    public static func `crewmateMoveSourceConfirms`(`computer`: String) -> String { PhoneWords.format("crewmateMoveSourceConfirms", [`computer`]) }
     public static func `crewmateMoveSourceSilent`(`computer`: String) -> String { PhoneWords.format("crewmateMoveSourceSilent", [`computer`]) }
     public static func `crewmateNoOutput`() -> String { PhoneWords.format("crewmateNoOutput", []) }
     public static func `crewmateNoResult`() -> String { PhoneWords.format("crewmateNoResult", []) }
@@ -3016,6 +3017,7 @@ public enum PhoneMessages {
     public static func `recordMoreDelivery`() -> String { PhoneWords.format("recordMoreDelivery", []) }
     public static func `recordMoreKnowledge`(`count`: Int) -> String { PhoneWords.format("recordMoreKnowledge", [`count`]) }
     public static func `recordMoreValidation`() -> String { PhoneWords.format("recordMoreValidation", []) }
+    public static func `recordMoveCancelling`(`computer`: String) -> String { PhoneWords.format("recordMoveCancelling", [`computer`]) }
     public static func `recordMoveKeepsWorking`() -> String { PhoneWords.format("recordMoveKeepsWorking", []) }
     public static func `recordMoveMessagesWait`() -> String { PhoneWords.format("recordMoveMessagesWait", []) }
     public static func `recordOpenKeptEvidence`() -> String { PhoneWords.format("recordOpenKeptEvidence", []) }
@@ -6381,6 +6383,7 @@ extension PhoneWords {
         "crewmateIdle": [],
         "crewmateInterruptHint": [],
         "crewmateMoreLines": ["count"],
+        "crewmateMoveSourceConfirms": ["computer"],
         "crewmateMoveSourceSilent": ["computer"],
         "crewmateNoOutput": [],
         "crewmateNoResult": [],
@@ -8340,6 +8343,7 @@ extension PhoneWords {
         "recordMoreDelivery": [],
         "recordMoreKnowledge": ["count"],
         "recordMoreValidation": [],
+        "recordMoveCancelling": ["computer"],
         "recordMoveKeepsWorking": [],
         "recordMoveMessagesWait": [],
         "recordOpenKeptEvidence": [],

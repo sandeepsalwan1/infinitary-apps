@@ -4,6 +4,7 @@ import {
   type CommittedPlacement,
   type ComputerMove,
   type HomeCopy,
+  type MoveCancel,
   PLACEMENT_WAIT,
   type PlacementSnapshot,
   type PlacementWait,
@@ -67,19 +68,23 @@ export class TaskPlacement {
    * (docs/helper.md, "Moving a started task"), or null once none does. A
    * `line` is one timeline row, and a feed line with `feed`, written as
    * whoever acted. Its key, branch, working copy and history stay.
+   * A move set ends a cancel still waiting to be confirmed (`MoveCancel`):
+   * the move asked again supersedes it. `cancel` keeps a cancel the
+   * computer it leaves has not confirmed yet, in the same write that
+   * clears the move.
    */
   setComputerMove(
     id: string,
     move: ComputerMove | null,
     line?: { text: string; said?: Said; actor: "captain" | "firstmate" | "host"; feed?: boolean },
+    cancel?: MoveCancel,
   ): void {
     const at = this.writer.now();
     this.writer.write(() => {
       const record = this.writer.mustGet(id);
-      this.writer.patch(id, {
-        shape: withShapeKey(record.shape, "computer_move", move ?? undefined),
-        updatedAt: at,
-      });
+      let shape = withShapeKey(record.shape, "computer_move", move ?? undefined);
+      if (move || cancel) shape = withShapeKey(shape, "move_cancel", cancel);
+      this.writer.patch(id, { shape, updatedAt: at });
       if (line)
         this.writer.addEvent({
           taskId: id,
@@ -96,6 +101,38 @@ export class TaskPlacement {
           feed: line.feed === true,
         });
     })();
+  }
+
+  /** Marks a move confirmed once the computer it leaves answered for it, when it is still the move `at` names. */
+  confirmComputerMove(id: string, at: number): boolean {
+    let confirmed = false;
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      const move = record.shape?.computer_move;
+      if (move?.phase !== "waiting" || move.at !== at || !move.unconfirmed) return;
+      const { unconfirmed: _answered, ...rest } = move;
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "computer_move", rest),
+        updatedAt: this.writer.now(),
+      });
+      confirmed = true;
+    })();
+    return confirmed;
+  }
+
+  /** Ends a cancel once the computer it stays on confirmed it, when it is still the cancel `at` names. */
+  endMoveCancel(id: string, at: number): boolean {
+    let ended = false;
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      if (record.shape?.move_cancel?.at !== at) return;
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "move_cancel", undefined),
+        updatedAt: this.writer.now(),
+      });
+      ended = true;
+    })();
+    return ended;
   }
 
   /**

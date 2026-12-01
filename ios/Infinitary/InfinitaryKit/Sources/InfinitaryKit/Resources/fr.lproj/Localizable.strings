@@ -1002,6 +1002,7 @@
 "crewmateFold" = "replier";
 "crewmateIdle" = "Au repos";
 "crewmateInterruptHint" = "pour interrompre";
+"crewmateMoveSourceConfirms" = "%1$@ confirme le déplacement";
 "crewmateMoveSourceSilent" = "%1$@ est connecté mais ne répond pas, donc le déplacement ne peut pas continuer là-bas";
 "crewmateNoOutput" = "aucune sortie";
 "crewmateNoResult" = "aucun résultat";
@@ -2882,6 +2883,7 @@
 "recordMoreComputerChoice" = "le choix de l’ordinateur";
 "recordMoreDelivery" = "livraison";
 "recordMoreValidation" = "validation en direct";
+"recordMoveCancelling" = "Déplacement annulé ; elle reste sur %1$@. Les messages qui lui sont adressés attendent que %1$@ confirme l'annulation.";
 "recordMoveKeepsWorking" = "D'ici là, elle continue de travailler.";
 "recordMoveMessagesWait" = "Les messages qui lui sont adressés attendent qu'elle soit ouverte là-bas.";
 "recordOpenKeptEvidence" = "Ouvrir la preuve conservée";

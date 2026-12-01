@@ -35,6 +35,7 @@ import type { MoveAsk, MoveTarget, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { describeStatus } from "./settleService";
+import { SourceConfirmations, unconfirmedCancel, unconfirmedMove } from "./sourceConfirmations";
 import type { TaskPlacement } from "./taskPlacement";
 
 /** The timeline line for a dependency install: a commission's (WI-7), or a moved task's where it runs now. */
@@ -227,12 +228,7 @@ export class TaskMoves {
   private readonly packFailedThere = new Set<string>();
   /** Tasks whose move to another computer is being carried out now (`runComputerMove`). */
   private readonly computerMoving = new Set<string>();
-  /**
-   * Moves whose source line has not yet answered the order naming them: the
-   * move does not look for its safe pause until it has, so a run that line
-   * granted meanwhile is read as running and the move waits for it.
-   */
-  private readonly unconfirmed = new Map<string, symbol>();
+  private readonly confirmations: SourceConfirmations;
   /** Tasks whose moved-off or unfinished copy is being removed now (`retireMovedSource`, `undoMovedDestination`). */
   private readonly clearingMoves = new Set<string>();
   /** In-flight moves, including reopening and source/destination cleanup, until their writes end. */
@@ -255,6 +251,8 @@ export class TaskMoves {
       isCrossing: (id) => this.computerMoving.has(id),
       laneHeld: (id) => host.laneHeld(id),
     });
+    const look = (id: string) => void this.runComputerMove(id).catch(warnMove);
+    this.confirmations = new SourceConfirmations(options, host, look);
   }
 
   isMoving(taskId: string): boolean {
@@ -1147,14 +1145,18 @@ export class TaskMoves {
       : `Unknown task "${taskId}".`;
     if (again) return { ok: false, text: again };
     const who = by === "captain" ? "the captain" : "the first mate";
+    const at = this.host.now();
+    // A computer out of reach cannot answer; its move leaves it as it is.
+    const answers = Boolean(this.options.moveChangedLine) && !away;
     this.options.tasks.placement.setComputerMove(
       record.id,
       {
         from,
         to,
         by,
-        at: this.host.now(),
+        at,
         phase: "waiting",
+        ...(answers ? { unconfirmed: true as const } : {}),
         ...(kept.length ? { keep: kept } : {}),
         ...(away
           ? { away: { head: away.head, ...(away.at !== undefined ? { at: away.at } : {}) } }
@@ -1168,28 +1170,10 @@ export class TaskMoves {
       },
     );
     this.host.broadcastCrewCounts();
-    // Its waiting heavy runs leave that computer's line now, not at the next load
-    // round. A computer out of reach cannot answer; its move leaves it as it is.
-    const line = away ? undefined : this.options.moveChangedLine?.(from);
-    const confirmed = line ? await line.confirmed.catch(() => false) : true;
-    if (!confirmed && line) {
-      // A later ask or a cancel replaces this one's wait.
-      const ask = Symbol(record.id);
-      this.unconfirmed.set(record.id, ask);
-      void line.applied.then(() => {
-        if (this.unconfirmed.get(record.id) !== ask) return;
-        this.unconfirmed.delete(record.id);
-        void this.runComputerMove(record.id);
-      });
-    }
+    if (!(await this.confirmations.move(record.id, from, at)))
+      return { ok: true, text: unconfirmedMove(handle, toName, fromName) };
     const waiting = this.eligibility.pauseBlockers(record.id);
-    if (confirmed) void this.runComputerMove(record.id);
     // The answer comes before the move lands, so it says only that it was asked.
-    if (!confirmed)
-      return {
-        ok: true,
-        text: `Asked to move ${handle} to ${toName}; ${fromName} has not confirmed it yet, so it has not moved and its heavy runs there keep their places until ${fromName} answers.`,
-      };
     return {
       ok: true,
       text: waiting.length
@@ -1248,28 +1232,15 @@ export class TaskMoves {
         text: `${handle} is already moving to ${this.computerName(move.to)}, so the move can no longer be cancelled.`,
       };
     const who = by === "captain" ? "the captain" : "the first mate";
-    this.options.tasks.placement.setComputerMove(record.id, null, {
-      text: `${who} cancelled its move to ${this.computerName(move.to)}; it stays on ${this.computerName(move.from)}`,
-      actor: by,
-    });
-    this.unconfirmed.delete(record.id);
-    this.host.broadcastCrewCounts();
-    // What waits for the crewmate goes once the line it stays on has the
-    // cancel, so a run it starts on hearing it is not refused for a move that
-    // is over.
-    const line = this.options.moveChangedLine?.(move.from);
     const fromName = this.computerName(move.from);
-    if (!line) {
-      this.host.deliverLane(record.id);
-      return { ok: true, text: `${handle} stays on ${fromName}.` };
-    }
-    void line.applied.then(() => this.host.deliverLane(record.id));
-    return (await line.confirmed.catch(() => false))
+    const text = `${who} cancelled its move to ${this.computerName(move.to)}; it stays on ${fromName}`;
+    const away = this.eligibility.isAway(move.from, record.id) || !this.options.moveChangedLine;
+    const cancel = away ? undefined : { from: move.from, to: move.to, at: this.host.now() };
+    this.options.tasks.placement.setComputerMove(record.id, null, { text, actor: by }, cancel);
+    this.host.broadcastCrewCounts();
+    return (await this.confirmations.cancel(record.id, cancel))
       ? { ok: true, text: `${handle} stays on ${fromName}.` }
-      : {
-          ok: true,
-          text: `${handle} stays on ${fromName}; ${fromName} has not confirmed it yet, so its heavy runs there are refused until ${fromName} answers.`,
-        };
+      : { ok: true, text: unconfirmedCancel(handle, fromName) };
   }
 
   /**
@@ -1317,6 +1288,7 @@ export class TaskMoves {
    */
   async driveComputerMoves(): Promise<void> {
     for (const record of this.options.tasks.listActive()) {
+      this.confirmations.resume(record);
       const move = record.shape?.computer_move;
       if (!move || this.computerMoving.has(record.id)) continue;
       if (move.phase === "waiting") void this.runComputerMove(record.id).catch(warnMove);
@@ -1450,8 +1422,7 @@ export class TaskMoves {
 
   /** Resolves true once the move started carrying the work, false when it stays put for now. */
   private async runComputerMoveOperation(taskId: string): Promise<boolean> {
-    if (this.computerMoving.has(taskId) || this.unconfirmed.has(taskId) || this.host.disposed())
-      return false;
+    if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     const record = this.options.tasks.get(taskId);
     let move = record?.shape?.computer_move;
     if (!record || move?.phase !== "waiting") return false;
@@ -1470,7 +1441,7 @@ export class TaskMoves {
     }
     // The ask above waited: a move another call started or changed meanwhile is that call's.
     const fresh = this.options.tasks.get(taskId)?.shape?.computer_move;
-    if (fresh?.phase !== "waiting" || fresh.at !== move.at) return false;
+    if (fresh?.phase !== "waiting" || fresh.at !== move.at || fresh.unconfirmed) return false;
     if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     this.sourceAsked.delete(taskId);
     this.computerMoving.add(taskId);

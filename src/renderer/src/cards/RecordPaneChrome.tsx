@@ -501,7 +501,10 @@ export function RecordPaneFooter({
       </Button>
     );
   } else {
-    const waiting = move?.computerMove?.state === "waiting" ? move.computerMove : undefined;
+    const waiting =
+      move?.computerMove?.state === "waiting" && !move.computerMove.cancelling
+        ? move.computerMove
+        : undefined;
     const moveButton = waiting ? (
       <>
         <Button

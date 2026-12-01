@@ -53753,6 +53753,10 @@
                         "wait",
                         "reach"
                       ]
+                    },
+                    "cancelling": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -55686,6 +55690,10 @@
                   "wait",
                   "reach"
                 ]
+              },
+              "cancelling": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -57535,6 +57543,10 @@
                         "wait",
                         "reach"
                       ]
+                    },
+                    "cancelling": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -62939,6 +62951,10 @@
                     "wait",
                     "reach"
                   ]
+                },
+                "cancelling": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -64786,6 +64802,10 @@
                     "wait",
                     "reach"
                   ]
+                },
+                "cancelling": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
@@ -114206,6 +114226,10 @@
                         "wait",
                         "reach"
                       ]
+                    },
+                    "cancelling": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -116102,6 +116126,10 @@
                         "wait",
                         "reach"
                       ]
+                    },
+                    "cancelling": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [

@@ -177,6 +177,7 @@ export function leftBehindLine(
 }
 
 export function computerMoveLine(move: ComputerMoveView): string {
+  if (move.cancelling) return m.recordMoveCancelling({ computer: move.from });
   const line =
     move.state === "retiring"
       ? `Moved to ${move.to}. Removing the working copy it left on ${move.from}.`

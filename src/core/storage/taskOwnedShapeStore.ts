@@ -28,6 +28,7 @@ export const PLACEMENT_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "move_cancel",
   "home_copy",
   "away_copies",
   "start_at_approval",

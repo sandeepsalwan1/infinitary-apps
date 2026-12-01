@@ -39,6 +39,7 @@
     "many": "+{count} سطرًا",
     "other": "+{count} سطر"
   },
+  "crewmateMoveSourceConfirms": "يؤكد {computer} النقل",
   "crewmateMoveSourceSilent": "{computer} متصل لكنه لا يجيب، لذلك لا يمكن أن يكمل النقل هناك",
   "crewmateNoOutput": "بلا ناتج",
   "crewmateNoResult": "بلا نتيجة",

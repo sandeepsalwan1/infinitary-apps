@@ -1002,6 +1002,7 @@
 "crewmateFold" = "fold";
 "crewmateIdle" = "Idle";
 "crewmateInterruptHint" = "to interrupt";
+"crewmateMoveSourceConfirms" = "%1$@ confirms the move";
 "crewmateMoveSourceSilent" = "%1$@ is connected but does not answer, so the move cannot go on there";
 "crewmateNoOutput" = "no output";
 "crewmateNoResult" = "no result";
@@ -2882,6 +2883,7 @@
 "recordMoreComputerChoice" = "the computer's choice";
 "recordMoreDelivery" = "delivery";
 "recordMoreValidation" = "live validation";
+"recordMoveCancelling" = "Move cancelled; it stays on %1$@. Messages to it wait until %1$@ confirms the cancel.";
 "recordMoveKeepsWorking" = "It keeps working until then.";
 "recordMoveMessagesWait" = "Messages to it wait until it is open there.";
 "recordOpenKeptEvidence" = "Open kept evidence";

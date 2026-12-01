@@ -30,6 +30,7 @@
     "many": "+{count} linhas",
     "other": "+{count} linhas"
   },
+  "crewmateMoveSourceConfirms": "{computer} confirmar a mudança",
   "crewmateMoveSourceSilent": "{computer} está conectado, mas não responde, então a mudança não pode continuar lá",
   "crewmateNoOutput": "sem saída",
   "crewmateNoResult": "sem resultado",

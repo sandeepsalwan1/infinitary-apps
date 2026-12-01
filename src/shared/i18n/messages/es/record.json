@@ -82,6 +82,7 @@
     "other": "conocimiento: {count}"
   },
   "recordMoreValidation": "validación en vivo",
+  "recordMoveCancelling": "Mudanza cancelada; se queda en {computer}. Los mensajes para ella esperan hasta que {computer} confirme la cancelación.",
   "recordMoveKeepsWorking": "Hasta entonces sigue trabajando.",
   "recordMoveMessagesWait": "Los mensajes para ella esperan hasta que esté abierta allí.",
   "recordOpenKeptEvidence": "Abrir la evidencia guardada",

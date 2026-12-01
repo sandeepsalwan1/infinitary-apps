@@ -77,6 +77,7 @@
     "other": "Wissen {count}"
   },
   "recordMoreValidation": "Live-Prüfung",
+  "recordMoveCancelling": "Umzug abgebrochen; sie bleibt auf {computer}. Nachrichten an sie warten, bis {computer} den Abbruch bestätigt.",
   "recordMoveKeepsWorking": "Bis dahin arbeitet sie weiter.",
   "recordMoveMessagesWait": "Nachrichten an sie warten, bis sie dort geöffnet ist.",
   "recordOpenKeptEvidence": "Aufbewahrten Nachweis öffnen",

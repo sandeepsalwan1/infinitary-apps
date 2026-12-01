@@ -10,6 +10,7 @@ import {
   awayCopySchema,
   computerMoveSchema,
   homeCopySchema,
+  moveCancelSchema,
   placementRequirementsSchema,
   placementWaitSchema,
 } from "./placement";
@@ -233,6 +234,8 @@ export const workShapeSchema = z.object({
     .optional(),
   /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
   computer_move: computerMoveSchema.optional(),
+  /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
+  move_cancel: moveCancelSchema.optional(),
   /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
   home_copy: homeCopySchema.optional(),
   /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
@@ -549,6 +552,7 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "move_cancel",
   "home_copy",
   "away_copies",
   "program_part",

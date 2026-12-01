@@ -24,6 +24,7 @@
     "plural": "count",
     "other": "+{count}줄"
   },
+  "crewmateMoveSourceConfirms": "{computer}이(가) 이동을 확인하면",
   "crewmateMoveSourceSilent": "{computer}은(는) 연결되어 있지만 응답하지 않아서 그곳에서는 이동을 이어갈 수 없어요",
   "crewmateNoOutput": "출력 없음",
   "crewmateNoResult": "결과 없음",

@@ -1002,6 +1002,7 @@
 "crewmateFold" = "收起";
 "crewmateIdle" = "空闲";
 "crewmateInterruptHint" = "以打断";
+"crewmateMoveSourceConfirms" = "%1$@ 确认这次移动";
 "crewmateMoveSourceSilent" = "%1$@ 已连接但没有响应，因此这次移动无法在那里继续";
 "crewmateNoOutput" = "没有输出";
 "crewmateNoResult" = "没有结果";
@@ -2882,6 +2883,7 @@
 "recordMoreComputerChoice" = "电脑的选择";
 "recordMoreDelivery" = "交付方式";
 "recordMoreValidation" = "实测验证";
+"recordMoveCancelling" = "已取消移动，它留在 %1$@。在 %1$@ 确认取消之前，发给它的消息会等待。";
 "recordMoveKeepsWorking" = "在此之前，它会继续工作。";
 "recordMoveMessagesWait" = "发给它的消息会等到它在那里打开后再送达。";
 "recordOpenKeptEvidence" = "打开保存的证据";

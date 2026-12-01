@@ -35429,6 +35429,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `+${count} lines`;
     }
   }
+  function crewmateMoveSourceConfirms(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يؤكد ${computer} النقل`;
+      case "de":
+        return `${computer} den Umzug bestätigt`;
+      case "es":
+        return `${computer} confirme la mudanza`;
+      case "fr":
+        return `${computer} confirme le déplacement`;
+      case "ja":
+        return `${computer} が移動を確認する`;
+      case "ko":
+        return `${computer}이(가) 이동을 확인하면`;
+      case "pt-BR":
+        return `${computer} confirmar a mudança`;
+      case "zh-Hans":
+        return `${computer} 确认这次移动`;
+      case "zh-Hant":
+        return `${computer} 確認這次移動`;
+      case "en-XA":
+        return `[${computer} çöñƒîŕɱš ţĥé ɱöṽé ~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ confirms the move‬`;
+    }
+    return `${computer} confirms the move`;
+  }
   function crewmateMoveSourceSilent(input2) {
     const computer = input2.computer;
     switch (currentLanguage()) {
@@ -60879,6 +60907,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮live validation‬`;
     }
     return `live validation`;
+  }
+  function recordMoveCancelling(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُلغي النقل؛ وتبقى على ${computer}. تنتظر الرسائل الموجهة إليها حتى يؤكد ${computer} الإلغاء.`;
+      case "de":
+        return `Umzug abgebrochen; sie bleibt auf ${computer}. Nachrichten an sie warten, bis ${computer} den Abbruch bestätigt.`;
+      case "es":
+        return `Mudanza cancelada; se queda en ${computer}. Los mensajes para ella esperan hasta que ${computer} confirme la cancelación.`;
+      case "fr":
+        return `Déplacement annulé ; elle reste sur ${computer}. Les messages qui lui sont adressés attendent que ${computer} confirme l'annulation.`;
+      case "ja":
+        return `移動を取り消しました。${computer} に残ります。${computer} が取り消しを確認するまで、メッセージは待機します。`;
+      case "ko":
+        return `이동을 취소했습니다. ${computer}에 남습니다. ${computer}이(가) 취소를 확인할 때까지 메시지는 대기합니다.`;
+      case "pt-BR":
+        return `Mudança cancelada; ela fica em ${computer}. As mensagens para ela esperam até que ${computer} confirme o cancelamento.`;
+      case "zh-Hans":
+        return `已取消移动，它留在 ${computer}。在 ${computer} 确认取消之前，发给它的消息会等待。`;
+      case "zh-Hant":
+        return `已取消移動，它留在 ${computer}。在 ${computer} 確認取消之前，傳給它的訊息會等待。`;
+      case "en-XA":
+        return `[Ṁöṽé çáñçéļļéð; îţ šţáýš öñ ${computer}. Ṁéššáĝéš ţö îţ ŵáîţ ûñţîļ ${computer} çöñƒîŕɱš ţĥé çáñçéļ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move cancelled; it stays on ‬${computer}‮. Messages to it wait until ‬${computer}‮ confirms the cancel.‬`;
+    }
+    return `Move cancelled; it stays on ${computer}. Messages to it wait until ${computer} confirms the cancel.`;
   }
   function recordMoveKeepsWorking() {
     switch (currentLanguage()) {
@@ -129116,6 +129172,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateIdle,
     crewmateInterruptHint,
     crewmateMoreLines,
+    crewmateMoveSourceConfirms,
     crewmateMoveSourceSilent,
     crewmateNoOutput,
     crewmateNoResult,
@@ -129977,6 +130034,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordMoreDelivery,
     recordMoreKnowledge,
     recordMoreValidation,
+    recordMoveCancelling,
     recordMoveKeepsWorking,
     recordMoveMessagesWait,
     recordOpenKeptEvidence,
@@ -133243,6 +133301,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateIdle": [],
     "crewmateInterruptHint": [],
     "crewmateMoreLines": ["count"],
+    "crewmateMoveSourceConfirms": ["computer"],
     "crewmateMoveSourceSilent": ["computer"],
     "crewmateNoOutput": [],
     "crewmateNoResult": [],
@@ -134104,6 +134163,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordMoreDelivery": [],
     "recordMoreKnowledge": ["count"],
     "recordMoreValidation": [],
+    "recordMoveCancelling": ["computer"],
     "recordMoveKeepsWorking": [],
     "recordMoveMessagesWait": [],
     "recordOpenKeptEvidence": [],
@@ -147055,7 +147115,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     preparing: literal(true).optional(),
     keep: array(string().min(1).max(4096)).max(256).optional(),
     away: object({ head: string().min(1), at: number().optional() }).optional(),
-    problem: string().optional()
+    problem: string().optional(),
+    unconfirmed: literal(true).optional()
+  });
+  const moveCancelSchema = object({
+    from: string().min(1),
+    to: string().min(1),
+    at: number()
   });
   const homeCopySchema = object({ sha: string().min(1), at: number() });
   const awayCopySchema = object({
@@ -148878,6 +148944,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     }).optional(),
     /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
     computer_move: computerMoveSchema.optional(),
+    /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
+    move_cancel: moveCancelSchema.optional(),
     /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
     home_copy: homeCopySchema.optional(),
     /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
@@ -150390,7 +150458,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * it waits on a computer in reach and keeps working. Absent when neither
      * holds, such as a move off a computer out of reach.
      */
-    messages: _enum(["wait", "reach"]).optional()
+    messages: _enum(["wait", "reach"]).optional(),
+    /**
+     * The move was cancelled and the computer it stays on (`from`) has not
+     * confirmed the cancel yet; messages to it wait until it has. Absent
+     * otherwise.
+     */
+    cancelling: literal(true).optional()
   });
   const moveDestinationSchema = object({
     /** A computer that runs work by its device id, or `this-mac`. */
