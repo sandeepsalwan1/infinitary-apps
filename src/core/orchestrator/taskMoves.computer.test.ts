@@ -624,6 +624,23 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     await h.supervisor.disposeAll();
   });
 
+  it("brings the crewmate what waited once the cancel's order to the line it stays on ends, even when it failed", async () => {
+    const cancelOrder = deferred<void>();
+    const moveChangedLine = vi.fn(async (_computerId: string) => {
+      if (moveChangedLine.mock.calls.length === 2) await cancelOrder.promise;
+    });
+    const h = await startedHere({ moveChangedLine });
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
+    expect(h.supervisor.moves.cancelComputerMove(h.taskId, "captain").ok).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lane).not.toHaveBeenCalled();
+    cancelOrder.reject(new Error("Load reading unavailable"));
+    await vi.waitFor(() => expect(lane).toHaveBeenCalledWith(h.taskId));
+    h.crewmate.finishPrompt();
+    await h.supervisor.disposeAll();
+  });
+
   it("leaves the task and its work where they were when the destination cannot take it", async () => {
     const h = await startedHere({ moveIn: "fail" });
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "firstmate")).ok).toBe(

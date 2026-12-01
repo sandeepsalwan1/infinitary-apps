@@ -584,8 +584,27 @@ describe("the declared heavy-run line through its native command", () => {
     let waiting: ReturnType<typeof run> | undefined;
     try {
       await expect.poll(front.output).toContain("front ready");
+      // Each claim's answer once the move is known, so the first one after it is seen.
+      const afterMove: string[] = [];
+      const load = line.forTask("moving");
+      const watched = {
+        ...load,
+        claim: (input: Parameters<typeof load.claim>[0]) => {
+          const known = moving.has("moving");
+          return load.claim(input).then(
+            (answer) => {
+              if (known) afterMove.push(answer.state);
+              return answer;
+            },
+            (error: unknown) => {
+              if (known) afterMove.push("refused");
+              throw error;
+            },
+          );
+        },
+      };
       waiting = run(
-        channel.grant("moving", { load: line.forTask("moving") }),
+        channel.grant("moving", { load: watched }),
         dir,
         [
           process.execPath,
@@ -611,6 +630,8 @@ describe("the declared heavy-run line through its native command", () => {
       const asked = Date.now();
       expect(await waiting.ended).not.toBe(0);
       const refusedAfterMs = Date.now() - asked;
+      // The very first claim after the move is refused; none waits first.
+      expect(afterMove).toEqual(["refused"]);
       // Two claim rounds of two seconds, with room for a loaded runner's handoffs.
       expect(refusedAfterMs).toBeLessThan(6_000);
       expect(waiting.errors()).toContain(
