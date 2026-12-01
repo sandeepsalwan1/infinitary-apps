@@ -1035,24 +1035,24 @@ describe("a task that moves", () => {
   const words =
     "This task is moving to another computer, so this run left the line before it started; nothing ran. End this turn and run it again once the task continues there.";
 
-  function movingLine() {
-    const folder = scratchDir("moving-line-");
+  function movingLine(folder = scratchDir("moving-line-"), observed = true) {
     const moving = new Set<string>();
+    const table: { rows: ProcessReading[] | null } = { rows };
     const line = new LoadLine({
       stateFile: join(folder, "holds.json"),
       now: () => 0,
-      processes: async () => rows,
+      processes: async () => table.rows,
       groupExists: () => true,
       moving: (taskId) => moving.has(taskId),
     });
     lines.push(line);
-    line.observe(busy, rows);
+    if (observed) line.observe(busy, rows);
     const journal = (): LoadJournalEntry[] =>
       readFileSync(join(folder, JOURNAL_FILE), "utf8")
         .trim()
         .split("\n")
         .map((text) => JSON.parse(text));
-    return { line, moving, journal };
+    return { line, moving, journal, table, folder };
   }
 
   it("takes a moving task's waiting run out at the next pass and refuses its next claim", async () => {
@@ -1108,6 +1108,40 @@ describe("a task that moves", () => {
       taskId: "moving",
       state: "waiting",
       ahead: 0,
+    });
+  });
+
+  it("takes out a run admission reserved before its wrapper was told, and refuses that wrapper", async () => {
+    const f = movingLine(scratchDir("moving-line-"), false);
+    // No reading yet: the run waits; the next reading admits it before its wrapper asks again.
+    expect((await f.line.forTask("moving").claim(waits)).state).toBe("waiting");
+    f.line.observe(busy, rows);
+    expect(f.line.snapshot().runs).toMatchObject([{ taskId: "moving", state: "running" }]);
+    f.moving.add("moving");
+    await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    expect(f.line.snapshot().runs).toEqual([]);
+  });
+
+  it("refuses a moving task's claim on an unreadable process table instead of keeping it waiting", async () => {
+    const f = movingLine();
+    await held(f.line.forTask("front").claim(run));
+    expect((await f.line.forTask("moving").claim(waits)).state).toBe("waiting");
+    f.table.rows = null;
+    f.moving.add("moving");
+    await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    expect(f.line.taskIds()).toEqual(["front"]);
+  });
+
+  it("keeps a running run restored after a restart, whose wrapper may already have started it", async () => {
+    const f = movingLine();
+    const front = await held(f.line.forTask("moving").claim(run));
+    f.line.dispose();
+    const again = movingLine(f.folder);
+    again.moving.add("moving");
+    again.line.reconsider();
+    expect(await again.line.forTask("moving").claim(run)).toMatchObject({
+      id: front.id,
+      state: "running",
     });
   });
 });

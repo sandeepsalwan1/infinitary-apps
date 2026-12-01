@@ -278,6 +278,7 @@ export type SetupExtras = {
   quotaGateCleared?: (ref: string) => boolean;
   quotaGateRefValid?: (ref: string) => boolean;
   hasRunningJobs?: (taskId: string) => boolean;
+  moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
   /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
   restartingOf?: CrewSupervisorOptions["restartingOf"];
   oldestRunningJob?: (
@@ -622,6 +623,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.quotaGateCleared ? { quotaGateCleared: extras.quotaGateCleared } : {}),
     ...(extras.quotaGateRefValid ? { quotaGateRefValid: extras.quotaGateRefValid } : {}),
     ...(extras.hasRunningJobs ? { hasRunningJobs: extras.hasRunningJobs } : {}),
+    ...(extras.moveChangedLine ? { moveChangedLine: extras.moveChangedLine } : {}),
     ...(extras.restartingOf ? { restartingOf: extras.restartingOf } : {}),
     ...(extras.oldestRunningJob ? { oldestRunningJob: extras.oldestRunningJob } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),

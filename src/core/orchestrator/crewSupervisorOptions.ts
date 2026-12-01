@@ -417,6 +417,12 @@ export type CrewSupervisorOptions = {
   /** A task's running background jobs count as liveness (R2 + P4). */
   hasRunningJobs?: (taskId: string) => boolean;
   /**
+   * Tells the heavy-run line of a computer (its device id, or this-mac) that
+   * a move off it was asked or cancelled, resolving once that line holds the
+   * change (docs/heavy-runs.md, "A task that moves"). Absent in tests.
+   */
+  moveChangedLine?: (computerId: string) => Promise<void>;
+  /**
    * A task's longest-running background job (the job registry's), for the
    * bound on jobs as proof of life (docs/report-sort.md). Absent means a
    * running job counts as moving however old it is (tests).

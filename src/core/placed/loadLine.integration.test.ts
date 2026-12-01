@@ -1,6 +1,6 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdirSync, readFileSync, realpathSync, renameSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join, resolve } from "node:path";
 import { loadSnapshotSchema } from "@shared/load";
@@ -545,6 +545,100 @@ describe("the declared heavy-run line through its native command", () => {
     } finally {
       channel.close();
       await Promise.all([waiting.ended, again?.ended]);
+    }
+  });
+
+  // The same plan part: room can free and the line admit the waiting run just before
+  // the move arrives, while its wrapper has not yet heard it may start. Its program
+  // still never starts, and the refusal comes within the wrapper's claim cadence.
+  it("refuses a moving task's run the moment room frees, before its program starts", async () => {
+    const dir = scratchDir("infinitary-load-moving-room-");
+    const marker = join(dir, "payload-started");
+    const moving = new Set<string>();
+    const small = { processors: "2", memoryMiB: "64" };
+    const line = new LoadLine({
+      stateFile: join(dir, "load.json"),
+      now: stillClock,
+      moving: (taskId) => moving.has(taskId),
+    });
+    lines.push(line);
+    // A fully busy CPU: the lone front group runs and the moving task's run waits.
+    line.observe({ ...reading, cpu: { ...reading.cpu, idleFraction: 0 } }, null);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const front = run(
+      channel.grant("front", { load: line.forTask("front") }),
+      dir,
+      [
+        process.execPath,
+        "-e",
+        "console.log('front ready');process.stdin.resume();process.stdin.on('end',()=>process.exit(0))",
+      ],
+      small,
+    );
+    let waiting: ReturnType<typeof run> | undefined;
+    try {
+      await expect.poll(front.output).toContain("front ready");
+      waiting = run(
+        channel.grant("moving", { load: line.forTask("moving") }),
+        dir,
+        [
+          process.execPath,
+          "-e",
+          `require('fs').writeFileSync(${JSON.stringify(marker)},'started')`,
+        ],
+        small,
+      );
+      await expect
+        .poll(() => line.snapshot().runs.map((row) => [row.taskId, row.state]))
+        .toEqual([
+          ["front", "running"],
+          ["moving", "waiting"],
+        ]);
+      // The recorded reading gives 6.16 processors, room for both: admission saves the run as running at once,
+      // and the move arrives before the wrapper's next claim hears that.
+      line.observe(reading, null);
+      expect(line.snapshot().runs.map((row) => [row.taskId, row.state])).toEqual([
+        ["front", "running"],
+        ["moving", "running"],
+      ]);
+      moving.add("moving");
+      const asked = Date.now();
+      expect(await waiting.ended).not.toBe(0);
+      const refusedAfterMs = Date.now() - asked;
+      // Two claim rounds of two seconds, with room for a loaded runner's handoffs.
+      expect(refusedAfterMs).toBeLessThan(6_000);
+      expect(waiting.errors()).toContain(
+        "This task is moving to another computer, so this run left the line before it started; nothing ran.",
+      );
+      expect(waiting.output()).toBe("");
+      expect(existsSync(marker)).toBe(false);
+      expect(line.snapshot().runs.map((row) => [row.taskId, row.state])).toEqual([
+        ["front", "running"],
+      ]);
+      const journal = readFileSync(join(dir, "journal.jsonl"), "utf8")
+        .trim()
+        .split("\n")
+        .map((text) => JSON.parse(text) as { event: string; taskId: string; why?: string });
+      expect(
+        journal.filter((entry) => entry.taskId === "moving").map((entry) => entry.event),
+      ).toContain("release");
+      expect(
+        journal.find((entry) => entry.taskId === "moving" && entry.event === "release")?.why,
+      ).toBe("its task is moving to another computer");
+      console.info(
+        "Moving refusal as room frees",
+        JSON.stringify({ refusedAfterMs, refused: waiting.errors(), journal }),
+      );
+    } finally {
+      front.child.stdin.end();
+      channel.close();
+      await Promise.all([front.ended, waiting?.ended]);
     }
   });
 

@@ -169,6 +169,18 @@ export class ComputerLoads {
     }
   }
 
+  /**
+   * Asks again now, after any order already on its way, and resolves once a
+   * reply came or the ask ended: a move asked or cancelled reaches that line
+   * before its wrappers' next claims.
+   */
+  async resend(computerId: string | null): Promise<void> {
+    if (computerId !== null) await this.asking.get(computerId)?.catch(() => undefined);
+    await this.refresh(computerId);
+    // A round the two-second feed started meanwhile already carries the change.
+    if (computerId !== null) await this.asking.get(computerId)?.catch(() => undefined);
+  }
+
   dispose(): void {
     this.stopped = true;
     this.asking.clear();

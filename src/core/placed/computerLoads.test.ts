@@ -4,6 +4,7 @@ import { LOAD_ORDER, type LoadSnapshot } from "@shared/load";
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkDeviceContact, WorkDeviceVersion } from "../connection/connection";
+import { deferred } from "../../../tests/helpers/deferred";
 import { ComputerLoads } from "./computerLoads";
 
 // INF-1621 piece 2: the home's reader must not invent completion when contact is lost.
@@ -36,6 +37,7 @@ function fixture() {
     changes: [],
   };
   let contact: (event: WorkDeviceContact) => void = () => {};
+  let moving = ["moving-away"];
   const ask = vi.fn(
     async (_device: string, _channel: string, _args: unknown): Promise<unknown> => snapshot,
   );
@@ -44,7 +46,7 @@ function fixture() {
   const reader = new ComputerLoads({
     local: { snapshot: localReads, taskIds, reconsider: () => {} },
     overrides: () => ["captain-approved"],
-    moving: () => ["moving-away"],
+    moving: () => moving,
     work: {
       ask,
       inReach: () => reachable,
@@ -74,6 +76,9 @@ function fixture() {
     },
     version: (next: WorkDeviceVersion) => {
       version = next;
+    },
+    moving: (next: string[]) => {
+      moving = next;
     },
     contact: (state: "in-reach" | "gone") => {
       reachable = state === "in-reach";
@@ -130,6 +135,31 @@ describe("a computer's declared runs at the home", () => {
     f.older();
     await f.reader.refresh("mini");
     expect(f.ask).toHaveBeenCalledTimes(1);
+  });
+
+  // The captain's approved plan for long heavy-run line waits, part 3: a move asked or
+  // cancelled reaches that computer's line before its wrappers' next claims, even while
+  // a round carrying the old list is still on its way.
+  it("sends a changed moving list again after the round already on its way, and waits for its reply", async () => {
+    const f = fixture();
+    const first = deferred<unknown>();
+    f.ask.mockImplementationOnce(() => first.promise);
+    const before = f.reader.refresh("mini");
+    f.moving([]);
+    let told = false;
+    const resent = f.reader.resend("mini").then(() => {
+      told = true;
+    });
+    await Promise.resolve();
+    expect(f.ask).toHaveBeenCalledTimes(1);
+    first.resolve(snapshot);
+    await before;
+    await resent;
+    expect(told).toBe(true);
+    expect(f.ask.mock.calls.map((call) => call[2])).toEqual([
+      [{ overrides: ["captain-approved"], moving: ["moving-away"] }],
+      [{ overrides: ["captain-approved"], moving: [] }],
+    ]);
   });
 
   it("does not grant a load command to an older-major computer even when it lists the retired name (INF-1109)", async () => {

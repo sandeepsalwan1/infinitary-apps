@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { LOAD_ORDER, loadOrders } from "@shared/load";
 import type { ResourceObservation } from "@shared/resources";
 import { afterEach, expect, it } from "vitest";
+import { z } from "zod";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ComputerMoveEligibility } from "../orchestrator/computerMoveEligibility";
@@ -9,7 +10,7 @@ import type { CrewSupervisorOptions } from "../orchestrator/crewSupervisorOption
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { ComputerLoads } from "./computerLoads";
-import { LoadLine } from "./loadLine";
+import { workLoadLine } from "./loadLine";
 import { processesFromPs } from "./processResources";
 
 // The captain's approved plan for long heavy-run line waits, part 3, which takes over
@@ -17,7 +18,8 @@ import { processesFromPs } from "./processResources";
 // once the line refuses that command, while a running run still holds the move.
 // Fixture: the recorded 14-core, 24 GB Mac reading and ps rows loadLine.test.ts uses,
 // a real line on the computer the task leaves, the home's real load reader and its
-// saved task records. The order handler parses the order as src/core/helper/run.ts does.
+// saved task records. The work computer answers the order through the line its helper
+// runs (workLoadLine, src/core/helper/run.ts).
 const gib = 1024 ** 3;
 const busy: Extract<ResourceObservation, { status: "sampled" }> = {
   epoch: "4f0c2a8e-6b1d-4c3e-9a57-2d8f1e0b7c64",
@@ -51,21 +53,13 @@ async function world() {
   const tasks = new TaskService({ db });
   for (const id of ["front", "leaving"])
     seedTask(tasks, { id, title: "Run the journey suite", status: "running", deviceId: "air" });
-  let moving = new Set<string>();
-  const line = new LoadLine({
+  const { line, answer } = workLoadLine({
     stateFile: join(scratchDir("move-leaves-line-"), "holds.json"),
     now: () => 0,
     processes: async () => rows,
     groupExists: () => true,
-    moving: (taskId) => moving.has(taskId),
   });
   line.observe(busy, rows);
-  const answer = (args: unknown) => {
-    const [request] = loadOrders[LOAD_ORDER].request.parse(args);
-    moving = new Set(request.moving);
-    line.reconsider();
-    return line.snapshot();
-  };
   const loads = new ComputerLoads({
     local: { snapshot: () => ({ runs: [] }), reconsider: () => {}, taskIds: () => [] },
     work: {
@@ -123,18 +117,18 @@ it("moves a task whose only command waits in line once its next claim is refused
   const w = await world();
   expect(w.eligibility.pauseBlockers("leaving")).toEqual(["the commands it started finish"]);
   w.ask("leaving");
-  await w.loads.refresh("air");
+  await w.loads.resend("air");
   await expect(w.line.forTask("leaving").claim(waiting)).rejects.toThrow(
     "This task is moving to another computer",
   );
-  await w.loads.refresh("air");
+  await w.loads.resend("air");
   expect(w.eligibility.pauseBlockers("leaving")).toEqual([]);
 });
 
 it("still waits for a moving task's run that is already running", async () => {
   const w = await world();
   w.ask("front");
-  await w.loads.refresh("air");
+  await w.loads.resend("air");
   expect(await w.line.forTask("front").claim(running)).toMatchObject({ state: "running" });
   expect(w.eligibility.pauseBlockers("front")).toEqual(["the commands it started finish"]);
 });
@@ -142,18 +136,44 @@ it("still waits for a moving task's run that is already running", async () => {
 it("lets the task's claims into the line again once its move is cancelled", async () => {
   const w = await world();
   w.ask("leaving");
-  await w.loads.refresh("air");
+  await w.loads.resend("air");
   await expect(w.line.forTask("leaving").claim(waiting)).rejects.toThrow("moving");
   w.tasks.placement.setComputerMove("leaving", null);
-  await w.loads.refresh("air");
+  await w.loads.resend("air");
   expect(await w.line.forTask("leaving").claim(waiting)).toMatchObject({ state: "waiting" });
 });
 
 it("refuses nothing for an order from a home that sends no moving list", async () => {
   const w = await world();
   w.ask("leaving");
-  await w.loads.refresh("air");
+  await w.loads.resend("air");
   await expect(w.line.forTask("leaving").claim(waiting)).rejects.toThrow("moving");
   w.answer([{ overrides: [] }]);
   expect(await w.line.forTask("leaving").claim(waiting)).toMatchObject({ state: "waiting" });
+});
+
+it("is read by a computer built before the moving list, which keeps its line as it was", async () => {
+  const w = await world();
+  w.ask("leaving");
+  // The order's request as computers without load-moving.md parse it.
+  const older = z.tuple([z.object({ overrides: z.array(z.string().min(1)) })]);
+  let sent: unknown;
+  const loads = new ComputerLoads({
+    local: { snapshot: () => ({ runs: [] }), reconsider: () => {}, taskIds: () => [] },
+    work: {
+      ask: async (_computer, _channel, args) => {
+        sent = older.parse(args);
+        return w.line.snapshot();
+      },
+      inReach: () => true,
+      takesCurrentWork: () => true,
+      onWorkDevice: () => () => {},
+    },
+    overrides: () => [],
+    moving: (computer) => w.tasks.movingOffComputer(computer),
+  });
+  await loads.resend("air");
+  expect(sent).toEqual([{ overrides: [] }]);
+  expect(loads.read("air")).toMatchObject({ status: "fresh" });
+  loads.dispose();
 });

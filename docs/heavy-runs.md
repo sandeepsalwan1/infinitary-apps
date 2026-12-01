@@ -159,9 +159,12 @@ Programs that never declare a run stay visible through measured resource use; th
 While a task's move to another computer waits for its safe pause ([Running work for another Mac](helper.md), "A safe pause"), the line on the computer it leaves takes that task's waiting runs out and refuses its claims.
 Nothing has started in a waiting run, so nothing is stopped: the hold leaves at the line's next pass, and the journal records the release and why.
 The wrapper's next claim, within its two-second cadence, is refused before any program starts, and the wrapper ends saying that nothing ran and that the crewmate should end its turn and run the command again once the task continues on the other computer.
-A running run keeps its place, and the move still waits for it to finish.
+A run the line has saved as running but whose wrapper has not yet been told it may start leaves the same way, since its program has not started either.
+A run whose wrapper was told to start, including one restored as running after a restart, keeps its place, and the move still waits for it to finish.
+A claim while the process table is unreadable is refused too, since a moving task's claim is never granted whatever the table says.
 Cancelling the move lets the task's claims in again.
 The home's own line reads the task's move from its record; a computer that runs work reads the home's list of tasks moving off it from the `moving` field of the `inf:computer:load` order, beside the overrides.
+The home sends that order again as soon as a move is asked for or cancelled, rather than at its next two-second round, and a cancel brings the crewmate its waiting messages only after that computer's line has the new list.
 A computer without that field ignores it, and a move off it waits for its waiting runs as before.
 
 ## On Windows

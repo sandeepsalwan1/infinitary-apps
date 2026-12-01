@@ -244,6 +244,8 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       crewmates?: FakeCrewmate[];
       /** Whether a command the task started still runs, as the home's job list and lines read it. */
       jobs?: { running: boolean };
+      /** The home telling a computer's line its moving list changed. */
+      moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
     } = {},
   ) {
     const crewmate = fakeCrewmate();
@@ -378,6 +380,7 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       machines,
       ...(options.crewmates ? { crewmates: options.crewmates } : {}),
       ...(options.jobs ? { hasRunningJobs: () => options.jobs?.running === true } : {}),
+      ...(options.moveChangedLine ? { moveChangedLine: options.moveChangedLine } : {}),
       ...(browser
         ? {
             browsers: {
@@ -605,6 +608,19 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect(h.crewmate.promptCalls.at(-1)).toContain("Check the header too.");
     expect(h.moveIn).not.toHaveBeenCalled();
     expect(h.tasks.get(h.taskId)).toMatchObject({ deviceId: null, worktreeDir: h.cwd });
+    await h.supervisor.disposeAll();
+  });
+
+  // The captain's approved plan for long heavy-run line waits, part 3: the line the task
+  // leaves hears of the move and of its cancel at once, not at its next load round.
+  it("tells the line the task leaves at once when its move is asked and when it is cancelled", async () => {
+    const moveChangedLine = vi.fn(async (_computerId: string) => {});
+    const h = await startedHere({ moveChangedLine });
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC]]);
+    expect(h.supervisor.moves.cancelComputerMove(h.taskId, "captain").ok).toBe(true);
+    expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC], [RUNS_ON_THIS_MAC]]);
+    h.crewmate.finishPrompt();
     await h.supervisor.disposeAll();
   });
 

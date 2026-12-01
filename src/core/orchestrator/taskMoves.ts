@@ -1162,6 +1162,8 @@ export class TaskMoves {
       },
     );
     this.host.broadcastCrewCounts();
+    // Its waiting heavy runs leave that computer's line now, not at the next load round.
+    void this.options.moveChangedLine?.(from).catch(() => undefined);
     const waiting = this.eligibility.pauseBlockers(record.id);
     void this.runComputerMove(record.id);
     // The answer comes before the move lands, so it says only that it was asked.
@@ -1225,7 +1227,11 @@ export class TaskMoves {
       actor: by,
     });
     this.host.broadcastCrewCounts();
-    this.host.deliverLane(record.id);
+    // What waits for the crewmate goes once the line it stays on lets its runs in
+    // again, so a run it starts again is not refused for a move that is over.
+    void Promise.resolve(this.options.moveChangedLine?.(move.from))
+      .catch(() => undefined)
+      .then(() => this.host.deliverLane(record.id));
     return { ok: true, text: `${handle} stays on ${this.computerName(move.from)}.` };
   }
 
