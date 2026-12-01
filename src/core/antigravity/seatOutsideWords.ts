@@ -1,4 +1,4 @@
-import { fencedSpans, fenceOpening } from "@shared/outsideData";
+import { fenceClosing, fencedSpans } from "@shared/outsideData";
 import type { BoundTool } from "../session/tools";
 import { scrubText } from "../storage/outsideDataScrub";
 
@@ -25,7 +25,10 @@ export function withoutKeptWords(text: string, labels: readonly string[]): strin
     if (labels.includes(span.label)) continue;
     const words = withoutKeptWords(span.words, labels);
     if (words === span.words) continue;
-    const start = span.start + fenceOpening(span).length;
+    // Where the words begin in the source, not a rebuilt opening mark: a
+    // mark's date only looks like one and may not parse.
+    const end = span.closed ? span.end - fenceClosing(span.label, span.value).length : span.end;
+    const start = end - span.words.length;
     inside += text.slice(from, start) + words;
     from = start + span.words.length;
   }

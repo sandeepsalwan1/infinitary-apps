@@ -632,6 +632,9 @@ describe("the first mate's seat on Antigravity", () => {
       `Crewmate report: ${fenced("Payroll runs on the 15th", { label: GOOGLE_DATA_FENCE, value: "aabbccddeeff0011", at })}`,
       at,
     );
+    // A reader-data mark whose date only looks like one: its quote is
+    // withheld and the rest of the prompt still goes.
+    const oddDate = `[[${READER_DATA_LABEL} fence=1122334455667788 read=2026-13-45T99:99:99.000Z]]Thread: ${fenced("Rent is due on the 1st", { label: GOOGLE_DATA_FENCE, value: "99aa88bb77cc66dd", at })}[[/${READER_DATA_LABEL} fence=1122334455667788]]`;
     const world = await googleWorld(cleanup);
     const answerTool = boundTool({
       name: "use_integration",
@@ -657,7 +660,7 @@ describe("the first mate's seat on Antigravity", () => {
       world.integrations,
     );
     const session = await run.start();
-    const turn = session.prompt(`${event}\n${web}\n${report}`);
+    const turn = session.prompt(`${event}\n${web}\n${report}\n${oddDate}`);
     await until(() => run.events.some((e) => e.type === "assistant_delta"));
     const steer = `Approved read: ${google("Flight AB123 lands at 6", "00112233aabbccdd")}`;
     await session.steer(steer);
@@ -667,14 +670,16 @@ describe("the first mate's seat on Antigravity", () => {
     for (const words of [
       "Invoice from Acme",
       "Payroll runs",
+      "Rent is due",
       "Dentist on Tuesday",
       "Flight AB123",
     ]) {
       expect(received).not.toContain(words);
     }
-    expect(received.match(/google-data words withheld/g)).toHaveLength(4);
+    expect(received.match(/google-data words withheld/g)).toHaveLength(5);
     expect(received).toContain("Antigravity 1.5.20 release notes");
     expect(received).toContain("Crewmate report: [google-data words withheld");
+    expect(received).toContain("Thread: [google-data words withheld");
     expect(received).toContain(`[[${READER_DATA_LABEL} fence=`);
     // The app's own copy stays whole: the steer read is the one it sent.
     expect(run.events).toContainEqual({ type: "input_read", textSha256: sha(steer) });
