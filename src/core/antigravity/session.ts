@@ -35,7 +35,6 @@ export function createAntigravitySessionFactory(deps: AntigravitySessionDeps): S
       if (spec.machine !== LOCAL_MACHINE_ID) {
         throw new Error(`An Antigravity session cannot run on machine ${spec.machine}.`);
       }
-      if (spec.shape.turns !== "rolling") throw new Error(ANTIGRAVITY_WORDS.noOneShot);
       if (!admits(ANTIGRAVITY_CONTROL_PROFILE, spec.needs)) {
         throw new Error("An Antigravity session cannot steer the way this session needs.");
       }
