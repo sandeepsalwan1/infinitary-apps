@@ -21,6 +21,7 @@
 "accountsAntigravityNoTools" = "The Antigravity on %1$@ cannot reach Infinitary's tools. Update Antigravity, then start the task again.";
 "accountsAntigravityNotGemini" = "Infinitary runs Antigravity on Gemini models only, and %1$@ is not one.";
 "accountsAntigravityNotNow" = "Not now";
+"accountsAntigravitySeatNotIsolated" = "The Antigravity on %1$@ offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again.";
 "accountsAntigravitySignInGo" = "Sign in with Google";
 "accountsAntigravitySignedOut" = "Antigravity is not signed in on %1$@. Sign in to Antigravity, then start the task again.";
 "accountsAntigravitySpent" = "Google ended the turn because your plan's allowance for Antigravity is spent.";

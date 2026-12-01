@@ -21,6 +21,7 @@
 "accountsAntigravityNoTools" = "لا يستطيع Antigravity على %1$@ الوصول إلى أدوات Infinitary. حدّث Antigravity، ثم ابدأ المهمة من جديد.";
 "accountsAntigravityNotGemini" = "يشغّل Infinitary ‏Antigravity على نماذج Gemini فقط، و%1$@ ليس منها.";
 "accountsAntigravityNotNow" = "ليس الآن";
+"accountsAntigravitySeatNotIsolated" = "قدّم Antigravity على %1$@ لنائب القبطان أدوات لم يعطه إياها Infinitary، لذلك أوقف Infinitary الدور. حدّث Antigravity ثم حاول مرة أخرى.";
 "accountsAntigravitySignInGo" = "سجّل الدخول باستخدام Google";
 "accountsAntigravitySignedOut" = "لم يُسجَّل الدخول إلى Antigravity على %1$@. سجّل الدخول إلى Antigravity، ثم ابدأ المهمة من جديد.";
 "accountsAntigravitySpent" = "أنهت Google الدور لأن حصة خطتك في Antigravity قد نفدت.";

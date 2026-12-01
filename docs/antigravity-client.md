@@ -30,9 +30,10 @@ The app ships and downloads no program.
 `resolveAgyExecutable` looks in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, then the search path of the host's environment, and never runs a path inside the app's own archive.
 The program's documentation does not name where its installer puts `agy`, so those folders are the usual install homes, not a documented promise.
 A crewmate's session starts `agy acp` in the task's working copy with the task's shell environment (`withTaskShell`); the first mate's starts it in the seat's neutral folder as the seat's custom agent ("The first mate's seat").
-The program must be 1.5.1 or later, the release that fixed cancel and resume after 1.5.0 added `agy acp`, and must reach MCP servers over HTTP.
-The installed program (1.5.6) names no MCP capability in its `initialize` answer, yet lists an HTTP tool server's tools before it answers `session/new`; so a program that says it serves HTTP is trusted, and any other must list the tools when the conversation opens (`AcpToolServer.takeListed`).
-A missing program, an older one, one that says it has no MCP over HTTP or never lists the app's tools, and a signed-out one (the protocol's `auth_required`) each refuse the session with plain words (`ANTIGRAVITY_WORDS`).
+A crewmate's program must be 1.5.1 or later, the release that fixed cancel and resume after 1.5.0 added `agy acp`, and must reach MCP servers over HTTP.
+The installed program (1.5.6) names no MCP capability in its `initialize` answer, yet lists an HTTP tool server's tools before it answers `session/new`; so a program that says it serves HTTP is trusted, and for a crewmate any other must list the tools when the conversation opens (`AcpToolServer.takeListed`).
+The seat's program must name its version as 1.5.20 or later, the version its custom agent was checked on; the seat reads its tools from its own folder's config instead, so the listing check is a crewmate's, and the seat's own fence follows ("The first mate's seat").
+A missing program, an older one, one that says it has no MCP over HTTP or never lists a crewmate's tools, and a signed-out one (the protocol's `auth_required`) each refuse the session with plain words (`ANTIGRAVITY_WORDS`).
 
 ## The protocol
 
@@ -41,7 +42,7 @@ A session opens with `session/new`, or reopens its recorded conversation with `s
 Each of those exchanges, and `initialize`, waits two minutes at most for the program's answer; a program that stays silent is stopped and the session refused, so a hung program never holds the task.
 A recorded conversation the program cannot reopen starts a new one; the session then names the new conversation, and the crew carries it as a conversation that could not be reopened: a note on the task's record, and the restart notice with the brief on its first prompt (`CrewSessions.openCrewmate`).
 A turn is one `session/prompt`; the program streams `session/update` notifications for words, thinking and tool calls, and answers the prompt with its stop reason and usage.
-Every permission question the program asks is answered with its allow-once option, as a Claude crewmate runs with its permissions skipped.
+Every permission question a crewmate's program asks is answered with its allow-once option, as a Claude crewmate runs with its permissions skipped; the seat answers only for its own tools ("The first mate's seat").
 Allow-always is taken only when the program offers no allow-once, since a remembered grant could leave rules in the person's Antigravity settings or the working copy.
 A stop is `session/cancel`; a program that does not end the turn within ten seconds is stopped, and its exit ends the turn.
 
@@ -74,10 +75,11 @@ The record file is named by the id without its prefix, `<id>.jsonl` in the task'
 
 ## What it can deliver
 
-`ANTIGRAVITY_CONTROL_PROFILE` says what the session honestly delivers.
-A steer is native: it is another `session/prompt` sent while the turn runs.
-The program answers the earlier prompt at once with `end_turn` and no usage, takes the steer into the running turn, and answers the steer's prompt when the turn ends; the session reads the steer as taken in when the earlier prompt is answered so (`input_read`), and the last prompt's answer ends the turn.
-A steer with no turn running, or one the program never took in, goes back to its owner (`takeUndeliveredSteers`).
+`ANTIGRAVITY_CONTROL_PROFILE` says what the seat's session honestly delivers, and `ANTIGRAVITY_CREW_PROFILE` a crewmate's.
+A crewmate's steer waits for its next turn (`followup-queue`), since a steer into a running turn was checked on the seat's custom agent alone.
+On the seat a steer is native: it is another `session/prompt` sent while the turn runs.
+The program answers the earlier prompt at once with `end_turn` and no usage, takes the steer into the running turn, and answers the steer's prompt when the turn ends, and the last prompt's answer ends the turn.
+The session reads each steer the program took (`input_read`) only when the turn ends well; a steer the program refused, one in a turn that failed or was cut, and one with no turn running go back to their owner unread (`takeUndeliveredSteers`), which delivers them again.
 The only typed failure is the `refusal` stop, read as a spent plan; every other failure is prose.
 Background work runs inside the program, out of the host's sight.
 
@@ -89,9 +91,12 @@ The agent's file (`config/agents/infinitary-firstmate/agent.md`) leaves out the 
 The app's tool server is named in the folder's `config/mcp_config.json`, with every tool loaded up front (`tools: {<name>: {eager: true}}`); a server named in `session/new` stays hidden from such an agent, and without loading up front the model sees one generic MCP caller instead of the app's tools.
 The program reads that file's headers literally, so the key is written into it, in a folder and file only this user can read, rewritten each time the program starts.
 The program offers the agent the app's tools and its own resource readers and background-task manager, which nothing can start a task from; no shell, file or web tool.
+A program that cannot load the agent falls back to its default agent with all of its own tools, and says so only in words, so the seat fences what runs: it opens only on 1.5.20 or later, and a tool that is neither the app's (`mcp_infinitary_<name>`) nor one of those three, asked about or seen starting, is refused and stops the turn with plain words (`ANTIGRAVITY_WORDS.notIsolated`).
 The prompt carries only the captain's served text, at the head of the first prompt and again after it changes.
-The seat resumes its conversation by the program's id (`firstmate-antigravity-session`), and Forget removes the folder with the seat's other transcripts.
+The seat keeps two stores: the app's own record of its conversation in the Pi dialect (`firstmate/sessions`, as for a crewmate, "The record"), and the program's own conversation, in the seat's folder, which it resumes by the program's id (`firstmate-antigravity-session`).
+Forget clears that id and removes the folder with the seat's other transcripts.
 The program has no setting for a model request's output or the number of requests in a turn, so the session counts them: a turn stops at `maxModelTurns` model requests, counted from the first words after each round of tool answers, and at `maxOutputTokens` times four characters of words and thinking in one request.
+Such a stop is the turn's end whatever the program answers while its cancel is on the way, a finished turn or an error included.
 A thinking level the owner asks for a turn is set before its prompt (`thinking.perTurn`).
 A turn the program ends with no usage ended on a failure it said in words, such as a quota error; on the seat that turn fails with those words.
 

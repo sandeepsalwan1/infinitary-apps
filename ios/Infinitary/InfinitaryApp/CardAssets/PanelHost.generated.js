@@ -7301,6 +7301,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Not now`;
   }
+  function accountsAntigravitySeatNotIsolated(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `قدّم Antigravity على ${here} لنائب القبطان أدوات لم يعطه إياها Infinitary، لذلك أوقف Infinitary الدور. حدّث Antigravity ثم حاول مرة أخرى.`;
+      case "de":
+        return `Antigravity auf ${here} hat deinem ersten Offizier Werkzeuge angeboten, die Infinitary ihm nicht gegeben hat, deshalb hat Infinitary den Durchgang beendet. Aktualisiere Antigravity und versuche es dann erneut.`;
+      case "es":
+        return `El Antigravity de ${here} ofreció a tu primer oficial herramientas que Infinitary no le dio, así que Infinitary detuvo el turno. Actualiza Antigravity y vuelve a intentarlo.`;
+      case "fr":
+        return `L’Antigravity de ${here} a proposé à votre second des outils qu’Infinitary ne lui a pas donnés, alors Infinitary a arrêté le tour. Mettez à jour Antigravity, puis réessayez.`;
+      case "ja":
+        return `${here} の Antigravity が、Infinitary が渡していないツールを一等航海士に提供したため、Infinitary はこのターンを止めました。Antigravity を更新してから、もう一度お試しください。`;
+      case "ko":
+        return `${here}의 Antigravity가 Infinitary가 주지 않은 도구를 일등항해사에게 제공해서 Infinitary가 이번 턴을 멈췄어요. Antigravity를 업데이트한 뒤 다시 시도하세요.`;
+      case "pt-BR":
+        return `O Antigravity em ${here} ofereceu ao seu imediato ferramentas que o Infinitary não deu a ele, então o Infinitary parou o turno. Atualize o Antigravity e tente de novo.`;
+      case "zh-Hans":
+        return `${here} 上的 Antigravity 向你的大副提供了 Infinitary 没有给它的工具，所以 Infinitary 停止了这一轮。请更新 Antigravity，然后重试。`;
+      case "zh-Hant":
+        return `${here} 上的 Antigravity 向你的大副提供了 Infinitary 沒有給它的工具，所以 Infinitary 停止了這一輪。請更新 Antigravity，然後再試一次。`;
+      case "en-XA":
+        return `[Ţĥé Åñţîĝŕáṽîţý öñ ${here} öƒƒéŕéð ýöûŕ ƒîŕšţ ɱáţé ţööļš Îñƒîñîţáŕý ðîð ñöţ ĝîṽé îţ, šö Îñƒîñîţáŕý šţöþþéð ţĥé ţûŕñ. Ûþðáţé Åñţîĝŕáṽîţý, ţĥéñ ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The Antigravity on ‬${here}‮ offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again.‬`;
+    }
+    return `The Antigravity on ${here} offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again.`;
+  }
   function accountsAntigravitySignInGo() {
     switch (currentLanguage()) {
       case "ar":
@@ -128903,6 +128931,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityNoTools,
     accountsAntigravityNotGemini,
     accountsAntigravityNotNow,
+    accountsAntigravitySeatNotIsolated,
     accountsAntigravitySignInGo,
     accountsAntigravitySignedOut,
     accountsAntigravitySpent,
@@ -133056,6 +133085,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityNoTools": ["here"],
     "accountsAntigravityNotGemini": ["model"],
     "accountsAntigravityNotNow": [],
+    "accountsAntigravitySeatNotIsolated": ["here"],
     "accountsAntigravitySignInGo": [],
     "accountsAntigravitySignedOut": ["here"],
     "accountsAntigravitySpent": [],

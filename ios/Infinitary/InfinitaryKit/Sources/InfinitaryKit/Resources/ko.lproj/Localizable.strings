@@ -21,6 +21,7 @@
 "accountsAntigravityNoTools" = "%1$@의 Antigravity가 Infinitary 도구에 접근할 수 없어요. Antigravity를 업데이트한 뒤 작업을 다시 시작하세요.";
 "accountsAntigravityNotGemini" = "Infinitary는 Antigravity를 Gemini 모델로만 써요. %1$@은(는) Gemini 모델이 아니에요.";
 "accountsAntigravityNotNow" = "나중에";
+"accountsAntigravitySeatNotIsolated" = "%1$@의 Antigravity가 Infinitary가 주지 않은 도구를 일등항해사에게 제공해서 Infinitary가 이번 턴을 멈췄어요. Antigravity를 업데이트한 뒤 다시 시도하세요.";
 "accountsAntigravitySignInGo" = "Google로 로그인";
 "accountsAntigravitySignedOut" = "%1$@에서 Antigravity에 로그인하지 않았어요. Antigravity에 로그인한 뒤 작업을 다시 시작하세요.";
 "accountsAntigravitySpent" = "요금제의 Antigravity 사용 한도를 다 써서 Google이 이번 차례를 끝냈어요.";

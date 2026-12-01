@@ -21,6 +21,7 @@
 "accountsAntigravityNoTools" = "%1$@ の Antigravity が Infinitary のツールにアクセスできません。Antigravity を更新してから、タスクをもう一度開始してください。";
 "accountsAntigravityNotGemini" = "Infinitary は Antigravity を Gemini モデルでのみ使います。%1$@ は Gemini モデルではありません。";
 "accountsAntigravityNotNow" = "今はしない";
+"accountsAntigravitySeatNotIsolated" = "%1$@ の Antigravity が、Infinitary が渡していないツールを一等航海士に提供したため、Infinitary はこのターンを止めました。Antigravity を更新してから、もう一度お試しください。";
 "accountsAntigravitySignInGo" = "Google でサインイン";
 "accountsAntigravitySignedOut" = "%1$@ で Antigravity にサインインしていません。Antigravity にサインインしてから、タスクをもう一度開始してください。";
 "accountsAntigravitySpent" = "プランの Antigravity の利用枠を使い切ったため、Google がこのターンを終了しました。";

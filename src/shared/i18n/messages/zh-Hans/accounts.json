@@ -21,6 +21,7 @@
   "accountsAntigravityNoTools": "{here} 上的 Antigravity 无法访问 Infinitary 的工具。请更新 Antigravity，然后重新开始任务。",
   "accountsAntigravityNotGemini": "Infinitary 只用 Gemini 模型运行 Antigravity，而 {model} 不是 Gemini 模型。",
   "accountsAntigravityNotNow": "暂不",
+  "accountsAntigravitySeatNotIsolated": "{here} 上的 Antigravity 向你的大副提供了 Infinitary 没有给它的工具，所以 Infinitary 停止了这一轮。请更新 Antigravity，然后重试。",
   "accountsAntigravitySignInGo": "使用 Google 登录",
   "accountsAntigravitySignedOut": "{here} 上未登录 Antigravity。请登录 Antigravity，然后重新开始任务。",
   "accountsAntigravitySpent": "你的套餐中 Antigravity 的额度已用完，Google 结束了本轮。",

@@ -21,6 +21,7 @@
   "accountsAntigravityNoTools": "لا يستطيع Antigravity على {here} الوصول إلى أدوات Infinitary. حدّث Antigravity، ثم ابدأ المهمة من جديد.",
   "accountsAntigravityNotGemini": "يشغّل Infinitary ‏Antigravity على نماذج Gemini فقط، و{model} ليس منها.",
   "accountsAntigravityNotNow": "ليس الآن",
+  "accountsAntigravitySeatNotIsolated": "قدّم Antigravity على {here} لنائب القبطان أدوات لم يعطه إياها Infinitary، لذلك أوقف Infinitary الدور. حدّث Antigravity ثم حاول مرة أخرى.",
   "accountsAntigravitySignInGo": "سجّل الدخول باستخدام Google",
   "accountsAntigravitySignedOut": "لم يُسجَّل الدخول إلى Antigravity على {here}. سجّل الدخول إلى Antigravity، ثم ابدأ المهمة من جديد.",
   "accountsAntigravitySpent": "أنهت Google الدور لأن حصة خطتك في Antigravity قد نفدت.",

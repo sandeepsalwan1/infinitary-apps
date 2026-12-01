@@ -36,7 +36,8 @@ export type AgyStep =
   | { think: string }
   | { tool: { name: string; args: unknown } }
   | { shell: { command: string; output: string } }
-  | { permission: true }
+  /** A permission question; with a tool, the one the program names, as its default agent's shell. */
+  | { permission: true | { name: string; kind: string } }
   | { wait: "cancel" }
   /** Waits for a steer: a prompt sent while this turn runs. */
   | { wait: "steer" }
@@ -48,6 +49,13 @@ export type AgyStep =
 
 export type AgyScenario = {
   version?: string;
+  /**
+   * Whether it asks permission before each of the app's tools runs, as the
+   * installed 1.5.20 does in its default mode; a tool refused is not run.
+   */
+  askTools?: boolean;
+  /** Refuses a prompt sent while a turn runs, which goes on without it. */
+  refuseSteers?: boolean;
   /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
@@ -279,14 +287,28 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
       });
     } else if ("tool" in step) {
       const toolCallId = `call-${promptCount}-${call++}`;
-      update(sessionId, {
+      const toolCall = {
         sessionUpdate: "tool_call",
         toolCallId,
-        title: `mcp_infinitary_${step.tool.name}`,
+        name: `mcp_infinitary_${step.tool.name}`,
+        title: `Run mcp_infinitary_${step.tool.name}`,
         kind: "other",
         status: "pending",
         rawInput: step.tool.args,
-      });
+      };
+      update(sessionId, toolCall);
+      if (scenario.askTools) {
+        const answer = (await ask("session/request_permission", {
+          sessionId,
+          toolCall,
+          options: [
+            { optionId: "allow", name: "Allow", kind: "allow_once" },
+            { optionId: "deny", name: "Deny", kind: "reject_once" },
+          ],
+        })) as { outcome?: { optionId?: string } };
+        log({ permission: answer });
+        if (answer.outcome?.optionId !== "allow") continue;
+      }
       const result = (await callTool(sessionId, step.tool.name, step.tool.args)) as {
         content?: { type: string; text?: string }[];
         isError?: boolean;
@@ -317,7 +339,11 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
     } else if ("permission" in step) {
       const answer = await ask("session/request_permission", {
         sessionId,
-        toolCall: { toolCallId: `call-${promptCount}-${call}`, title: "Write a file" },
+        toolCall: {
+          toolCallId: `call-${promptCount}-${call}`,
+          title: "Write a file",
+          ...(step.permission === true ? {} : step.permission),
+        },
         options: [
           { optionId: "once", name: "Allow once", kind: "allow_once" },
           { optionId: "always", name: "Always allow", kind: "allow_always" },
@@ -474,6 +500,14 @@ async function handle(message: Message): Promise<void> {
     case "session/prompt": {
       const steps = scenario.turns[promptCount] ?? [{ say: "Nothing more scripted." }];
       promptCount += 1;
+      if (running && scenario.refuseSteers) {
+        log({ refusedSteer: message.id });
+        send({ id: message.id, error: { code: -32603, message: "Prompt refused" } });
+        const steered = running.steered;
+        running.steered = undefined;
+        steered?.();
+        return;
+      }
       if (running) {
         // A steer: the earlier prompt is answered at once, and the steer's
         // steps play inside the running turn, whose end answers the steer.

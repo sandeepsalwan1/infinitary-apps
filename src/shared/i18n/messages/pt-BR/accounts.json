@@ -21,6 +21,7 @@
   "accountsAntigravityNoTools": "O Antigravity em {here} não consegue acessar as ferramentas do Infinitary. Atualize o Antigravity e inicie a tarefa de novo.",
   "accountsAntigravityNotGemini": "O Infinitary usa o Antigravity só com modelos Gemini, e {model} não é um deles.",
   "accountsAntigravityNotNow": "Agora não",
+  "accountsAntigravitySeatNotIsolated": "O Antigravity em {here} ofereceu ao seu imediato ferramentas que o Infinitary não deu a ele, então o Infinitary parou o turno. Atualize o Antigravity e tente de novo.",
   "accountsAntigravitySignInGo": "Fazer login com o Google",
   "accountsAntigravitySignedOut": "O Antigravity não tem login feito em {here}. Faça login no Antigravity e inicie a tarefa de novo.",
   "accountsAntigravitySpent": "O Google encerrou o turno porque a cota do seu plano para o Antigravity acabou.",

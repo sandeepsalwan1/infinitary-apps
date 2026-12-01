@@ -21,6 +21,7 @@
   {"said":{"m":"accountsAntigravityNoTools","a":{"here":"‹here›"}},"words":"The Antigravity on ‹here› cannot reach Infinitary's tools. Update Antigravity, then start the task again."},
   {"said":{"m":"accountsAntigravityNotGemini","a":{"model":"‹model›"}},"words":"Infinitary runs Antigravity on Gemini models only, and ‹model› is not one."},
   {"said":{"m":"accountsAntigravityNotNow"},"words":"Not now"},
+  {"said":{"m":"accountsAntigravitySeatNotIsolated","a":{"here":"‹here›"}},"words":"The Antigravity on ‹here› offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again."},
   {"said":{"m":"accountsAntigravitySignInGo"},"words":"Sign in with Google"},
   {"said":{"m":"accountsAntigravitySignedOut","a":{"here":"‹here›"}},"words":"Antigravity is not signed in on ‹here›. Sign in to Antigravity, then start the task again."},
   {"said":{"m":"accountsAntigravitySpent"},"words":"Google ended the turn because your plan's allowance for Antigravity is spent."},

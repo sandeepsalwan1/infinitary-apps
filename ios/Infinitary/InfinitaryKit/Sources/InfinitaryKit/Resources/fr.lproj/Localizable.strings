@@ -21,6 +21,7 @@
 "accountsAntigravityNoTools" = "L’Antigravity de %1$@ ne peut pas atteindre les outils d’Infinitary. Mettez à jour Antigravity, puis relancez la tâche.";
 "accountsAntigravityNotGemini" = "Infinitary n’utilise Antigravity qu’avec des modèles Gemini, et %1$@ n’en est pas un.";
 "accountsAntigravityNotNow" = "Pas maintenant";
+"accountsAntigravitySeatNotIsolated" = "L’Antigravity de %1$@ a proposé à votre second des outils qu’Infinitary ne lui a pas donnés, alors Infinitary a arrêté le tour. Mettez à jour Antigravity, puis réessayez.";
 "accountsAntigravitySignInGo" = "Se connecter avec Google";
 "accountsAntigravitySignedOut" = "Antigravity n’est pas connecté sur %1$@. Connectez-vous à Antigravity, puis relancez la tâche.";
 "accountsAntigravitySpent" = "Google a mis fin au tour, car le quota de votre forfait pour Antigravity est épuisé.";

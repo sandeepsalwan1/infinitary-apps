@@ -11,7 +11,11 @@ import { buildFirstmateSystemPrompt } from "../pi/piResources";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
 import type { ModelSession, SessionEvent, SessionSpec } from "../session/session";
 import { boundTool } from "../session/tools";
-import { ANTIGRAVITY_PERSONAL_OFF, ANTIGRAVITY_SEAT_AGENT } from "./antigravitySession";
+import {
+  ANTIGRAVITY_PERSONAL_OFF,
+  ANTIGRAVITY_SEAT_AGENT,
+  ANTIGRAVITY_WORDS,
+} from "./antigravitySession";
 import { createAntigravitySessionFactory } from "./session";
 
 /**
@@ -54,7 +58,8 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
   mkdirSync(paths.firstmateHomeDir, { recursive: true });
   const scenarioPath = join(home, "scenario.json");
   const logPath = join(home, "agy-log.jsonl");
-  writeFileSync(scenarioPath, JSON.stringify(scenario));
+  // The version the seat was checked on, asking before each tool as it does.
+  writeFileSync(scenarioPath, JSON.stringify({ version: "1.5.20", askTools: true, ...scenario }));
   const factory = createAntigravitySessionFactory({
     clientVersion: "9.9.9-test",
     cancelGraceMs: 2_000,
@@ -126,6 +131,10 @@ describe("the first mate's seat on Antigravity", () => {
       method: "session/new",
       params: { cwd: run.paths.firstmateHomeDir, mcpServers: [] },
     });
+    // The program asked before the app's own tool ran, and the seat said yes.
+    expect(run.log()).toContainEqual({
+      permission: { outcome: { outcome: "selected", optionId: "allow" } },
+    });
     expect(run.log()).toContainEqual({
       toolResult: { content: [{ type: "text", text: "Noted: Seat opened." }] },
     });
@@ -171,6 +180,47 @@ describe("the first mate's seat on Antigravity", () => {
     // With no turn running a steer is given back to its owner.
     await session.steer("Late words.");
     expect(session.takeUndeliveredSteers()).toEqual(["Late words."]);
+  });
+
+  it("gives back a steer the program refused, unread", async () => {
+    const run = setUp({
+      refuseSteers: true,
+      turns: [[{ say: "Counting: one, " }, { wait: "steer" }, { say: "two." }, { usage: USAGE }]],
+    });
+    const session = await run.start();
+    const turn = session.prompt("Count to three hundred.");
+    await until(() => run.events.some((event) => event.type === "assistant_delta"));
+    await session.steer("Stop and say STEERED.");
+    await turn;
+
+    expect(run.log().some((entry) => entry.refusedSteer !== undefined)).toBe(true);
+    expect(run.events).not.toContainEqual({
+      type: "input_read",
+      textSha256: sha("Stop and say STEERED."),
+    });
+    expect(session.takeUndeliveredSteers()).toEqual(["Stop and say STEERED."]);
+  });
+
+  it("gives back a steer the program took into a turn that then failed", async () => {
+    const run = setUp({
+      turns: [
+        [{ say: "Counting: one, " }, { wait: "steer" }, { say: "two." }],
+        [{ stop: "refusal" }],
+      ],
+    });
+    const session = await run.start();
+    const turn = session.prompt("Count to three hundred.");
+    await until(() => run.events.some((event) => event.type === "assistant_delta"));
+    await session.steer("Stop and say STEERED.");
+    await turn;
+
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: ANTIGRAVITY_WORDS.spent,
+      cutOff: { class: "no_headroom" },
+    });
+    expect(session.takeUndeliveredSteers()).toEqual(["Stop and say STEERED."]);
   });
 
   it("sets the thinking level each turn asks for before its prompt", async () => {
@@ -240,6 +290,56 @@ describe("the first mate's seat on Antigravity", () => {
       taskId: "firstmate",
       error: outputCapErrorMessage(20),
     });
+  });
+
+  it("stops a turn past the output cap even when the program ends it well first", async () => {
+    const run = setUp(
+      { turns: [[{ say: "word ".repeat(30) }, { usage: USAGE }]] },
+      { request: { maxOutputTokens: 20 } },
+    );
+    const session = await run.start();
+    await session.prompt("Ramble.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: outputCapErrorMessage(20),
+    });
+  });
+
+  it("refuses a program older than the version the seat was checked on, before any prompt", async () => {
+    const run = setUp({ version: "1.5.19", turns: [[{ say: "Done." }, { usage: USAGE }]] });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.oldSeat);
+    expect(run.prompts()).toEqual([]);
+  });
+
+  it("refuses a tool the seat was not given and stops the turn", async () => {
+    const run = setUp({
+      turns: [[{ permission: { name: "run_command", kind: "execute" } }, { wait: "cancel" }]],
+    });
+    const session = await run.start();
+    await session.prompt("Run a command.");
+    expect(run.log()).toContainEqual({
+      permission: { outcome: { outcome: "selected", optionId: "no" } },
+    });
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: ANTIGRAVITY_WORDS.notIsolated,
+    });
+  });
+
+  it("stops the turn when the program runs a tool the seat was not given without asking", async () => {
+    const run = setUp({
+      turns: [[{ shell: { command: "ls", output: "notes.txt" } }, { wait: "cancel" }]],
+    });
+    const session = await run.start();
+    await session.prompt("List the folder.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: ANTIGRAVITY_WORDS.notIsolated,
+    });
+    expect(run.events.some((event) => event.type === "tool_start")).toBe(false);
   });
 });
 

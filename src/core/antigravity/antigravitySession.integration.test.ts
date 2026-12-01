@@ -579,6 +579,22 @@ describe("an Antigravity crewmate", () => {
     expect(reopened?.[1]).toBe("Continue.");
   });
 
+  it("keeps a steer for the next turn, never sending it into the running one", async () => {
+    // A steer into a running turn was checked on the first mate's seat alone.
+    const run = setUp({
+      turns: [[{ say: "Working, " }, { wait: "steer" }, { say: "done." }, { usage: {} }]],
+    });
+    const session = await run.start();
+    expect(session.controlProfile.steer).toBe("followup-queue");
+    const turn = session.prompt("Work.");
+    await until(() => run.events.some((event) => event.type === "assistant_delta"));
+    await session.steer("Also check the docs.");
+    expect(session.takeUndeliveredSteers()).toEqual(["Also check the docs."]);
+    await session.abort();
+    await turn;
+    expect(run.prompts()).toHaveLength(1);
+  });
+
   it("refuses the one-shot roles, and a session of another backend", async () => {
     const run = setUp({ turns: [] });
     await expect(run.factory.open({ ...run.spec, shape: { turns: "one" } })).rejects.toThrow(

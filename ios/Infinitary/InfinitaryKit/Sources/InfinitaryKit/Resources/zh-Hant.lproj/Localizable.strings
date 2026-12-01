@@ -21,6 +21,7 @@
 "accountsAntigravityNoTools" = "%1$@ 上的 Antigravity 無法存取 Infinitary 的工具。請更新 Antigravity，然後重新開始任務。";
 "accountsAntigravityNotGemini" = "Infinitary 只用 Gemini 模型執行 Antigravity，而 %1$@ 不是 Gemini 模型。";
 "accountsAntigravityNotNow" = "暫不";
+"accountsAntigravitySeatNotIsolated" = "%1$@ 上的 Antigravity 向你的大副提供了 Infinitary 沒有給它的工具，所以 Infinitary 停止了這一輪。請更新 Antigravity，然後再試一次。";
 "accountsAntigravitySignInGo" = "使用 Google 登入";
 "accountsAntigravitySignedOut" = "%1$@ 上尚未登入 Antigravity。請登入 Antigravity，然後重新開始任務。";
 "accountsAntigravitySpent" = "你的方案中 Antigravity 的額度已用完，Google 結束了這一輪。";
