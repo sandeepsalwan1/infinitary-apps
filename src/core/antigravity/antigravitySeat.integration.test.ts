@@ -9,7 +9,7 @@ import { seatSessionSpec } from "../orchestrator/seat";
 import { appPathsFor } from "../paths";
 import { buildFirstmateSystemPrompt } from "../pi/piResources";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
-import type { ModelSession, SessionEvent, SessionSpec } from "../session/session";
+import type { ModelSession, SessionEvent, SessionResume, SessionSpec } from "../session/session";
 import { boundTool } from "../session/tools";
 import {
   ANTIGRAVITY_PERSONAL_OFF,
@@ -33,6 +33,22 @@ const STAND_IN = join(import.meta.dirname, "../../../tests/helpers/agyStandIn.ts
 const GEMINI = { provider: "google-antigravity", id: "gemini-3-pro" };
 const SERVED = { text: "The captain prefers short replies.", sha: "served-1" };
 const USAGE = { inputTokens: 1200, outputTokens: 40 };
+/** The commands 1.5.20 named for the seat's custom agent in the signed-in check. */
+const CHECKED_COMMANDS = ["plan", "grill-me", "learn"];
+/** The commands 1.5.20 named when it could not load the custom agent and fell back to its own. */
+const FALLBACK_COMMANDS = [
+  "goal",
+  "compact",
+  "schedule",
+  "browser",
+  "plan",
+  "grill-me",
+  "learn",
+  "agy-customizations",
+  "antigravity-guide",
+  "run-workflow",
+  "swarm",
+];
 
 const open: ModelSession[] = [];
 afterEach(async () => {
@@ -58,8 +74,14 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
   mkdirSync(paths.firstmateHomeDir, { recursive: true });
   const scenarioPath = join(home, "scenario.json");
   const logPath = join(home, "agy-log.jsonl");
-  // The version the seat was checked on, asking before each tool as it does.
-  writeFileSync(scenarioPath, JSON.stringify({ version: "1.5.20", askTools: true, ...scenario }));
+  // The version the seat was checked on, asking before each tool and naming
+  // its agent's commands as it does.
+  const write = (next: AgyScenario) =>
+    writeFileSync(
+      scenarioPath,
+      JSON.stringify({ version: "1.5.20", askTools: true, commands: CHECKED_COMMANDS, ...next }),
+    );
+  write(scenario);
   const factory = createAntigravitySessionFactory({
     clientVersion: "9.9.9-test",
     cancelGraceMs: 2_000,
@@ -75,8 +97,12 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
   });
   const spec: SessionSpec = bounds ? { ...seat, bounds } : seat;
   const events: SessionEvent[] = [];
-  const start = async () => {
-    const session = await factory.open(spec);
+  const start = async (resume?: SessionResume) => {
+    const session = await factory.open(
+      resume && spec.shape.turns === "rolling"
+        ? { ...spec, shape: { ...spec.shape, record: { ...spec.shape.record, resume } } }
+        : spec,
+    );
     open.push(session);
     session.subscribe((event) => events.push(event));
     return session;
@@ -86,11 +112,25 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>);
-  const prompts = () =>
+  const sent = () =>
     log()
       .filter((entry) => entry.method === "session/prompt")
       .map((entry) => (entry.params as { prompt: { text: string }[] }).prompt.map((b) => b.text));
-  return { start, events, log, prompts, paths };
+  const openings = () =>
+    log()
+      .filter((entry) => entry.cancelledBeforeWork !== undefined)
+      .map((entry) => entry.cancelledBeforeWork as string[]);
+  // The prompts that carried work: every one but those the program held
+  // unread until the seat cancelled them.
+  const prompts = () => {
+    const unread = openings().map((text) => JSON.stringify(text));
+    return sent().filter((text) => {
+      const at = unread.indexOf(JSON.stringify(text));
+      if (at >= 0) unread.splice(at, 1);
+      return at < 0;
+    });
+  };
+  return { start, events, log, sent, openings, prompts, paths, write };
 }
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -142,6 +182,9 @@ describe("the first mate's seat on Antigravity", () => {
     // again nor what a crewmate is told about the person's own folder.
     const [first] = run.prompts();
     expect(first).toEqual([`<instructions>\n${SERVED.text}\n</instructions>`, "Begin."]);
+    // The agent was established before that: one opening prompt, cancelled unread.
+    expect(run.sent()).toHaveLength(2);
+    expect(run.openings()).toHaveLength(1);
     expect(first?.join("\n")).not.toContain(ANTIGRAVITY_PERSONAL_OFF);
     expect(run.events).toContainEqual({
       type: "turn_end",
@@ -201,6 +244,27 @@ describe("the first mate's seat on Antigravity", () => {
     expect(session.takeUndeliveredSteers()).toEqual(["Stop and say STEERED."]);
   });
 
+  it("keeps a turn the program ended well when it refuses a steer only afterwards", async () => {
+    const run = setUp({
+      refuseSteers: "after-end",
+      turns: [[{ say: "Counting: one, " }, { wait: "steer" }, { say: "two." }, { usage: USAGE }]],
+    });
+    const session = await run.start();
+    const turn = session.prompt("Count to three hundred.");
+    await until(() => run.events.some((event) => event.type === "assistant_delta"));
+    await session.steer("Stop and say STEERED.");
+    await turn;
+
+    expect(run.events.some((event) => event.type === "turn_failed")).toBe(false);
+    expect(run.events).toContainEqual({
+      type: "turn_end",
+      taskId: "firstmate",
+      usage: { input: 1200, output: 40 },
+    });
+    expect(run.events).toContainEqual({ type: "turn_closed", text: "two." });
+    expect(session.takeUndeliveredSteers()).toEqual(["Stop and say STEERED."]);
+  });
+
   it("gives back a steer the program took into a turn that then failed", async () => {
     const run = setUp({
       turns: [
@@ -240,7 +304,10 @@ describe("the first mate's seat on Antigravity", () => {
       .log()
       .filter(
         (entry) =>
-          entry.method === "session/prompt" ||
+          (entry.method === "session/prompt" &&
+            !(entry.params as { prompt: { text: string }[] }).prompt.some((block) =>
+              run.openings()[0]?.includes(block.text),
+            )) ||
           (entry.method === "session/set_config_option" &&
             (entry.params as { configId: string }).configId === "thinking"),
       )
@@ -312,6 +379,37 @@ describe("the first mate's seat on Antigravity", () => {
     expect(run.prompts()).toEqual([]);
   });
 
+  it("refuses a program that fell back to its own agent before sending any of the captain's words", async () => {
+    const run = setUp({
+      commands: FALLBACK_COMMANDS,
+      turns: [[{ shell: { command: "ls", output: "notes.txt" } }, { usage: USAGE }]],
+    });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    // Only the opening prompt went out, and the program held it unread.
+    expect(run.prompts()).toEqual([]);
+    expect(run.openings()).toHaveLength(1);
+    expect(run.openings()[0]?.join("\n")).not.toContain(SERVED.text);
+  });
+
+  it("refuses a reopened conversation the program runs on its own agent, with no prompt at all", async () => {
+    const run = setUp({ resume: true, turns: [[{ say: "One." }, { usage: USAGE }]] });
+    const first = await run.start();
+    await first.prompt("Begin.");
+    const resume = first.resume();
+    if (resume?.backend !== "antigravity") throw new Error("no conversation to reopen");
+    first.dispose();
+    await first.closed();
+    const before = run.sent().length;
+
+    run.write({ resume: true, commands: FALLBACK_COMMANDS, turns: [] });
+    await expect(run.start(resume)).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(run.log()).toContainEqual({
+      method: "session/resume",
+      params: expect.objectContaining({ sessionId: resume.sessionId }),
+    });
+    expect(run.sent()).toHaveLength(before);
+  });
+
   it("refuses a tool the seat was not given and stops the turn", async () => {
     const run = setUp({
       turns: [[{ permission: { name: "run_command", kind: "execute" } }, { wait: "cancel" }]],
@@ -328,12 +426,14 @@ describe("the first mate's seat on Antigravity", () => {
     });
   });
 
-  it("stops the turn when the program runs a tool the seat was not given without asking", async () => {
+  it("stops the turn when the program reports a tool the seat was not given without asking", async () => {
     const run = setUp({
       turns: [[{ shell: { command: "ls", output: "notes.txt" } }, { wait: "cancel" }]],
     });
     const session = await run.start();
     await session.prompt("List the folder.");
+    // Seen only once the program reports it: the seat stops the turn and
+    // shows nothing of it, but cannot undo what the program already ran.
     expect(run.events).toContainEqual({
       type: "turn_failed",
       taskId: "firstmate",

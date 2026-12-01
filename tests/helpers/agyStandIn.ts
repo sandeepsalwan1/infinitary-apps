@@ -22,6 +22,11 @@
  * and no usage, then plays the next scripted turn's steps inside the
  * running turn, answering the steer's prompt at its end, as the program does.
  *
+ * Given its agent's commands, it names them as the program 1.5.20 does: as a
+ * conversation reopens, or else at a conversation's first prompt, which it
+ * then holds as the model's start would, answering a cancel that arrives
+ * meanwhile without playing a scripted turn.
+ *
  *   node tests/helpers/agyStandIn.ts <scenario.json> <log.jsonl> [--gemini-dir <dir> --agent <name>]
  */
 
@@ -54,8 +59,16 @@ export type AgyScenario = {
    * installed 1.5.20 does in its default mode; a tool refused is not run.
    */
   askTools?: boolean;
-  /** Refuses a prompt sent while a turn runs, which goes on without it. */
-  refuseSteers?: boolean;
+  /**
+   * Refuses a prompt sent while a turn runs, which goes on without it: at
+   * once, or `after-end`, only once the running turn's answer is sent.
+   */
+  refuseSteers?: boolean | "after-end";
+  /**
+   * The slash commands its agent names: the checked custom agent's, or the
+   * program's own agent's when it fell back to it.
+   */
+  commands?: string[];
   /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
@@ -217,7 +230,21 @@ function configOptions(): unknown[] {
 
 const servers = new Map<string, Http[]>();
 let cancelled: (() => void) | undefined;
-let promptCount = logged().filter((entry) => entry.method === "session/prompt").length;
+let promptCount =
+  logged().filter((entry) => entry.method === "session/prompt").length -
+  logged().filter((entry) => entry.cancelledBeforeWork !== undefined).length;
+const announced = new Set<string>();
+
+/** Names its agent's commands for a conversation, once per process, as the program does. */
+function announce(sessionId: string): boolean {
+  if (!scenario.commands || announced.has(sessionId)) return false;
+  announced.add(sessionId);
+  update(sessionId, {
+    sessionUpdate: "available_commands_update",
+    availableCommands: scenario.commands.map((name) => ({ name, description: name })),
+  });
+  return true;
+}
 
 function redacted(params: Record<string, unknown> | undefined): unknown {
   if (!params || !Array.isArray(params.mcpServers)) return params;
@@ -242,9 +269,13 @@ async function toolClient(sessionId: string): Promise<Client> {
   return client;
 }
 
-/** The installed program's habit: list the tool server's tools before a conversation's answer. */
+/**
+ * The installed program's habit: list the tool server's tools before a
+ * conversation's answer, as 1.5.6 does for one a conversation names and
+ * 1.5.20 does for the one its own folder's config names.
+ */
 async function listWhenOpened(sessionId: string): Promise<void> {
-  if (scenario.mcpHttp !== "unadvertised") return;
+  if (scenario.mcpHttp !== "unadvertised" && !configuredServer()) return;
   const client = await toolClient(sessionId);
   try {
     const listed = await client.listTools();
@@ -266,13 +297,15 @@ async function callTool(sessionId: string, name: string, args: unknown): Promise
 }
 
 /** The turn running now: the prompt its answer goes to, and the steps still to play. */
-let running: { id: number | string; steps: AgyStep[]; steered?: () => void } | undefined;
+let running:
+  | { id: number | string; steps: AgyStep[]; steered?: () => void; refuseLate: (number | string)[] }
+  | undefined;
 
 async function runTurn(id: number | string, sessionId: string, steps: AgyStep[]): Promise<void> {
   let stopReason = "end_turn";
   let usage: Record<string, number> | undefined;
   let call = 0;
-  const turn: NonNullable<typeof running> = { id, steps: [...steps] };
+  const turn: NonNullable<typeof running> = { id, steps: [...steps], refuseLate: [] };
   running = turn;
   for (let step = turn.steps.shift(); step; step = turn.steps.shift()) {
     if ("say" in step) {
@@ -381,6 +414,9 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
   cancelledNow = false;
   running = undefined;
   send({ id: turn.id, result: { stopReason, ...(usage ? { usage } : {}) } });
+  for (const late of turn.refuseLate) {
+    send({ id: late, error: { code: -32603, message: "Prompt refused" } });
+  }
 }
 
 /** A cancel arrived while a turn waited for a steer: the turn ends cancelled. */
@@ -452,6 +488,7 @@ async function handle(message: Message): Promise<void> {
       }
       servers.set(sessionId, params.mcpServers as Http[]);
       await listWhenOpened(sessionId);
+      announce(sessionId);
       send({ id: message.id, result: { configOptions: configOptions() } });
       return;
     }
@@ -498,8 +535,31 @@ async function handle(message: Message): Promise<void> {
       });
       return;
     case "session/prompt": {
+      if (!running && announce(sessionId)) {
+        let start: NodeJS.Timeout | undefined;
+        const stopped = await new Promise<boolean>((resolve) => {
+          cancelled = () => resolve(true);
+          start = setTimeout(() => resolve(false), 5_000);
+        });
+        clearTimeout(start);
+        cancelled = undefined;
+        if (stopped) {
+          const text = (params.prompt as { text?: string }[]).map((block) => block.text);
+          log({ cancelledBeforeWork: text });
+          send({ id: message.id, result: { stopReason: "cancelled" } });
+          return;
+        }
+      }
       const steps = scenario.turns[promptCount] ?? [{ say: "Nothing more scripted." }];
       promptCount += 1;
+      if (running && scenario.refuseSteers === "after-end") {
+        log({ refusedSteer: message.id });
+        running.refuseLate.push(message.id as number);
+        const steered = running.steered;
+        running.steered = undefined;
+        steered?.();
+        return;
+      }
       if (running && scenario.refuseSteers) {
         log({ refusedSteer: message.id });
         send({ id: message.id, error: { code: -32603, message: "Prompt refused" } });
