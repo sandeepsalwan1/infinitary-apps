@@ -877,6 +877,80 @@ describe("an approved plan's chain", () => {
       expect(startsNow(h, filed)).toEqual(["client", "panel", "guide"]);
     });
 
+    // The second review of INF-7986's chart: lines from two parts that clear at one place step
+    // apart, and each still reaches the bar it starts, from its own lane to the bar's start.
+    it("joins each of several waits that clear together to the bar they start", async () => {
+      const piece = (id: string, needs: { on: string }[]) => ({
+        id,
+        title: `Build the ${id} piece`,
+        goal: `The ${id} piece works.`,
+        needs,
+      });
+      const h = await plannerWithPlanCard({
+        parts: [
+          piece("store", []),
+          piece("sync", []),
+          piece("screen", [{ on: "store" }, { on: "sync" }]),
+        ],
+        required_actions: [],
+      });
+      // The row's track, after its words.
+      const row =
+        shownBody(h).split('<li data-inf-plan-part="screen"')[1]?.split("</li></ol>")[0] ?? "";
+      const lanes = [
+        ...row.matchAll(/class="inf-gantt-v inf-gantt-to" style="inset-inline-start: ([^"]+)"/g),
+      ].map((hit) => hit[1]);
+      // Both waits clear where the two parts end, at 1 on a chart 2 long.
+      expect(lanes).toEqual([
+        "max(calc(0% + 2px), calc(50% + -2px))",
+        "max(calc(0% + 2px), calc(50% + -6px))",
+      ]);
+      for (const lane of lanes)
+        expect(row).toContain(
+          `<i class="inf-gantt-h" style="inset-inline-start: ${lane}; inline-size: calc(50% - ${lane})"></i>`,
+        );
+      expect(row).toMatch(/<i class="inf-gantt-bar" style="inset-inline-start: 50%;/);
+    });
+
+    // The second review of INF-7986's chart: the graph clears a finished task's wait before it
+    // files the part, so neither a part nor a step waiting on one starts later than approval.
+    it("starts a part and a step that wait on a finished task where the captain approves", async () => {
+      const h = await plannerWithPlanCard({ parts: [GUARD], required_actions: [] });
+      const meter = await batchedProject(h);
+      const api = seedTask(h.tasks, {
+        id: "api",
+        title: "Add the export API",
+        status: "queued",
+        repoId: meter.id,
+        shape: { kind: "implement" },
+      });
+      merge(h, api.id);
+      await h.planCard({
+        parts: [
+          {
+            id: "client",
+            title: "Build the client",
+            goal: "The client works.",
+            repo: meter.name,
+            needs: [{ on: api.key }],
+          },
+        ],
+        required_actions: [{ ...GOOGLE_REQUEST, prerequisites: [api.key] }],
+      });
+      const body = shownBody(h);
+      expect(body).toContain(`>${api.key} “Add the export API” merges</span></div>`);
+      expect(body).toMatch(
+        /<li data-inf-plan-part="client".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 0%;/,
+      );
+      expect(body).toMatch(
+        new RegExp(
+          `<li data-inf-plan-part="${GOOGLE_REQUEST.id}" data-inf-plan-step>.*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 0%;`,
+        ),
+      );
+      const filed = await fileChain(h);
+      expect(startsNow(h, filed)).toEqual(["client"]);
+    });
+
     it("reads a need on an earlier plan's step as the captain finishing it", async () => {
       const h = await plannerWithPlanCard();
       h.supervisor.cardActions.act(h.plan.id, "build");

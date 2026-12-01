@@ -12,6 +12,7 @@ import {
   partRepoId,
 } from "../tasks/planChain";
 import { TaskGraph } from "../tasks/taskGraph";
+import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 
@@ -180,12 +181,14 @@ export function planPartsStrip(
         return saidPart("planNeedPartApproved", named(other.id));
       }
       const { said: done, change } = taskDone(need.on);
-      const approval = change && batched ? approvalOf(need, part) : undefined;
+      // The graph clears a finished task's wait before it files the part.
+      const cleared = TaskService.blockerCleared(tasks.resolve(need.on) as TaskRecord);
+      const approval = change && batched && !cleared ? approvalOf(need, part) : undefined;
       const words =
         change && approval
           ? saidPart("planNeedTaskApproved", { key: change.key || need.on, title: change.title })
           : done;
-      const wait = { from: "", at: approval ? APPROVED_AT : 1 };
+      const wait = { from: "", at: cleared ? 0 : approval ? APPROVED_AT : 1 };
       waits.push(wait);
       tasksOutside.push({
         ref: need.on,
@@ -215,7 +218,7 @@ export function planPartsStrip(
       for (const one of atApproval) if (one !== kept) one.wait.at = one.merged;
     }
     for (const task of tasksOutside) {
-      const merged = task.wait.at === 1;
+      const merged = task.wait.at !== APPROVED_AT;
       const words = merged ? task.merged : task.approved;
       const drawn = outside(
         `task:${task.ref}:${merged ? "merged" : "approved"}`,
@@ -281,7 +284,8 @@ export function planPartsStrip(
           : saidPart("planNeedPartDone", named(part.id));
       }
       const words = taskDone(ref).said;
-      waits.push(outside(`task:${ref}:${words.m}`, saidMark(words as Said), 1));
+      const cleared = TaskService.blockerCleared(tasks.resolve(ref) as TaskRecord);
+      waits.push(outside(`task:${ref}:${words.m}`, saidMark(words as Said), cleared ? 0 : 1));
       return words;
     });
     return {
@@ -360,15 +364,15 @@ function chart(unsorted: ChartRow[]): string {
   const end = Math.max(1, ...sorted.map((row) => row.start + (row.id === undefined ? 0 : 1)));
   const index = new Map(sorted.map((row, at) => [row.key, at]));
   const pct = (place: number) => `${Number(((place / end) * 100).toFixed(2))}%`;
-  const x = (place: number, px: number) => `inset-inline-start: calc(${pct(place)} + ${px}px)`;
-  // Lines leaving one place from different rows step aside, so each reads as its own.
+  // Lines leaving one place from different rows step back into their own
+  // source, so each reads as its own and none passes the bar it starts.
   const aside = new Map<string, string[]>();
   const offset = (wait: Wait) => {
     const place = wait.at.toFixed(3);
     const from = aside.get(place) ?? [];
     if (!from.includes(wait.from)) from.push(wait.from);
     aside.set(place, from);
-    return from.indexOf(wait.from) * 4;
+    return from.indexOf(wait.from) * -4;
   };
   const tracks = sorted.map(() => [] as string[]);
   sorted.forEach((row, to) => {
@@ -377,15 +381,21 @@ function chart(unsorted: ChartRow[]): string {
       if (from === undefined || from >= to) continue;
       const source = sorted[from] as ChartRow;
       // A bar ends a gap short of the next bar's start; a line leaving its end
-      // leaves inside that gap.
+      // leaves inside that gap, and never before its source bar's start.
       const px = offset(wait) - (source.id !== undefined && wait.at === source.start + 1 ? 2 : 0);
-      tracks[from]?.push(`<i class="inf-gantt-v inf-gantt-from" style="${x(wait.at, px)}"></i>`);
-      for (let between = from + 1; between < to; between++)
-        tracks[between]?.push(`<i class="inf-gantt-v" style="${x(wait.at, px)}"></i>`);
-      tracks[to]?.push(`<i class="inf-gantt-v inf-gantt-to" style="${x(wait.at, px)}"></i>`);
-      if (row.start > wait.at)
+      const lane =
+        source.id === undefined
+          ? `calc(${pct(wait.at)} + ${px}px)`
+          : `max(calc(${pct(source.start)} + 2px), calc(${pct(wait.at)} + ${px}px))`;
+      const v = (end: string) =>
+        `<i class="inf-gantt-v${end}" style="inset-inline-start: ${lane}"></i>`;
+      tracks[from]?.push(v(" inf-gantt-from"));
+      for (let between = from + 1; between < to; between++) tracks[between]?.push(v(""));
+      tracks[to]?.push(v(" inf-gantt-to"));
+      // The lane is never past the bar it starts, so this runs forward to it.
+      if (row.start > wait.at || px < 0)
         tracks[to]?.push(
-          `<i class="inf-gantt-h" style="${x(wait.at, px)}; inline-size: calc(${pct(row.start - wait.at)} - ${px}px)"></i>`,
+          `<i class="inf-gantt-h" style="inset-inline-start: ${lane}; inline-size: calc(${pct(row.start)} - ${lane})"></i>`,
         );
     }
   });
