@@ -14,9 +14,12 @@
   "planPartStartsAfterAll": "يبدأ بعد اكتمال كل ما يلي:",
   "planPartStartsAfterAllButOne": "يبدأ بعد اكتمال كل ما يلي، وبعد دمج كل ما وُوفق على دمجه عدا واحدًا:",
   "planPartStartsAtApproval": "يبدأ عندما توافق على هذه الخطة",
+  "planPartsApproveAxis": "توافق",
+  "planPartsBarsNote": "كل الأشرطة بالطول نفسه: يعرف التطبيق ترتيب بدء الأجزاء، لا المدة التي يستغرقها كل منها.",
   "planPartsCareful": "مراجعة متأنية",
   "planPartsLead": "متى يبدأ كل جزء وكل خطوة",
   "planStepAsksAfter": "يسألك بعد {need}",
   "planStepAsksAfterAll": "يسألك بعد اكتمال كل ما يلي:",
-  "planStepAsksAtApproval": "يسألك عندما توافق على هذه الخطة"
+  "planStepAsksAtApproval": "يسألك عندما توافق على هذه الخطة",
+  "planStepYou": "أنت"
 }

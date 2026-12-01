@@ -14,9 +14,12 @@
   "planPartStartsAfterAll": "Startet, sobald all das erledigt ist:",
   "planPartStartsAfterAllButOne": "Startet, sobald all das erledigt ist und alle zum Zusammenführen freigegebenen bis auf einen zusammengeführt sind:",
   "planPartStartsAtApproval": "Startet, sobald du diesen Plan freigibst",
+  "planPartsApproveAxis": "Du gibst frei",
+  "planPartsBarsNote": "Jeder Balken ist gleich lang: Die App kennt die Reihenfolge, in der Teile starten, nicht wie lange einer dauert.",
   "planPartsCareful": "Sorgfältiges Review",
   "planPartsLead": "Wann jeder Teil und Schritt startet",
   "planStepAsksAfter": "Fragt dich, sobald {need}",
   "planStepAsksAfterAll": "Fragt dich, sobald all das erledigt ist:",
-  "planStepAsksAtApproval": "Fragt dich, sobald du diesen Plan freigibst"
+  "planStepAsksAtApproval": "Fragt dich, sobald du diesen Plan freigibst",
+  "planStepYou": "Du"
 }

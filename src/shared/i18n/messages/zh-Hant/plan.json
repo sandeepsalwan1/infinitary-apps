@@ -14,9 +14,12 @@
   "planPartStartsAfterAll": "以下全部完成後開始：",
   "planPartStartsAfterAllButOne": "以下全部完成，且獲准合併的項目除一項外都已合併後開始：",
   "planPartStartsAtApproval": "你核准這個計畫後開始",
+  "planPartsApproveAxis": "你核准",
+  "planPartsBarsNote": "每條橫條畫得一樣長：應用程式知道各部分開始的順序，但不知道每部分需要多久。",
   "planPartsCareful": "謹慎審查",
   "planPartsLead": "各部分和步驟何時開始",
   "planStepAsksAfter": "等{need}後來問你",
   "planStepAsksAfterAll": "以下全部完成後來問你：",
-  "planStepAsksAtApproval": "你核准這個計畫後來問你"
+  "planStepAsksAtApproval": "你核准這個計畫後來問你",
+  "planStepYou": "你"
 }

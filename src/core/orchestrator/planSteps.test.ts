@@ -50,16 +50,36 @@ const lines = (body: string) =>
   [...body.matchAll(/<(?:p|span|div)[^>]*data-inf-said="[^"]*"[^>]*>([^<]*)</g)].map((hit) =>
     (hit[1] ?? "").replaceAll("&quot;", '"'),
   );
-/** The app's strip of when each part and step starts, at the start of a plan card's body. */
-const section = (body: string) => body.slice(0, body.indexOf("</section>"));
-/** That strip's start lines: its careful ticks and their prompt, which one test owns, left out. */
-const strip = (body: string) =>
-  section(body)
-    .replace(/<span id="inf-plan-careful-prompt"[^>]*>[^<]*<\/span>/, "")
-    .replace(
+/**
+ * The app's strip of when each part and step starts in a plan card's body:
+ * its lead, then each part's words by its number and each step's after them,
+ * as the plan declared them, whichever row the chart draws them on; its
+ * careful ticks, which one test owns, left out.
+ */
+const strip = (body: string) => {
+  const start = body.indexOf('<section class="inf-plan-parts"');
+  if (start < 0) return "";
+  const section = body.slice(start, body.indexOf("</section>", start));
+  const lead = section.match(/<div class="inf-plan-parts-k"[^>]*>[^<]*<\/div>/)?.[0] ?? "";
+  const rows = [
+    ...section.matchAll(
+      /<li data-inf-plan-part="[^"]*"[^>]*><span class="inf-plan-part-n">(.*?)<\/span>(<div>.*?<\/div>)<span class="inf-gantt"/g,
+    ),
+  ].map((row) => ({
+    number: Number(row[1]) || Number.POSITIVE_INFINITY,
+    words: (row[2] ?? "").replace(
       /<label class="inf-plan-careful">[\s\S]*?<\/label>(<p class="inf-plan-careful-why">[^<]*<\/p>)?/g,
       "",
-    );
+    ),
+  }));
+  return (
+    lead +
+    rows
+      .sort((a, b) => a.number - b.number)
+      .map((row) => row.words)
+      .join("")
+  );
+};
 
 describe("a plan's steps for the captain", () => {
   const endFirstmateTurn = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
@@ -608,11 +628,15 @@ describe("an approved plan's chain", () => {
       });
     };
 
-    it("leads the body with each part's and step's start, by the rule the graph starts them by", async () => {
+    it("draws each part's and step's start after the plan's words, by the rule the graph starts them by", async () => {
       const h = await plannerWithPlanCard(CHAIN);
       const body = shownBody(h);
-      expect(body.startsWith('<section class="inf-plan-parts"')).toBe(true);
-      expect(body).toContain("</section><p>Part 1 adds the guard.");
+      // INF-7986's plan, the captain's pick "After the plan's questions, before its folded
+      // sections": a body with nothing folded at its end gets the strip after its last words,
+      // and the captain's steps beside it.
+      expect(body.startsWith("<p>Part 1 adds the guard.")).toBe(true);
+      expect(body).toContain('once Google answers.</p><section class="inf-plan-parts"');
+      expect(body).toContain('</section><section class="inf-plan-steps" data-inf-plan-steps>');
       expect(lines(strip(body))).toEqual([
         "When each part and step starts",
         "Starts when you approve this plan",
@@ -630,6 +654,21 @@ describe("an approved plan's chain", () => {
         "du „Ask Google to verify the app's sign-in“ erledigt hast",
         "Teil 2 zusammengeführt ist",
         "Fragt dich, sobald Teil 1 zusammengeführt ist",
+      ]);
+      // INF-7986's plan, the captain's pick "A Gantt chart, each part a bar across moments": each
+      // row's bar, all one length, starts where its last wait clears. The privacy page and the
+      // guard start at once, the step when the privacy page merges, and the sign-in when the step
+      // is done, so the chart is three bars long and the rows run in that order.
+      const bars = [
+        ...body.matchAll(
+          /<li data-inf-plan-part="([^"]*)".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: ([^;]*);/g,
+        ),
+      ].map((row) => [row[1], row[2]]);
+      expect(bars).toEqual([
+        ["privacy-page", "0%"],
+        ["guard", "0%"],
+        ["google-request", "33.33%"],
+        ["sign-in", "66.67%"],
       ]);
 
       // What start_plan files starts at exactly those moments.

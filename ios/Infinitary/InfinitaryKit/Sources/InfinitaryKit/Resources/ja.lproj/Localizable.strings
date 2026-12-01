@@ -2814,11 +2814,14 @@
 "planPartStartsAfterAll" = "次のすべてが済むと開始します：";
 "planPartStartsAfterAllButOne" = "次のすべてが済み、マージが承認されたもののうち 1 つを除いてマージされると開始します：";
 "planPartStartsAtApproval" = "この計画を承認すると開始します";
+"planPartsApproveAxis" = "承認";
+"planPartsBarsNote" = "どのバーも同じ長さです。アプリはパートが始まる順番を知っていますが、それぞれにかかる時間は知りません。";
 "planPartsCareful" = "慎重なレビュー";
 "planPartsLead" = "各パートとステップの開始タイミング";
 "planStepAsksAfter" = "%1$@と確認します";
 "planStepAsksAfterAll" = "次のすべてが済むと確認します：";
 "planStepAsksAtApproval" = "この計画を承認すると確認します";
+"planStepYou" = "あなた";
 "policyAsksFirst" = "先に確認";
 "policyCareBound" = "ローカルマージでは慎重さは標準になります。プルリクエストでは引き続き「慎重」を求めます。";
 "policyHelper" = "このタスクでの変更は、一等航海士に頼んでください。";

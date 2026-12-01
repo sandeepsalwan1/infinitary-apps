@@ -1,5 +1,5 @@
 ---
-source: a9506feb69afa985
+source: 3f3f1f398e5eebe7
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -165,8 +165,10 @@ Voir [Votre première tâche](/fr/your-first-task/) pour ce que fait chaque bout
 Parfois, un changement demande après sa fusion quelque chose que vous seul pouvez faire, comme mettre à jour une app sur un autre ordinateur.
 La carte de fusion le liste alors en haut, sous « Après la fusion, vous devez… », avec ce qui se passe si vous attendez.
 Un plan peut aussi demander une telle étape, comme un achat ou une demande en votre nom.
-Sa carte la liste en haut, sous « Étapes que vous seul pouvez faire », et une fois le plan approuvé, les parties qui en ont besoin l’attendent.
-En dessous, un plan en plusieurs parties affiche « Quand chaque partie et chaque étape démarre » : quand chaque partie démarre, par exemple quand vous approuvez le plan ou quand une partie précédente est fusionnée, et quand la carte de chaque étape vous sollicite.
+Sa carte la liste sous « Étapes que vous seul pouvez faire », et une fois le plan approuvé, les parties qui en ont besoin l’attendent.
+Un plan en plusieurs parties affiche « Quand chaque partie et chaque étape démarre » sous forme de graphique après son propre texte et ses questions, avec ces étapes juste après ; tout autre plan liste ses étapes en haut.
+Dans le graphique, chaque partie et chaque étape est une barre placée là où elle démarre, par exemple quand vous approuvez le plan ou quand une partie précédente est fusionnée, avec une ligne pointillée depuis chaque chose qu’elle attend.
+Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.
 La carte d’une étape n’arrive qu’une fois que l’équipage a fini le travail dont elle a besoin.
 
 Après la fusion du changement ou l’approbation du plan, chacune de ces actions revient sous forme de carte à part.

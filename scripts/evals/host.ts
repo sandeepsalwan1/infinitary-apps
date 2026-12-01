@@ -656,15 +656,16 @@ export async function approvalHost(
       }
       if (name === "emit_card") {
         // Read the real store, including revised cards; never score a proposed card as shown.
-        // The host draws its own strips around the author's body, such as a plan card's
-        // "When each part and step starts" before it, so a shown card's body holds the author's.
+        // The host draws its own strips around and inside the author's body, such as a plan
+        // card's "When each part and step starts" and its steps for the captain before the
+        // trailing folded sections, so a shown card's body, those taken out, holds the author's.
         return cards
           .listOpen()
           .some(
             (card) =>
               card.title === args.title &&
               typeof args.body === "string" &&
-              card.body.includes(args.body),
+              withoutPlanStrips(card.body).includes(args.body),
           )
           ? "success"
           : "refused";
@@ -764,4 +765,9 @@ export async function approvalHost(
     repos,
     close,
   };
+}
+
+/** A card's body without the host's plan strips (`placePlanStrips`), which sit inside the author's words. */
+function withoutPlanStrips(body: string): string {
+  return body.replace(/<section class="inf-plan-(?:parts|steps)" data-inf-plan-(?:parts|steps)>.*?<\/section>/gs, "");
 }

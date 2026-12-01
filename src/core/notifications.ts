@@ -222,10 +222,16 @@ const NOT_GIST = new Set([
 ]);
 /**
  * The app's own lines on a card: its facts strip, its follow-ups, its merge
- * line and a plan card's "When each part and step starts", which opens the
- * body above the author's words.
+ * line, and a plan card's "When each part and step starts" and its steps
+ * only the captain can do, which sit among the author's words.
  */
-const HOST_MARKS = ["data-facts", "data-followups", "data-merge-line", "data-inf-plan-parts"];
+const HOST_MARKS = [
+  "data-facts",
+  "data-followups",
+  "data-merge-line",
+  "data-inf-plan-parts",
+  "data-inf-plan-steps",
+];
 /** Elements whose text is one prose block. */
 const BLOCKS = new Set(["p", "li", "blockquote", "dd", "dt", "pre", "figcaption"]);
 const INLINE = new Set([

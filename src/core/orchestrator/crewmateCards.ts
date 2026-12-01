@@ -86,7 +86,7 @@ import {
   keptApprovalLine,
 } from "./mergeAuthorization";
 import { type MergeCardWalk, mergeCardAnswer } from "./mergeCardSteps";
-import { planPartsStrip } from "./planPartsStrip";
+import { placePlanStrips, planPartsStrip, planStepsPanel } from "./planPartsStrip";
 import { checkPlanDeclaration, keepPlanSteps, type PlanEventCheck } from "./planStarts";
 import { allowsStrip, skipRulesStrip, writeAskStrip } from "./requestStrips";
 import type { MergeBehind } from "./settleCardFacts";
@@ -938,12 +938,14 @@ export class CrewmateCards {
     };
     const seen = ownMerge ? seenBefore(record?.delivery, offered) : undefined;
     const summary = seen ? sinceSeenSection(sinceSeen, seen) : "";
-    // When each part and step starts sits first, under the plan's steps lead.
+    // The plan's parts sit after its own words and questions (INF-7986's
+    // plan); a card that merges nothing draws its captain's steps beside them.
     const parts = planPartsStrip(this.options, task.id, input);
+    const merges = mergeOf(shown.actions) !== undefined || riskDeclaration !== undefined;
+    const steps = parts && !merges ? planStepsPanel(input.requiredActions ?? []) : "";
+    const body = placePlanStrips(shown.body, `${parts}${steps}`);
     const card =
-      strip || summary || parts
-        ? { ...shown, body: `${summary}${parts}${shown.body}${strip}` }
-        : shown;
+      strip || summary || parts ? { ...shown, body: `${summary}${body}${strip}` } : shown;
     // The merge card of a task that merges on its own is the app's own
     // merge (INF-2744): the app approves it as it goes up (`mergeFromCard`).
     // Its crewmate's asks-first declaration, or a hold, leaves it to the

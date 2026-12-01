@@ -2814,11 +2814,14 @@
 "planPartStartsAfterAll" = "Démarre quand tout ceci est fait :";
 "planPartStartsAfterAllButOne" = "Démarre quand tout ceci est fait et que toutes celles approuvées pour la fusion sauf une sont fusionnées :";
 "planPartStartsAtApproval" = "Démarre quand vous approuvez ce plan";
+"planPartsApproveAxis" = "Vous approuvez";
+"planPartsBarsNote" = "Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.";
 "planPartsCareful" = "Revue minutieuse";
 "planPartsLead" = "Quand chaque partie et chaque étape démarre";
 "planStepAsksAfter" = "Vous sollicite quand %1$@";
 "planStepAsksAfterAll" = "Vous sollicite quand tout ceci est fait :";
 "planStepAsksAtApproval" = "Vous sollicite quand vous approuvez ce plan";
+"planStepYou" = "Vous";
 "policyAsksFirst" = "Demande d’abord";
 "policyCareBound" = "La fusion locale utilise le soin Par défaut ; Minutieux reste demandé pour les demandes de tirage.";
 "policyHelper" = "Demandez à votre second de les modifier pour cette tâche.";

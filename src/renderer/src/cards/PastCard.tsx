@@ -295,7 +295,12 @@ export function PastCardColumn({
       <div data-past-card={past.id}>
         <HtmlCardBody
           body={past.body}
-          lead={afterMergeStrip(past.requiredActions, past.afterMerge, stepsWaitForMerge(past))}
+          lead={afterMergeStrip(
+            past.requiredActions,
+            past.afterMerge,
+            stepsWaitForMerge(past),
+            past.body,
+          )}
           theme={theme}
           title={past.title}
           // Nothing a past body raises is declared, so the bridge refuses it.

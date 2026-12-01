@@ -2937,11 +2937,14 @@ public enum PhoneMessages {
     public static func `planPartStartsAfterAll`() -> String { PhoneWords.format("planPartStartsAfterAll", []) }
     public static func `planPartStartsAfterAllButOne`() -> String { PhoneWords.format("planPartStartsAfterAllButOne", []) }
     public static func `planPartStartsAtApproval`() -> String { PhoneWords.format("planPartStartsAtApproval", []) }
+    public static func `planPartsApproveAxis`() -> String { PhoneWords.format("planPartsApproveAxis", []) }
+    public static func `planPartsBarsNote`() -> String { PhoneWords.format("planPartsBarsNote", []) }
     public static func `planPartsCareful`() -> String { PhoneWords.format("planPartsCareful", []) }
     public static func `planPartsLead`() -> String { PhoneWords.format("planPartsLead", []) }
     public static func `planStepAsksAfter`(`need`: String) -> String { PhoneWords.format("planStepAsksAfter", [`need`]) }
     public static func `planStepAsksAfterAll`() -> String { PhoneWords.format("planStepAsksAfterAll", []) }
     public static func `planStepAsksAtApproval`() -> String { PhoneWords.format("planStepAsksAtApproval", []) }
+    public static func `planStepYou`() -> String { PhoneWords.format("planStepYou", []) }
     public static func `policyAsksFirst`() -> String { PhoneWords.format("policyAsksFirst", []) }
     public static func `policyCareBound`() -> String { PhoneWords.format("policyCareBound", []) }
     public static func `policyHelper`() -> String { PhoneWords.format("policyHelper", []) }
@@ -8287,11 +8290,14 @@ extension PhoneWords {
         "planPartStartsAfterAll": [],
         "planPartStartsAfterAllButOne": [],
         "planPartStartsAtApproval": [],
+        "planPartsApproveAxis": [],
+        "planPartsBarsNote": [],
         "planPartsCareful": [],
         "planPartsLead": [],
         "planStepAsksAfter": ["need"],
         "planStepAsksAfterAll": [],
         "planStepAsksAtApproval": [],
+        "planStepYou": [],
         "policyAsksFirst": [],
         "policyCareBound": [],
         "policyHelper": [],

@@ -14,9 +14,12 @@
   "planPartStartsAfterAll": "Empieza cuando ocurra todo esto:",
   "planPartStartsAfterAllButOne": "Empieza cuando ocurra todo esto y se hayan fusionado todas las aprobadas para fusionar menos una:",
   "planPartStartsAtApproval": "Empieza cuando apruebes este plan",
+  "planPartsApproveAxis": "Apruebas",
+  "planPartsBarsNote": "Todas las barras miden lo mismo: la app sabe en qué orden empiezan las partes, no cuánto tarda cada una.",
   "planPartsCareful": "Revisión cuidadosa",
   "planPartsLead": "Cuándo empieza cada parte y cada paso",
   "planStepAsksAfter": "Te pregunta cuando {need}",
   "planStepAsksAfterAll": "Te pregunta cuando ocurra todo esto:",
-  "planStepAsksAtApproval": "Te pregunta cuando apruebes este plan"
+  "planStepAsksAtApproval": "Te pregunta cuando apruebes este plan",
+  "planStepYou": "Tú"
 }

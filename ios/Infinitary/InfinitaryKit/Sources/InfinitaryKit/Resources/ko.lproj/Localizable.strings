@@ -2814,11 +2814,14 @@
 "planPartStartsAfterAll" = "다음이 모두 끝나면 시작해요:";
 "planPartStartsAfterAllButOne" = "다음이 모두 끝나고, 병합이 승인된 것 중 하나를 빼고 모두 병합되면 시작해요:";
 "planPartStartsAtApproval" = "이 계획을 승인하면 시작해요";
+"planPartsApproveAxis" = "승인";
+"planPartsBarsNote" = "모든 막대는 같은 길이예요. 앱은 부분이 시작되는 순서는 알지만, 각각 얼마나 걸리는지는 몰라요.";
 "planPartsCareful" = "신중한 검토";
 "planPartsLead" = "각 부분과 단계가 시작되는 때";
 "planStepAsksAfter" = "%1$@ 물어봐요";
 "planStepAsksAfterAll" = "다음이 모두 끝나면 물어봐요:";
 "planStepAsksAtApproval" = "이 계획을 승인하면 물어봐요";
+"planStepYou" = "나";
 "policyAsksFirst" = "먼저 물어봄";
 "policyCareBound" = "로컬 병합은 주의 수준 기본으로 하고, 끌어오기 요청에는 신중하게를 계속 요청해요.";
 "policyHelper" = "이 작업의 설정을 바꾸려면 일등항해사에게 요청하세요.";

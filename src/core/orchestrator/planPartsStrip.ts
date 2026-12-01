@@ -16,10 +16,11 @@ import { escapeCardText } from "./cardText";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 
 /**
- * When each part and step of a plan starts, drawn by the host at the start of
- * a plan card's body, under the "Steps only you can do" lead, from what the
- * card declares (docs/task-graph.md, "An approved plan's chain"; design skill
- * ResponseCard, "When each part starts"). A part starts when the graph's
+ * When each part and step of a plan starts, drawn by the host as a chart in
+ * a plan card's body from what the card declares (docs/task-graph.md, "An
+ * approved plan's chain"; design skill ResponseCard, "When each part
+ * starts"); `placePlanStrips` puts it after the plan's own words and
+ * questions. A part starts when the graph's
  * ready query would start what start_plan files for it: every wait holds
  * until its work is done, which for change work is its merge, except that on
  * batched pull requests an approved need in the same project starts it at
@@ -51,6 +52,7 @@ export function planPartsStrip(
   const steps = new Map((input.requiredActions ?? []).map((step) => [step.id, step]));
   const byId = new Map(parts.map((part) => [part.id, part]));
   const labels = choiceLabels(input.body ?? "");
+  const ticks = drawsCarefulTicks(parts);
   const line = (fact: Said, attributes = "") => saidMark(fact, "p", attributes);
   const repoOf = (part: PlanPart) => partRepoId(repos, part, planRepo);
   // Each row is numbered, so a part names another by its number.
@@ -112,30 +114,88 @@ export function planPartsStrip(
         ? line(one(needs[0] as SaidPart))
         : `${line(all)}<ul>${needs.map((need) => `<li>${saidMark(need as Said)}</li>`).join("")}</ul>`;
 
-  const ticks = drawsCarefulTicks(parts);
-  const partRows = parts.map((part, at) => {
+  // The chart's rows: each part and step, and each outside wait (an event, or a
+  // task outside the plan) as a row of its own that the part's line leaves from.
+  const rows = new Map<string, ChartRow>();
+  const outside = (key: string, label: string, at: number): Wait => {
+    if (!rows.has(key))
+      rows.set(key, { key, number: "", label, lines: "", start: at, waits: [], order: rows.size });
+    return { from: key, at };
+  };
+  const partKey = (id: string) => `part:${id}`;
+  const stepKey = (id: string) => `step:${id}`;
+  const placing = new Set<string>();
+  // Where a part's or step's bar starts, once what it waits on is placed.
+  const place = (key: string): ChartRow => {
+    const known = rows.get(key);
+    if (known) return known;
+    placing.add(key);
+    const row = key.startsWith("part:")
+      ? partRow(byId.get(key.slice(5)) as PlanPart)
+      : stepRow(steps.get(key.slice(5)) as RequiredAction);
+    placing.delete(key);
+    rows.set(key, row);
+    return row;
+  };
+  // A wait on a part or step the chart draws: its line leaves where that work
+  // clears it, the bar's end, or its tick for an approval.
+  const after = (key: string, approved = false): Wait | undefined => {
+    if (placing.has(key)) return undefined;
+    const from = place(key);
+    if (approved) from.tick = true;
+    return { from: key, at: from.start + (approved ? APPROVED_AT : 1) };
+  };
+  const startOf = (waits: Wait[]) => Math.max(0, ...waits.map((wait) => wait.at));
+
+  function partRow(part: PlanPart): ChartRow {
+    const at = parts.indexOf(part);
     const batched = policiesOf(part)?.delivery.value === "queue-pr";
     const approvals: Approval[] = [];
+    const waits: Wait[] = [];
+    const waitOn = (wait: Wait | undefined) => {
+      if (wait) waits.push(wait);
+    };
     const needs = part.needs.map((need): SaidPart => {
       const step = steps.get(need.on);
-      if (step) return saidPart("planNeedStepDone", { title: step.title });
+      if (step) {
+        waitOn(after(stepKey(step.id)));
+        return saidPart("planNeedStepDone", { title: step.title });
+      }
       const other = byId.get(need.on);
       if (other) {
-        if (!policiesOf(other)) return saidPart("planNeedPartDone", named(other.id));
+        if (!policiesOf(other)) {
+          waitOn(after(partKey(other.id)));
+          return saidPart("planNeedPartDone", named(other.id));
+        }
         const approval = batched ? approvalOf(need, part) : undefined;
+        waitOn(after(partKey(other.id), approval !== undefined));
         if (!approval) return saidPart("planNeedPartMerged", named(other.id));
         approvals.push(approval);
         return saidPart("planNeedPartApproved", named(other.id));
       }
       const { said: done, change } = taskDone(need.on);
-      if (!change) return done;
-      const approval = batched ? approvalOf(need, part) : undefined;
-      if (!approval) return done;
-      approvals.push(approval);
-      return saidPart("planNeedTaskApproved", { key: change.key || need.on, title: change.title });
+      const approval = change && batched ? approvalOf(need, part) : undefined;
+      const words =
+        change && approval
+          ? saidPart("planNeedTaskApproved", { key: change.key || need.on, title: change.title })
+          : done;
+      if (approval) approvals.push(approval);
+      waitOn(
+        outside(`task:${need.on}:${words.m}`, saidMark(words as Said), approval ? APPROVED_AT : 1),
+      );
+      return words;
     });
     // startPlan files such a part held until its event comes, whatever its needs.
-    if (part.waits_for) needs.push(saidPart("planNeedEvent", { event: part.waits_for.why }));
+    if (part.waits_for) {
+      needs.push(saidPart("planNeedEvent", { event: part.waits_for.why }));
+      waits.push(
+        outside(
+          `event:${part.id}`,
+          escapeCardText(part.waits_for.why),
+          startOf(waits) + EVENT_AFTER,
+        ),
+      );
+    }
     // The graph starts a part at one approval only, the one whose chain
     // carries the rest; with none such, all but one must merge first.
     const carried = approvals.some((base) =>
@@ -162,37 +222,199 @@ export function planPartsStrip(
         )
       : "";
     const plans = part.kind === "plan" ? line(said("planPartPlansFirst")) : "";
-    const careful = ticks ? carefulTick(part, String(at + 1)) : "";
-    return row(part.id, String(at + 1), part.title, `${starts}${onlyIf}${plans}${careful}`);
-  });
+    return {
+      key: partKey(part.id),
+      id: part.id,
+      number: String(at + 1),
+      label: `<strong>${escapeCardText(part.title)}</strong>`,
+      lines: `${starts}${onlyIf}${plans}${ticks ? carefulTick(part, String(at + 1)) : ""}`,
+      start: startOf(waits),
+      waits,
+      order: PLAN_ROWS + at,
+      ...(part.when ? { onlyIf: true } : {}),
+    };
+  }
 
-  const stepRows = [...steps.values()].map((step) => {
+  function stepRow(step: RequiredAction): ChartRow {
+    const waits: Wait[] = [];
     const needs = step.prerequisites.map((ref): SaidPart => {
       const part = byId.get(ref);
-      if (part)
+      if (part) {
+        const wait = after(partKey(part.id));
+        if (wait) waits.push(wait);
         return policiesOf(part)
           ? saidPart("planNeedPartMerged", named(part.id))
           : saidPart("planNeedPartDone", named(part.id));
-      return taskDone(ref).said;
+      }
+      const words = taskDone(ref).said;
+      waits.push(outside(`task:${ref}:${words.m}`, saidMark(words as Said), 1));
+      return words;
     });
-    return row(
-      step.id,
-      "",
-      step.title,
-      list(
+    return {
+      key: stepKey(step.id),
+      id: step.id,
+      number: saidMark(said("planStepYou")),
+      label: `<strong>${escapeCardText(step.title)}</strong>`,
+      lines: list(
         said("planStepAsksAtApproval"),
         (need) => said("planStepAsksAfter", { need }),
         said("planStepAsksAfterAll"),
         needs,
       ),
-    );
-  });
-  const rows = `<ol>${[...partRows, ...stepRows].join("")}</ol>`;
+      start: startOf(waits),
+      waits,
+      order: PLAN_ROWS + parts.length + [...steps.keys()].indexOf(step.id),
+      step: true,
+    };
+  }
+
+  for (const part of parts) place(partKey(part.id));
+  for (const step of steps.values()) place(stepKey(step.id));
+  const drawn = chart([...rows.values()]);
   const shown = ticks
     ? // i18n-exempt: element attributes; the words inside come from the catalog
-      `${saidMark(said("planPartsCareful"), "span", `id="${CAREFUL_PROMPT_ID}" hidden`)}<div role="group" aria-labelledby="${CAREFUL_PROMPT_ID}">${rows}</div>`
-    : rows;
+      `${saidMark(said("planPartsCareful"), "span", `id="${CAREFUL_PROMPT_ID}" hidden`)}<div role="group" aria-labelledby="${CAREFUL_PROMPT_ID}">${drawn}</div>`
+    : drawn;
   return `<section class="inf-plan-parts" data-inf-plan-parts>${saidMark(said("planPartsLead"), "div", 'class="inf-plan-parts-k"')}${shown}</section>`;
+}
+
+/**
+ * Where a part's bar starts after a need approved to merge, in bar lengths:
+ * partway along the needed part's bar, at its tick. Every bar is one length,
+ * since the app knows the order parts start in, never how long one takes.
+ */
+const APPROVED_AT = 0.6;
+/** How far past its part's other waits an outside event's mark sits. */
+const EVENT_AFTER = 0.35;
+/** Parts and steps sort after the outside waits that start at the same place, which their lines leave from. */
+const PLAN_ROWS = 1000;
+
+/** A wait the chart draws as a line: the row it leaves, and where along the chart. */
+type Wait = { from: string; at: number };
+
+/** One row of the chart: a part, a step or an outside wait, and where its bar or mark starts. */
+type ChartRow = {
+  key: string;
+  /** The part's or step's declared id; an outside wait has none. */
+  id?: string;
+  number: string;
+  label: string;
+  lines: string;
+  start: number;
+  waits: Wait[];
+  order: number;
+  step?: boolean;
+  onlyIf?: boolean;
+  /** Another part starts at this one's approval to merge. */
+  tick?: boolean;
+};
+
+/**
+ * The plan's parts and steps as a chart drawn in markup alone, so the Mac and
+ * the phone draw it alike inside the card's body with no script (INF-7986's
+ * plan, the captain's pick "A Gantt chart, each part a bar across moments"):
+ * each row's words beside a track, a bar where the part or step starts, and
+ * each wait a dashed line from where it clears to the bar it starts. A line
+ * is drawn row by row, leaving its source's track, passing whole through the
+ * rows between and turning into its target's, so no row needs another's
+ * height. Positions are percentages of the track on logical sides, so a
+ * right-to-left language mirrors it. The track is decoration: every
+ * condition stays in the row's words.
+ */
+function chart(unsorted: ChartRow[]): string {
+  const sorted = unsorted.sort((a, b) => a.start - b.start || a.order - b.order);
+  const end = Math.max(1, ...sorted.map((row) => row.start + (row.id === undefined ? 0 : 1)));
+  const index = new Map(sorted.map((row, at) => [row.key, at]));
+  const pct = (place: number) => `${Number(((place / end) * 100).toFixed(2))}%`;
+  const x = (place: number, px: number) => `inset-inline-start: calc(${pct(place)} + ${px}px)`;
+  // Lines leaving one place from different rows step aside, so each reads as its own.
+  const aside = new Map<string, string[]>();
+  const offset = (wait: Wait) => {
+    const place = wait.at.toFixed(3);
+    const from = aside.get(place) ?? [];
+    if (!from.includes(wait.from)) from.push(wait.from);
+    aside.set(place, from);
+    return from.indexOf(wait.from) * 4;
+  };
+  const tracks = sorted.map(() => [] as string[]);
+  sorted.forEach((row, to) => {
+    for (const wait of row.waits) {
+      const from = index.get(wait.from);
+      if (from === undefined || from >= to) continue;
+      const source = sorted[from] as ChartRow;
+      // A bar ends a gap short of the next bar's start; a line leaving its end
+      // leaves inside that gap.
+      const px = offset(wait) - (source.id !== undefined && wait.at === source.start + 1 ? 2 : 0);
+      tracks[from]?.push(`<i class="inf-gantt-v inf-gantt-from" style="${x(wait.at, px)}"></i>`);
+      for (let between = from + 1; between < to; between++)
+        tracks[between]?.push(`<i class="inf-gantt-v" style="${x(wait.at, px)}"></i>`);
+      tracks[to]?.push(`<i class="inf-gantt-v inf-gantt-to" style="${x(wait.at, px)}"></i>`);
+      if (row.start > wait.at)
+        tracks[to]?.push(
+          `<i class="inf-gantt-h" style="${x(wait.at, px)}; inline-size: calc(${pct(row.start - wait.at)} - ${px}px)"></i>`,
+        );
+    }
+  });
+  const items = sorted.map((row, at) => {
+    const bar =
+      row.id === undefined
+        ? `<i class="inf-gantt-mark" style="inset-inline-start: ${pct(row.start)}"></i>`
+        : `<i class="inf-gantt-bar${row.step ? " inf-gantt-step" : ""}${row.onlyIf ? " inf-gantt-if" : ""}" style="inset-inline-start: ${pct(row.start)}; inline-size: calc(${pct(1)} - 3px)"></i>${
+            row.tick
+              ? `<i class="inf-gantt-tick" style="inset-inline-start: ${pct(row.start + APPROVED_AT)}"></i>`
+              : ""
+          }`;
+    const axis =
+      at === 0 ? saidMark(said("planPartsApproveAxis"), "span", 'class="inf-gantt-axis"') : "";
+    const track = `<span class="inf-gantt" aria-hidden="true">${axis}${(tracks[at] ?? []).join("")}${bar}</span>`;
+    if (row.id === undefined)
+      return `<li data-inf-plan-outside><span class="inf-plan-part-n"></span><div class="inf-plan-part-out">${row.label}</div>${track}</li>`;
+    return `<li data-inf-plan-part="${escapeCardText(row.id)}"${row.step ? " data-inf-plan-step" : ""}><span class="inf-plan-part-n">${row.number}</span><div>${row.label}${row.lines}</div>${track}</li>`;
+  });
+  return `<ol>${items.join("")}</ol>${saidMark(said("planPartsBarsNote"), "p", 'class="inf-gantt-note"')}`;
+}
+
+/**
+ * Where the host puts a plan card's own strips in the author's body: after
+ * the plan's words and questions, before the trailing run of top-level
+ * folded sections that ends the body (whitespace and comments between them
+ * skipped), or at the end when the body ends in anything else, so the
+ * captain reads what the plan is before what its approval starts (INF-7986's
+ * plan, the captain's pick "After the plan's questions, before its folded
+ * sections"). It reads only where elements sit and splices the author's own
+ * text, never writing it out again.
+ */
+export function placePlanStrips(body: string, strips: string): string {
+  if (!strips) return body;
+  const document = parseDocument(body, { withStartIndices: true });
+  let at = body.length;
+  for (const node of [...document.children].reverse()) {
+    if (node.type === "comment" || (node.type === "text" && !node.data.trim())) continue;
+    if (node.type === "tag" && node.name.toLowerCase() === "details") {
+      at = node.startIndex ?? at;
+      continue;
+    }
+    break;
+  }
+  return `${body.slice(0, at)}${strips}${body.slice(at)}`;
+}
+
+/**
+ * A plan card's steps only the captain can do, drawn by the host beside when
+ * each part starts rather than at the top of the body (INF-7986's plan, the
+ * captain's pick "Move it down beside the list, after your questions"): the
+ * lead and lines the Mac's and the phone's after-merge strip draw, which skip
+ * their own lead for a body holding this one (`data-inf-plan-steps`).
+ */
+export function planStepsPanel(steps: readonly RequiredAction[]): string {
+  if (!steps.length) return "";
+  const items = steps
+    .map(
+      (step) =>
+        `<li><span>${escapeCardText(`${step.title} · ${step.target}`)}</span><p>${escapeCardText(step.consequence)}</p></li>`,
+    )
+    .join("");
+  return `<section class="inf-plan-steps" data-inf-plan-steps>${saidMark(said("cardCaptainStepsLead"), "p", 'class="inf-plan-steps-k"')}<ul>${items}</ul></section>`;
 }
 
 /** The hidden words the ticks' group is labelled by: the question's prompt. */
@@ -204,10 +426,6 @@ function carefulTick(part: PlanPart, number: string): string {
     ? `<p class="inf-plan-careful-why">${escapeCardText(part.review)}</p>`
     : "";
   return `<label class="inf-plan-careful"><input type="checkbox" name="${CAREFUL_TICKS_NAME}" value="${escapeCardText(part.id)}"${recommended}> ${saidMark(said("planPartCareful", { part: number }))}</label>${why}`;
-}
-
-function row(id: string, number: string, title: string, lines: string): string {
-  return `<li data-inf-plan-part="${escapeCardText(id)}"><span class="inf-plan-part-n">${number}</span><div><strong>${escapeCardText(title)}</strong>${lines}</div></li>`;
 }
 
 /**

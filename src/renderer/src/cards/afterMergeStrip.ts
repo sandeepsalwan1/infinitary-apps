@@ -21,14 +21,18 @@ import { escapeHtml } from "./prototypeSrcdoc";
  * finding 4). A card with neither has no strip: the empty string.
  * A card that merges nothing, such as a plan, declares steps only the
  * captain can do that wait for no merge, so its lead says that instead
- * (docs/required-actions.md, "A plan's steps").
+ * (docs/required-actions.md, "A plan's steps"). A plan card whose body the
+ * host drew them in, beside when each part starts, skips them here
+ * (`planStepsInBody`); a card shown before that keeps them at the top.
  * Its look is `AFTER_MERGE_STYLE` in the card's stylesheet.
  */
 export function afterMergeStrip(
-  actions: readonly RequiredAction[] = [],
+  shownActions: readonly RequiredAction[] = [],
   steps: readonly AfterMergeShown[] = [],
   merges = true,
+  body = "",
 ): string {
+  const actions = !merges && planStepsInBody(body) ? [] : shownActions;
   if (!actions.length && !steps.length) return "";
   const text = (words: string) => escapeHtml(words);
   const requiredLead = merges ? m.cardRequiredActionsLead() : m.cardCaptainStepsLead();
@@ -74,4 +78,13 @@ export function stepsWaitForMerge(
   card: { actions: readonly Pick<CardAction, "id" | "effect">[] } & Pick<Card, "risk">,
 ): boolean {
   return card.risk !== undefined || card.actions.some((action) => mergeEffectOf(action));
+}
+
+/**
+ * Whether the host drew a plan card's steps for the captain in its body,
+ * beside when each part starts (`planStepsPanel` in the core's
+ * planPartsStrip.ts). The phone's `PhoneCardPane` reads the same mark.
+ */
+export function planStepsInBody(body: string): boolean {
+  return /<section\b[^>]*\sdata-inf-plan-steps[\s=>]/.test(body);
 }

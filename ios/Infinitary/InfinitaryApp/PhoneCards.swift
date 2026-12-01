@@ -1341,15 +1341,14 @@ struct PhoneCardPane: View {
                 Text(ending).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("past-ending")
             }
             // INF-3149, the captain's direction C: what happens after the merge leads the body and scrolls away with it.
-            PhoneAfterMerge(
-                actions: card.value["requiredActions"].list, steps: card.value["afterMerge"].list,
-                // The Mac's stepsWaitForMerge: a merge button, or the risk only a merge card carries, which it keeps once
-                // its buttons go (the app merging on its own, a past card).
-                merges: card.value["risk"] != .null || card.actions.contains { action in
-                    let effect = action["effect"]
-                    return effect["kind"].text == "merge" || effect["kind"].text == "request_merge"
-                        || (effect["kind"].text == "settle" && effect["mode"].text == "merge")
-                })
+            // The Mac's stepsWaitForMerge: a merge button, or the risk only a merge card carries, which it keeps once
+            // its buttons go (the app merging on its own, a past card).
+            let merges = card.value["risk"] != .null || card.actions.contains { action in
+                let effect = action["effect"]
+                return effect["kind"].text == "merge" || effect["kind"].text == "request_merge"
+                    || (effect["kind"].text == "settle" && effect["mode"].text == "merge")
+            }
+            PhoneAfterMerge(actions: card.captainSteps(merges: merges), steps: card.value["afterMerge"].list, merges: merges)
             if let failure = host.failure {
                 Text(failure).foregroundStyle(PhoneTheme.secondary)
                 if host.reading["of"].numeric != nil {

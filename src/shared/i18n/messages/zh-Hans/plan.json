@@ -14,9 +14,12 @@
   "planPartStartsAfterAll": "以下全部完成后开始：",
   "planPartStartsAfterAllButOne": "以下全部完成，且获准合并的项除一项外都已合并后开始：",
   "planPartStartsAtApproval": "你批准这个计划后开始",
+  "planPartsApproveAxis": "你批准",
+  "planPartsBarsNote": "每条横条画得一样长：应用知道各部分开始的顺序，但不知道每部分需要多久。",
   "planPartsCareful": "仔细审查",
   "planPartsLead": "各部分和步骤何时开始",
   "planStepAsksAfter": "等{need}后来问你",
   "planStepAsksAfterAll": "以下全部完成后来问你：",
-  "planStepAsksAtApproval": "你批准这个计划后来问你"
+  "planStepAsksAtApproval": "你批准这个计划后来问你",
+  "planStepYou": "你"
 }

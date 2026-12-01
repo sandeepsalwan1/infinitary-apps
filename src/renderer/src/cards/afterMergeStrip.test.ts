@@ -43,6 +43,29 @@ describe("afterMergeStrip", () => {
 
   // A merge card loses its buttons when the app merges it on its own, and a past card keeps
   // no button's effect, yet both still merge.
+  // INF-7986's plan, the captain's pick "Move it down beside the list, after your questions":
+  // the host draws a plan card's steps in its body beside when each part starts, so the strip
+  // above the body leaves them out; a plan card shown before that, and a merge card, keep them.
+  it("leaves out a plan's steps the host drew in its body, and keeps them for any other card", () => {
+    const step = {
+      id: "google-request",
+      target: "Google Cloud",
+      title: "Ask Google to verify the app's sign-in",
+      consequence: "Until Google answers, the Gemini sign-in cannot start.",
+      instructions: ["Submit the verification request."],
+      criterion: "Google shows the request as submitted.",
+      prerequisites: [],
+      completion: { kind: "manual" as const, label: "I submitted it" },
+    };
+    const moved =
+      '<p>Three parts.</p><section class="inf-plan-steps" data-inf-plan-steps><p>Steps only you can do</p></section><details><summary>Spec</summary></details>';
+    const earlier =
+      '<section class="inf-plan-parts" data-inf-plan-parts></section><p>Three parts.</p>';
+    expect(afterMergeStrip([step], [], false, moved)).toBe("");
+    expect(afterMergeStrip([step], [], true, moved)).toContain(step.consequence);
+    expect(afterMergeStrip([step], [], false, earlier)).toContain(step.consequence);
+  });
+
   it("reads a merge card as merging by its button, or by its risk once its buttons are gone", () => {
     const risk = {
       declared: Object.fromEntries(

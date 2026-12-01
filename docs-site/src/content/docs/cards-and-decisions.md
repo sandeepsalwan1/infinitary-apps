@@ -164,8 +164,10 @@ See [Your first task](/your-first-task/) for what each button does while the che
 Sometimes a change needs something after it merges that only you can do, such as updating an app on another computer.
 The merge card then lists it at the top, under "After merging, you need to…", with what happens if you wait.
 A plan can need such a step too, such as a purchase or a request in your name.
-Its card lists it at the top, under "Steps only you can do", and once you approve the plan, the parts that need the step wait for it.
-Under it, a plan split into parts shows "When each part and step starts": when each part starts, such as when you approve the plan or once an earlier part merges, and when each step's card asks you.
+Its card lists it under "Steps only you can do", and once you approve the plan, the parts that need the step wait for it.
+A plan split into parts shows "When each part and step starts" as a chart after its own words and questions, with these steps right after it; any other plan lists its steps at the top.
+In the chart, each part and step is a bar where it starts, such as when you approve the plan or once an earlier part merges, with a dashed line from each thing it waits for.
+Every bar is the same length: the app knows the order parts start in, not how long each takes.
 A step's card comes only once the crew has finished the work the step needs.
 
 After you merge the change or approve the plan, each of these comes back as a card of its own.

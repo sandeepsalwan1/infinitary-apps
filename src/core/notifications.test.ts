@@ -5,7 +5,7 @@ import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { presentationCardBody } from "./forge/presentation";
 import { authorAnswer, CardNotifier, NOTICE_BODY_LIMIT, type NoticeFacts } from "./notifications";
-import { planPartsStrip } from "./orchestrator/planPartsStrip";
+import { placePlanStrips, planPartsStrip, planStepsPanel } from "./orchestrator/planPartsStrip";
 import { pendingMergeLine } from "./orchestrator/settleWords";
 
 function card(overrides: Partial<Card> & { id: string }): Card {
@@ -300,11 +300,14 @@ describe("CardNotifier", () => {
       );
     });
 
-    // INF-7341's approved plan, part 3: the app's "When each part and step starts" opens a plan
-    // card's body, and the notice still reads the author's first sentence below it.
+    // INF-7341's approved plan, part 3: the app draws "When each part and step starts" in a plan
+    // card's body, after the author's words and questions (INF-7986's plan), and the notice
+    // reads the author's first sentence, never the strip's or the steps' moved beside it, even
+    // when the author's open part holds no sentence.
     it("a plan card shows the author's first sentence, past the app's strip of when each part starts", () => {
-      const author =
-        "<p>Part 1 adds the sign-in guard, and part 2 adds the Gemini sign-in on it.</p>";
+      const question =
+        '<fieldset><legend>Add the guard first?</legend><label><input type="radio" name="guard" value="yes"> Yes</label></fieldset><details><summary>Spec for the builder</summary><p>Guard it first.</p></details>';
+      const author = `<p>Part 1 adds the sign-in guard, and part 2 adds the Gemini sign-in on it.</p>${question}`;
       const strip = planPartsStrip(
         {
           tasks: { get: () => undefined },
@@ -325,18 +328,32 @@ describe("CardNotifier", () => {
         },
       );
       expect(strip).toContain("data-inf-plan-parts");
-      const notice = noticeOf(
-        card({
-          id: "gemini-plan",
-          author: "crewmate",
-          title: "Build the Gemini sign-in in two parts",
-          body: `${strip}${author}`,
-          actions: [{ id: "build", label: "Approve and build", default: true }],
-        }),
-      );
-      expect(notice.body).toBe(
+      const steps = planStepsPanel([
+        {
+          id: "google-request",
+          target: "Google Cloud",
+          title: "Ask Google to verify the app's sign-in",
+          consequence: "Until Google answers, the Gemini sign-in cannot start.",
+          instructions: ["Submit the verification request."],
+          criterion: "Google shows the request as submitted.",
+          prerequisites: [],
+          completion: { kind: "manual", label: "I submitted it" },
+        },
+      ]);
+      const noticeFor = (body: string) =>
+        noticeOf(
+          card({
+            id: "gemini-plan",
+            author: "crewmate",
+            title: "Build the Gemini sign-in in two parts",
+            body: placePlanStrips(body, `${strip}${steps}`),
+            actions: [{ id: "build", label: "Approve and build", default: true }],
+          }),
+        );
+      expect(noticeFor(author).body).toBe(
         "Build the Gemini sign-in in two parts\nPart 1 adds the sign-in guard, and part 2 adds the Gemini sign-in on it.",
       );
+      expect(noticeFor(question).body).toBe("Build the Gemini sign-in in two parts");
     });
 
     it("a note that opens with a heading and a drawing shows its first sentence", () => {

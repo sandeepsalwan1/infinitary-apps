@@ -57992,6 +57992,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Starts when you approve this plan`;
   }
+  function planPartsApproveAxis() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توافق`;
+      case "de":
+        return `Du gibst frei`;
+      case "es":
+        return `Apruebas`;
+      case "fr":
+        return `Vous approuvez`;
+      case "ja":
+        return `承認`;
+      case "ko":
+        return `승인`;
+      case "pt-BR":
+        return `Você aprova`;
+      case "zh-Hans":
+        return `你批准`;
+      case "zh-Hant":
+        return `你核准`;
+      case "en-XA":
+        return `[Ýöû áþþŕöṽé ~~~~]`;
+      case "ar-XB":
+        return `‮You approve‬`;
+    }
+    return `You approve`;
+  }
+  function planPartsBarsNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل الأشرطة بالطول نفسه: يعرف التطبيق ترتيب بدء الأجزاء، لا المدة التي يستغرقها كل منها.`;
+      case "de":
+        return `Jeder Balken ist gleich lang: Die App kennt die Reihenfolge, in der Teile starten, nicht wie lange einer dauert.`;
+      case "es":
+        return `Todas las barras miden lo mismo: la app sabe en qué orden empiezan las partes, no cuánto tarda cada una.`;
+      case "fr":
+        return `Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.`;
+      case "ja":
+        return `どのバーも同じ長さです。アプリはパートが始まる順番を知っていますが、それぞれにかかる時間は知りません。`;
+      case "ko":
+        return `모든 막대는 같은 길이예요. 앱은 부분이 시작되는 순서는 알지만, 각각 얼마나 걸리는지는 몰라요.`;
+      case "pt-BR":
+        return `Todas as barras têm o mesmo tamanho: o app sabe a ordem em que as partes começam, não quanto tempo cada uma leva.`;
+      case "zh-Hans":
+        return `每条横条画得一样长：应用知道各部分开始的顺序，但不知道每部分需要多久。`;
+      case "zh-Hant":
+        return `每條橫條畫得一樣長：應用程式知道各部分開始的順序，但不知道每部分需要多久。`;
+      case "en-XA":
+        return `[Éṽéŕý ƀáŕ îš ðŕáŵñ ţĥé šáɱé ļéñĝţĥ: ţĥé áþþ ķñöŵš ţĥé öŕðéŕ þáŕţš šţáŕţ îñ, ñöţ ĥöŵ ļöñĝ öñé ţáķéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.‬`;
+    }
+    return `Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.`;
+  }
   function planPartsCareful() {
     switch (currentLanguage()) {
       case "ar":
@@ -58127,6 +58181,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Asks you when you approve this plan‬`;
     }
     return `Asks you when you approve this plan`;
+  }
+  function planStepYou() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنت`;
+      case "de":
+        return `Du`;
+      case "es":
+        return `Tú`;
+      case "fr":
+        return `Vous`;
+      case "ja":
+        return `あなた`;
+      case "ko":
+        return `나`;
+      case "pt-BR":
+        return `Você`;
+      case "zh-Hans":
+        return `你`;
+      case "zh-Hant":
+        return `你`;
+      case "en-XA":
+        return `[Ýöû ~]`;
+      case "ar-XB":
+        return `‮You‬`;
+    }
+    return `You`;
   }
   function policyAsksFirst() {
     switch (currentLanguage()) {
@@ -130620,11 +130701,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planPartStartsAfterAll,
     planPartStartsAfterAllButOne,
     planPartStartsAtApproval,
+    planPartsApproveAxis,
+    planPartsBarsNote,
     planPartsCareful,
     planPartsLead,
     planStepAsksAfter,
     planStepAsksAfterAll,
     planStepAsksAtApproval,
+    planStepYou,
     policyAsksFirst,
     policyCareBound,
     policyHelper,
@@ -134773,11 +134857,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planPartStartsAfterAll": [],
     "planPartStartsAfterAllButOne": [],
     "planPartStartsAtApproval": [],
+    "planPartsApproveAxis": [],
+    "planPartsBarsNote": [],
     "planPartsCareful": [],
     "planPartsLead": [],
     "planStepAsksAfter": ["need"],
     "planStepAsksAfterAll": [],
     "planStepAsksAtApproval": [],
+    "planStepYou": [],
     "policyAsksFirst": [],
     "policyCareBound": [],
     "policyHelper": [],

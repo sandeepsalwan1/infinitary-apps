@@ -228,4 +228,26 @@ struct CardValuesTests {
         #expect(unreadable.title == "Move shop-kit to shop-web?")
         #expect(unreadable.actions.map { unreadable.label(of: $0) } == ["Apply", "Keep it"])
     }
+
+    /// INF-7986's plan, the captain's pick "Move it down beside the list, after your questions": a plan card whose body
+    /// the host drew its steps in, beside when each part starts, leaves them out of the lead above the body; a plan card
+    /// shown before that, and a merge card, keep them there.
+    @Test func planStepsDrawnInTheBodyLeaveTheLead() throws {
+        let step: PhoneJSON = .object([
+            "id": .string("google-request"), "target": .string("Google Cloud"),
+            "title": .string("Ask Google to verify the app's sign-in"),
+            "consequence": .string("Until Google answers, the Gemini sign-in cannot start."),
+        ])
+        func card(_ body: String) throws -> PhoneCard {
+            try PhoneCard(.object([
+                "id": .string("plan"), "title": .string("Plan: add the Gemini sign-in"), "author": .string("crewmate"),
+                "body": .string(body), "actions": .array([]), "requiredActions": .array([step]),
+            ]))
+        }
+        let moved = try card(#"<p>Three parts.</p><section class="inf-plan-steps" data-inf-plan-steps><p>Steps only you can do</p></section><details><summary>Spec</summary></details>"#)
+        #expect(moved.captainSteps(merges: false).isEmpty)
+        #expect(moved.captainSteps(merges: true) == [step])
+        let earlier = try card(#"<section class="inf-plan-parts" data-inf-plan-parts><ol></ol></section><p>Three parts.</p>"#)
+        #expect(earlier.captainSteps(merges: false) == [step])
+    }
 }

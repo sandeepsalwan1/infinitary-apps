@@ -731,7 +731,12 @@ export function StackedCard({
           <HtmlCardBody
             cardId={cardTakesReplies(card) ? card.id : undefined}
             // What happens after the merge leads the body and scrolls away with it (INF-3149).
-            lead={afterMergeStrip(card.requiredActions, card.afterMerge, stepsWaitForMerge(card))}
+            lead={afterMergeStrip(
+              card.requiredActions,
+              card.afterMerge,
+              stepsWaitForMerge(card),
+              card.body,
+            )}
             body={body}
             reveal={bodyEntrance.reveal}
             onDrawn={() => {

@@ -14,9 +14,12 @@
   "planPartStartsAfterAll": "Starts after all of these:",
   "planPartStartsAfterAllButOne": "Starts after all of these, once all but one of those approved to merge have merged:",
   "planPartStartsAtApproval": "Starts when you approve this plan",
+  "planPartsApproveAxis": "You approve",
+  "planPartsBarsNote": "Every bar is drawn the same length: the app knows the order parts start in, not how long one takes.",
   "planPartsCareful": "Careful review",
   "planPartsLead": "When each part and step starts",
   "planStepAsksAfter": "Asks you after {need}",
   "planStepAsksAfterAll": "Asks you after all of these:",
-  "planStepAsksAtApproval": "Asks you when you approve this plan"
+  "planStepAsksAtApproval": "Asks you when you approve this plan",
+  "planStepYou": "You"
 }

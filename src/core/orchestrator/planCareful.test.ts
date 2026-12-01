@@ -28,7 +28,7 @@ const byTitle = (h: { tasks: { list(): { title: string; id: string }[] } }, titl
   h.tasks.list().find((row) => row.title === title);
 const shownBody = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
   h.cardStore.listOpen().find((card) => card.taskId === h.taskId)?.body ?? "";
-/** The app's strip of when each part and step starts, at the start of a plan card's body. */
+/** The app's strip of when each part and step starts, after the plan's own words. */
 const section = (body: string) => body.slice(0, body.indexOf("</section>"));
 /** The English of each saved fact in a card body, in order. */
 const lines = (body: string) =>
@@ -54,10 +54,11 @@ describe("careful review on a plan card's part rows", () => {
       required_actions: [],
     });
     const rows = [
-      ...section(shownBody(h)).matchAll(/<li data-inf-plan-part="([^"]+)">([\s\S]*?)<\/li>/g),
+      ...section(shownBody(h)).matchAll(/<li data-inf-plan-part="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g),
     ];
     expect(rows.map((row) => row[1])).toEqual(["guard", "phone"]);
-    const [guard, phone] = rows.map((row) => row[2] ?? "");
+    // Each row's words, before the chart's track beside them.
+    const [guard, phone] = rows.map((row) => (row[2] ?? "").split('<span class="inf-gantt"')[0]);
     expect(guard).toContain('<input type="checkbox" name="careful" value="guard">');
     expect(lines(guard ?? "")).toEqual([
       "Starts when you approve this plan",
