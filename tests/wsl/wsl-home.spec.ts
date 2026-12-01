@@ -11,14 +11,14 @@ import { asWorker, standInHome } from "./wslComputer";
 test("the Ubuntu package joins a stand-in home on the WSL computer, runs its work through the user's systemd with the sandbox on, and leaves when the home removes it", async () => {
   const home = await standInHome();
   try {
-    const joined = asWorker("join", { INF_WSL_LINK: home.link() });
+    const joined = await asWorker("join", { INF_WSL_LINK: await home.link() });
     expect(joined.code, joined.out).toBe(0);
     const [device] = home.pairing.list();
     expect(device, "the home lists the computer that joined").toBeDefined();
     const deviceId = device?.id ?? "";
 
     await expect.poll(() => home.reached, { timeout: 120_000 }).toContain(deviceId);
-    const look = asWorker("sample");
+    const look = await asWorker("sample");
     expect(look.code, look.out).toBe(0);
     expect(look.out).toContain("service active");
     expect(look.out).toContain("runs package");
@@ -27,7 +27,7 @@ test("the Ubuntu package joins a stand-in home on the WSL computer, runs its wor
     home.pairing.remove(deviceId);
     // Three looks in a row with nothing set up end the sample with 3.
     await expect
-      .poll(() => asWorker("sample").code, { timeout: 300_000, intervals: [10_000] })
+      .poll(async () => (await asWorker("sample")).code, { timeout: 300_000, intervals: [10_000] })
       .toBe(3);
   } finally {
     await home.close();
