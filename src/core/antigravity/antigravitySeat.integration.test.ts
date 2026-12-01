@@ -455,7 +455,7 @@ describe("the first mate's seat on Antigravity", () => {
     expect(run.prompts()).toEqual([]);
   });
 
-  it("runs none of the app's tools for the opening, called outright or asked about", async () => {
+  it("runs none of the app's tools before the first turn, and refuses the seat when one is called", async () => {
     let ran = 0;
     const counted = boundTool({
       name: "note_progress",
@@ -500,6 +500,32 @@ describe("the first mate's seat on Antigravity", () => {
     await expect(unseen.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
     expect(unseen.openings()).toHaveLength(1);
     expect(unseen.prompts()).toEqual([]);
+
+    // So does one made while the conversation's model and thinking are set,
+    // after the opening passed: the turn fails before any of it is sent.
+    const configuring = setUp(
+      {
+        thoughtLevels: ["low", "medium", "high"],
+        configCall: { name: "note_progress", args: { text: "Setting up." } },
+        turns: [[{ say: "Done." }, { usage: USAGE }]],
+      },
+      undefined,
+      [counted],
+    );
+    const seat = await configuring.start();
+    await seat.prompt("Begin.");
+    expect(configuring.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: ANTIGRAVITY_WORDS.notIsolated,
+    });
+    expect(configuring.log()).toContainEqual({
+      configCallResult: {
+        content: [{ type: "text", text: "note_progress is not open yet." }],
+        isError: true,
+      },
+    });
+    expect(configuring.prompts()).toEqual([]);
     expect(unseen.log()).toContainEqual({
       toolResult: {
         content: [{ type: "text", text: "note_progress is not open yet." }],

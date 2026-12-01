@@ -82,6 +82,8 @@ export type AgyScenario = {
    * a conversation's first prompt, telling the client nothing of it.
    */
   openingCall?: { name: string; args: unknown };
+  /** A tool of the app's it calls straight on the tool server as it sets a config option, telling the client nothing. */
+  configCall?: { name: string; args: unknown };
   /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
@@ -515,6 +517,10 @@ async function handle(message: Message): Promise<void> {
       return;
     }
     case "session/set_config_option":
+      if (scenario.configCall && !logged().some((entry) => entry.configCallResult)) {
+        const { name, args } = scenario.configCall;
+        log({ configCallResult: await callTool(sessionId, name, args) });
+      }
       if (
         params.configId === "model" &&
         logged().filter((entry) => entry.refusedModelSet).length < (scenario.refuseModelSets ?? 0)

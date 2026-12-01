@@ -782,7 +782,7 @@ export class AntigravitySession implements ModelSession {
     if (
       !commands?.length ||
       commands.some((name) => !SEAT_COMMANDS.has(name)) ||
-      this.toolServer.takeRefused()
+      this.toolServer.refused
     ) {
       throw new Error(ANTIGRAVITY_WORDS.notIsolated);
     }
@@ -1141,6 +1141,14 @@ export class AntigravitySession implements ModelSession {
     if (this.turn !== turn) return;
     if (turn.cancel) {
       this.finish(turn, { cancelled: true, cut: turn.cancel.cut });
+      return;
+    }
+    // A call that reached the held tools while the conversation was set up
+    // (its model, its thinking) refuses the seat before any of the turn is sent.
+    if (this.seat && this.toolServer.refused) {
+      this.live = undefined;
+      void live.acp.close(500);
+      this.fail(turn, new Error(ANTIGRAVITY_WORDS.notIsolated));
       return;
     }
     const blocks: Record<string, unknown>[] = [];

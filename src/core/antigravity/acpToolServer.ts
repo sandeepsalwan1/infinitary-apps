@@ -43,7 +43,7 @@ export class AcpToolServer {
   private readonly byName: Map<string, BoundTool>;
   private listed = false;
   private held = false;
-  private refused = false;
+  private refusedCall = false;
 
   constructor(
     private readonly tools: readonly BoundTool[],
@@ -93,18 +93,15 @@ export class AcpToolServer {
    */
   hold(held: boolean): void {
     this.held = held;
-    if (held) this.refused = false;
+    if (held) this.refusedCall = false;
   }
 
   /**
-   * Whether a call arrived while held since the last read, which starts the
-   * count over: the program tried to work before it was admitted, however
-   * little it told the client.
+   * Whether a call arrived since the last hold began: the program tried to
+   * work before it was admitted, however little it told the client.
    */
-  takeRefused(): boolean {
-    const refused = this.refused;
-    this.refused = false;
-    return refused;
+  get refused(): boolean {
+    return this.refusedCall;
   }
 
   async stop(): Promise<void> {
@@ -182,7 +179,7 @@ export class AcpToolServer {
   /** One call: checked against the tool's own schema, then run to its real answer. */
   async call(name: string, args: unknown): Promise<CallToolResult> {
     if (this.held) {
-      this.refused = true;
+      this.refusedCall = true;
       // i18n-exempt: a tool error served only to the model
       return { content: [{ type: "text", text: `${name} is not open yet.` }], isError: true };
     }
