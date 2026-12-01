@@ -91,7 +91,7 @@ export class LineWait {
     this.pending.add(once);
     const publish = (eligible: Computer[]) => {
       this.pending.delete(once);
-      // Preflight can outlast both a wait and the readings that offered room.
+      // The qualifying observation earns the wake; only the move offer needs current room and a current wait.
       for (const current of this.waits(this.options.snapshot())) {
         if (current.computerId !== facts.computerId || current.run.id !== facts.run.id) continue;
         notify(
@@ -100,8 +100,9 @@ export class LineWait {
             .filter(({ computerId }) => eligible.some((each) => each.computerId === computerId))
             .map(({ computerId, label }) => ({ computerId, label })),
         );
-        break;
+        return;
       }
+      notify({ ...facts, destinations: [] }, []);
     };
     void this.options
       .moveDestinations(facts.run.taskId, facts.destinations)

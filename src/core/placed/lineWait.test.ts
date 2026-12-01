@@ -264,15 +264,17 @@ it.each(["source starts", "destination fills", "destination goes stale"] as cons
           : view([], change !== "destination goes stale");
       check.resolve([destination]);
       await check.promise;
-      if (change === "source starts") expect(notify).not.toHaveBeenCalled();
-      else {
-        expect(notify).toHaveBeenCalledExactlyOnceWith(
-          expect.objectContaining({
-            once: `line-wait:home:${claim.id}`,
-            facts: expect.objectContaining({ destinations: [], moveDestinations: [] }),
+      watch.observe(latest);
+      expect(notify).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          once: `line-wait:home:${claim.id}`,
+          facts: expect.objectContaining({
+            run: expect.objectContaining({ id: claim.id, state: "waiting", ageMs: WAIT }),
+            destinations: [],
+            moveDestinations: [],
           }),
-        );
-      }
+        }),
+      );
     } finally {
       line.dispose();
     }
