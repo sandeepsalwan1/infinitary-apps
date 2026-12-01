@@ -447,8 +447,7 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     await expect(setting(page)).not.toBeChecked();
 
     await runFromSearch(app, page, "focus.main-message");
-    const taskTitle = `${SPAWN_PROMPT_MARKER} ${cardTitle}`;
-    await prompt.fill(taskTitle);
+    await prompt.fill(`${SPAWN_PROMPT_MARKER} ${cardTitle}`);
     await pressKey(prompt, "Enter");
     await expect(shownCard(page, cardTitle)).toBeVisible({ timeout: 60_000 });
     await prompt.fill(draft);
@@ -476,7 +475,7 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     const taskKey = await page.evaluate(
       async (title) =>
         (await window.infinitary.tasks.board()).tasks.find((task) => task.title === title)?.key,
-      taskTitle,
+      cardTitle,
     );
     if (!taskKey) throw new Error("The project note's task did not appear in Tasks");
     await runFromSearch(app, page, "panel:now/find");

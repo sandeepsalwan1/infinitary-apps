@@ -286,7 +286,8 @@ function refusalReason(issues: readonly z.core.$ZodIssue[]): string {
 
 /**
  * A window command the shell page runs (docs/keyboard.md): the main process
- * heard its key before any frame and names the command alone.
+ * sends its id, not the key or typed text. The optional flag requests
+ * acknowledgment only if a single-letter shortcut runs.
  */
 const shellCommandSchema = z.object({
   letter: z.literal(true).optional(),
