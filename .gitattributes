@@ -8,3 +8,7 @@ src/shared/appParts.generated.json linguist-generated
 docs/contract.json linguist-generated
 resources/runbooks/architecture/skills/advanced-architecture/parts/map.html linguist-generated
 resources/runbooks/architecture/skills/advanced-architecture/parts/map-page.html linguist-generated
+
+# wsl.yml runs this script in Linux from its checkout on Windows, where git
+# can write the CRLF line endings bash refuses.
+scripts/wsl-computer.sh text eol=lf

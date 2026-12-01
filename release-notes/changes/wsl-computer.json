@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "wsl-computer",
+      "reason": "An on-request WSL 2 Ubuntu 24.04 computer for checking the Ubuntu package under Windows; testing tooling only, with no product or release change."
+    }
+  ]
+}

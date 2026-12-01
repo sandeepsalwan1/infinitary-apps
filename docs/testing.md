@@ -102,6 +102,7 @@ Retention applies to new uploads only; existing artifacts keep their expiry date
 
 The opt-in hosted Windows investigation is `docs/windows-feasibility.md`.
 It collects results with disposable data and synthetic sign-ins; it is not a Windows support promise, a recurring suite or a release gate.
+A check that needs the Ubuntu package under WSL 2 requests `wsl.yml` (`docs/linux-packages.md`, "A WSL computer").
 
 ## Every test makes an assertion
 

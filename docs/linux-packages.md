@@ -186,6 +186,33 @@ The release's fuses turn off the Node inspector Playwright's Electron launcher n
 It checks that no process of the app runs with `--no-sandbox`, that the app reports the package's version, and that a crewmate takes a task on a project in a worktree the system's git made and reports.
 Each job keeps its pictures, the app's output and the results as its own artifact.
 
+## A WSL computer
+
+`wsl.yml` makes a disposable WSL 2 computer on request, for a check that needs the Ubuntu package under Windows' own Linux kernel: Ubuntu 24.04 with systemd, where the app's sandbox and the AppImage meet WSL's user namespaces and FUSE.
+No pull request, push or release starts it.
+It runs on GitHub's hosted Windows Server 2025, which runs WSL 2 with nested virtualization; the PC's Windows 11 machines have neither.
+It imports Ubuntu's own WSL image of 24.04, pinned by its SHA-256, turns systemd on with one standard user, `worker`, as the default, keeps that user's services running after logout, and installs the Ubuntu package with apt as a person would, so apt brings what the package depends on and nothing more.
+The package comes from the `linux-packages` artifact of the run `packages_run` names, which must be a run of `linux-packages.yml` or `release.yml` requested in this project, and is checked against that artifact's `SHA256SUMS`.
+`scripts/wsl-computer.sh` does each step inside the computer, and the run's log prints only facts that name no home.
+
+With `home_link`, the package's own program joins the home that made the one-use link, answering the join's question with yes, and the computer keeps the work running and looks at it every 20 seconds: whether the service runs, whether it starts the package's program or a copy in the user's own folder, whether an AppImage is mounted, whether any process runs with `--no-sandbox`, and the package's version.
+The wait ends when the home removes the computer (three looks in a row find no work after one that found it), when `minutes` run out (30 unless set, at most 180), or when the run is cancelled; the computer is recorded and removed either way.
+`namespaces: blocked` makes a computer where no program can make a user namespace, by setting `user.max_user_namespaces` to 0 before the package installs: WSL's kernel runs no AppArmor, so Ubuntu's restriction is not there to turn on, and no namespace at all is what an unconfined program meets under it.
+
+What the computer keeps names the home, its name and addresses among it, and this project's run logs and artifacts are public.
+So a run that joins needs `evidence_key`, the link is masked and read from the event file rather than written into a script, and the evidence leaves the computer only sealed for that key, as the run's `wsl-evidence` artifact, kept three days.
+`scripts/wsl-evidence.sh key <folder>` makes the key on the computer that will open the evidence and prints its public half as the one line `evidence_key` takes; `scripts/wsl-evidence.sh open <private key> <artifact folder> <out folder>` opens the artifact there.
+The evidence holds the join's words, every look at the work, and at the end the work's `installed.json`, the user's units, `work status`, the user's and the system's journals, apt's and dpkg's logs, the processes, and every AppImage and `installed.json` in the user's folder.
+
+A check that needs one:
+
+1. requests `linux-packages.yml` on the branch whose package it checks, and takes that run's ID;
+2. makes a throwaway home and its link for an Ubuntu package computer;
+3. runs `scripts/wsl-evidence.sh key` in a folder of its own evidence;
+4. requests `wsl.yml` with `packages_run`, `home_link` and `evidence_key`, and `namespaces` or `minutes` when it needs them;
+5. does the home's part while the run waits, such as sending an update or removing the computer;
+6. downloads `wsl-evidence` and opens it.
+
 ## Automatic startup for joined work
 
 Infinitary sets up automatic startup through systemd on Linux, not through every Linux startup system.
