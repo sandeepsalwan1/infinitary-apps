@@ -57,6 +57,7 @@ export const KEYBOARD_WORDS = [
   "keyboard.presets",
   "keyboard.change.heading",
   "keyboard.change",
+  "keyboard.typingMark",
   "keyboard.overlay.heading",
   "keyboard.overlay",
   "keyboard.every.heading",

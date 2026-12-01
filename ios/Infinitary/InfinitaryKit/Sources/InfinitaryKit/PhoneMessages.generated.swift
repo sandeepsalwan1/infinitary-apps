@@ -1026,8 +1026,10 @@ public enum PhoneMessages {
     public static func `composerHintReplaces`() -> String { PhoneWords.format("composerHintReplaces", []) }
     public static func `composerHintSendsAsNew`() -> String { PhoneWords.format("composerHintSendsAsNew", []) }
     public static func `composerLines`(`count`: Int) -> String { PhoneWords.format("composerLines", [`count`]) }
+    public static func `composerNotTyping`() -> String { PhoneWords.format("composerNotTyping", []) }
     public static func `composerReplacesLast`() -> String { PhoneWords.format("composerReplacesLast", []) }
     public static func `composerTooLongShorten`() -> String { PhoneWords.format("composerTooLongShorten", []) }
+    public static func `composerTypingMarkToWrite`() -> String { PhoneWords.format("composerTypingMarkToWrite", []) }
     public static func `composerWordsOnly`() -> String { PhoneWords.format("composerWordsOnly", []) }
     public static func `crewAPart`() -> String { PhoneWords.format("crewAPart", []) }
     public static func `crewFirstmateLabel`(`state`: String) -> String { PhoneWords.format("crewFirstmateLabel", [`state`]) }
@@ -4097,6 +4099,10 @@ public enum PhoneMessages {
     public static func `settingsKeyboardSaveFailed`() -> String { PhoneWords.format("settingsKeyboardSaveFailed", []) }
     public static func `settingsKeyboardSaving`() -> String { PhoneWords.format("settingsKeyboardSaving", []) }
     public static func `settingsKeyboardSearch`() -> String { PhoneWords.format("settingsKeyboardSearch", []) }
+    public static func `settingsKeyboardTypingMark`() -> String { PhoneWords.format("settingsKeyboardTypingMark", []) }
+    public static func `settingsKeyboardTypingMarkDescription`() -> String { PhoneWords.format("settingsKeyboardTypingMarkDescription", []) }
+    public static func `settingsKeyboardTypingMarkDisabled`() -> String { PhoneWords.format("settingsKeyboardTypingMarkDisabled", []) }
+    public static func `settingsKeyboardTypingMarkEnabled`() -> String { PhoneWords.format("settingsKeyboardTypingMarkEnabled", []) }
     public static func `settingsKeyboardUnknownCommand`() -> String { PhoneWords.format("settingsKeyboardUnknownCommand", []) }
     public static func `settingsKeyboardUnreadable`() -> String { PhoneWords.format("settingsKeyboardUnreadable", []) }
     public static func `settingsKeyboardWhereLabel`(`command`: String, `key`: String) -> String { PhoneWords.format("settingsKeyboardWhereLabel", [`command`, `key`]) }
@@ -6396,8 +6402,10 @@ extension PhoneWords {
         "composerHintReplaces": [],
         "composerHintSendsAsNew": [],
         "composerLines": ["count"],
+        "composerNotTyping": [],
         "composerReplacesLast": [],
         "composerTooLongShorten": [],
+        "composerTypingMarkToWrite": [],
         "composerWordsOnly": [],
         "crewAPart": [],
         "crewFirstmateLabel": ["state"],
@@ -9467,6 +9475,10 @@ extension PhoneWords {
         "settingsKeyboardSaveFailed": [],
         "settingsKeyboardSaving": [],
         "settingsKeyboardSearch": [],
+        "settingsKeyboardTypingMark": [],
+        "settingsKeyboardTypingMarkDescription": [],
+        "settingsKeyboardTypingMarkDisabled": [],
+        "settingsKeyboardTypingMarkEnabled": [],
         "settingsKeyboardUnknownCommand": [],
         "settingsKeyboardUnreadable": [],
         "settingsKeyboardWhereLabel": ["command", "key"],

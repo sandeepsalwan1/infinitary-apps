@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: c5f3f4fe3b1fe716
 title: Configuración
 description: Lo que contiene cada sección de Configuración, con General y Apariencia explicadas aquí y un enlace para el resto.
 ---
@@ -20,7 +20,7 @@ También puedes pedirle a tu primer oficial que cambie una opción por ti, como 
 | **General** | Abrir al iniciar sesión, notificaciones, dictado, tus paneles, Compartir y la versión que usas | [Abajo](#general) |
 | **Apariencia** | Tamaño, tarjetas, tema, fuentes, idioma y música ambiental | [Abajo](#appearance) |
 | **Paneles** | Dónde va cada panel en los costados de la ventana, y cuáles se muestran | [Paneles](/es/panels/#arrange-your-panels) |
-| **Teclado** | Tu conjunto de teclas, y las teclas de cada comando | [Teclado](/es/keyboard/) |
+| **Teclado** | Tu conjunto de teclas, y las teclas de cada comando y **Mostrar cuándo las letras activan atajos** | [Teclado](/es/keyboard/) |
 | **Proyectos** | Tus proyectos, y para cada uno su cuidado, cómo se fusiona y dónde se ejecuta | [Proyectos](/es/projects/) |
 | **Inteligencia** | Tus suscripciones de IA, el modelo de tu primer oficial, los modelos que usa tu tripulación y un límite de gasto | [Suscripciones y asignación](/es/subscriptions-and-quota/) |
 | **Manuales** | La guía que sigue tu primer oficial para tipos de trabajo, incluida la tuya | [Manuales](/es/runbooks/) |

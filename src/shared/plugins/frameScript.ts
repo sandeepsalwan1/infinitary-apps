@@ -813,11 +813,27 @@ ${FRAME_FORM_SCRIPT}
   sizeWatch.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 ${FRAME_LINK_SCRIPT}
 ${FRAME_KEYBOARD_SCRIPT}
+  function typingControl(node) {
+    return node && node.nodeType === 1 && (node.isContentEditable || node.matches(${JSON.stringify(TYPING_CONTROL_SELECTOR)}));
+  }
+  window.addEventListener("focusin", function (event) {
+    post({ type: "typing", typing: event.composedPath().some(typingControl) });
+  }, true);
+  function reportTypingFocus() {
+    if (!document.hasFocus()) return;
+    var active = document.activeElement;
+    while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
+    var typing = !active;
+    for (var node = active; node && !typing; node = node.parentNode || node.host) typing = !!typingControl(node);
+    post({ type: "typing", typing: typing });
+  }
+  window.addEventListener("focusout", function () {
+    // Null relatedTarget also occurs when an editing control is blurred into the body.
+    queueMicrotask(reportTypingFocus);
+  }, true);
   // Observe at capture, offer after every handler: a body's own used key stays its own.
   window.addEventListener("keydown", function (event) {
-    var typing = event.composedPath().some(function (node) {
-      return node && node.nodeType === 1 && (node.isContentEditable || node.matches(${JSON.stringify(TYPING_CONTROL_SELECTOR)}));
-    });
+    var typing = event.composedPath().some(typingControl);
     setTimeout(function () {
       if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !document.hasFocus()) return;
       if (typing) return;
@@ -841,6 +857,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     window.addEventListener(type, function (event) {
       if (apply(targetOf, event, []) !== window) return;
       host.postMessage({ fm: VERSION, type: "focused", document: documentId, focused: type === "focus" }, "*");
+      if (type === "focus") reportTypingFocus();
     }, true);
   });
   // A press beginning in the frame passes the page by too: the frame says
@@ -861,4 +878,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-DnL31JFTF/FHukbttB9ua41uEFWa/OZLZQkAQj+2ENc=";
+export const FRAME_BRIDGE_SHA256 = "sha256-k+JIsJnbGUBUN7fOv/PuNalHFacRySGzDvn9R/n0zQU=";

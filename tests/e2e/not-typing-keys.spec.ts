@@ -1,9 +1,12 @@
 import { createServer } from "node:http";
 import { expect, type Locator, test } from "@playwright/test";
+import { CardStore } from "../../src/core/storage/cardStore";
+import { openDatabase } from "../../src/core/storage/db";
 import { bindingWarning } from "../../src/shared/keymap";
 import { FRAME_BRIDGE_VERSION } from "../../src/shared/plugins/bridge";
 import { TAKE_CONTROL_LABEL } from "../../src/shared/taskBrowser";
 import { claimedPort } from "../helpers/claimedPort";
+import { scratchDir } from "../helpers/scratchDirs";
 import { crewComposer, crewmateView } from "./crewmateTab";
 import { keyWords } from "./desktop";
 import { cardBody, cardBodyElement, frameGesturesDecided } from "./frames";
@@ -12,6 +15,7 @@ import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { promptInput } from "./prompt";
 import { dockFrameElement, expandDock, nowFrame, nowRow, pressRow } from "./rails";
 import {
+  NOT_TYPING_BODY,
   NOT_TYPING_MARKER,
   NOT_TYPING_TITLES,
   notTypingKeys,
@@ -32,6 +36,7 @@ import {
 import { browserView, clickOnPage, closeSite, pageSays, stopTaskBrowsers } from "./taskBrowser";
 import {
   chooseKeyPlace,
+  commandSearch,
   endRecording,
   focusOn,
   frameHoldsWindowFocus,
@@ -410,6 +415,101 @@ test("warned answer keys survive a restart, allow other saves and run their card
     await focusOn(shownEntry(restarted.page));
     await pressWindowKey(restarted.app, functionKey);
     await expect(shownCard(restarted.page, RISKY_KEYS_TITLES.note)).toHaveCount(0);
+  } finally {
+    await launched.close();
+  }
+});
+
+/** INF-7877 part 2: the Not typing mark follows focus, and its switch stays off once set. */
+test("the first letter shortcut shows Not typing until writing resumes or the switch is off", async () => {
+  test.setTimeout(120_000);
+  const userDataDir = scratchDir("infinitary-not-typing-mark-");
+  const cardTitle = "Review the project note";
+  const db = openDatabase(userDataDir);
+  try {
+    new CardStore(db).upsert({
+      id: "review-note",
+      author: "firstmate",
+      meta: "firstmate",
+      title: cardTitle,
+      body: NOT_TYPING_BODY,
+      priority: 1,
+      status: "ready",
+      createdAt: Date.now(),
+      actions: [],
+    });
+  } finally {
+    db.close();
+  }
+  let launched = await launchApp({ userDataDir, withMockProvider: true, keys: "vim" });
+  const { homeDir } = launched;
+  const selector = "[data-typing-mark]:visible";
+  const setting = (page: typeof launched.page) =>
+    page.getByRole("switch", { name: "Show when letters run shortcuts" });
+  try {
+    const { app, page } = launched;
+    const prompt = promptInput(page);
+    const mark = page.locator(selector);
+    const draft = "Keep the project note";
+    await showCard(page, cardTitle);
+    await runFromSearch(app, page, "settings.keyboard");
+    await expect(setting(page)).not.toBeChecked();
+    await runFromSearch(app, page, "focus.main-message");
+    await prompt.fill(draft);
+    await pressWindowKey(app, "Escape");
+    await expect(shownEntry(page)).toBeFocused();
+    await pressWindowKey(app, "x");
+    await expect(mark).toHaveCount(0);
+    await pressWindowKey(app, "i");
+    await expect(prompt).toBeFocused();
+    await pressWindowKey(app, "Escape");
+    await expect(mark).toContainText("Not typing");
+    await expect(mark.locator("kbd")).toHaveText(/^i$/i);
+    await expect(prompt).toHaveAccessibleDescription(/Not typing.+to write/);
+    await pressWindowKey(app, "k", ["meta"]);
+    await expect(commandSearch(page).field).toBeFocused();
+    await expect(mark).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(mark).toBeVisible();
+    await pressWindowKey(app, "i");
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveValue(draft);
+    await expect(mark).toHaveCount(0);
+
+    await runFromSearch(app, page, "cards.maximize");
+    await stagePrepared(page);
+    const reply = cardReply(page);
+    await reply.field.fill(draft);
+    await pressWindowKey(app, "Escape");
+    await expect(reply.row.locator(selector)).toBeVisible();
+    const body = cardBody(page, cardTitle);
+    await focusFrameAfterStage(page, cardBodyElement(page, cardTitle));
+    const radio = body.getByRole("radio", { name: "Ready for review" });
+    await focusOn(radio);
+    await frameHoldsWindowFocus(radio);
+    await expect(reply.row.locator(selector)).toBeVisible();
+    const field = body.getByRole("textbox", { name: "Note", exact: true });
+    await focusOn(field);
+    await expect(mark).toHaveCount(0);
+    await typeInto(field, "i");
+    await expect(field).toHaveValue("i");
+    await expect(reply.field).toHaveValue(draft);
+
+    await runFromSearch(app, page, "settings.keyboard");
+    await expect(setting(page)).toBeChecked();
+    await expect(mark).toHaveCount(0);
+    await setting(page).click();
+    await expect(setting(page)).not.toBeChecked();
+    await launched.close();
+    launched = await launchApp({ userDataDir, homeDir, withMockProvider: true, keys: "vim" });
+    await runFromSearch(launched.app, launched.page, "focus.main-message");
+    await pressWindowKey(launched.app, "Escape");
+    await pressWindowKey(launched.app, "i");
+    await expect(promptInput(launched.page)).toBeFocused();
+    await pressWindowKey(launched.app, "Escape");
+    await expect(launched.page.locator(selector)).toHaveCount(0);
+    await runFromSearch(launched.app, launched.page, "settings.keyboard");
+    await expect(setting(launched.page)).not.toBeChecked();
   } finally {
     await launched.close();
   }

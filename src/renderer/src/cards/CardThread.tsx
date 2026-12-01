@@ -24,6 +24,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -36,11 +37,13 @@ import { useDictationField } from "../app/dictationField";
 import { useCommandKeys } from "../app/keyHints";
 import { pressInputOf } from "../app/pressInput";
 import { useShellStore } from "../app/store";
+import { useTypingMark } from "../app/typingMarkState";
 import { VoiceNotice } from "../app/VoiceNotice";
 import { replyDestination } from "../attachments/destinations";
 import { useFileIntake } from "../attachments/useFileIntake";
 import { prefersReducedMotion } from "../character/reducedMotion";
 import { Button, focusWithRing, IconButton, type ImageAttachment, MicroLabel } from "../design";
+import { CardSizeContext } from "../design/cards/CardSize";
 import { ComposerCount, ComposerCountAnnouncer, ComposerField } from "../design/core/ComposerField";
 import { isComposing } from "../design/core/composing";
 import {
@@ -50,6 +53,7 @@ import {
   useFileDrop,
 } from "../design/core/FileControls";
 import { installedBindings } from "../design/core/installedKeys";
+import { TypingMark } from "../design/core/TypingMark";
 import { DictationMark, PastedTextChip } from "../design/voice/VoiceInput";
 import { isCardOverlayPage } from "../overlay/overlayPage";
 import { AnnotationControls, NO_NOTES, NoteAnchor, QueuedNotes } from "./AnnotationControls";
@@ -331,6 +335,10 @@ export function ReplyRow({
   const sendReply = useShellStore((s) => s.sendReply);
   const [focus, setFocus] = useState(false);
   const replyKeys = useCommandKeys("focus.card-reply");
+  const maximized = useContext(CardSizeContext)?.maximized === true;
+  const typingMark = useTypingMark(maximized && !focus);
+  const markId = useId();
+  const showMark = typingMark !== undefined && !sending;
   const field = useRef<HTMLTextAreaElement | null>(null);
   // The dictation key writes here while the field has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(
@@ -472,6 +480,9 @@ export function ReplyRow({
           className="inf-reply-pill"
           style={{
             position: "relative",
+            display: "flex",
+            alignItems: "center",
+            gap: showMark ? "var(--space-2)" : undefined,
             flex: 1,
             minWidth: 0,
             boxSizing: "border-box",
@@ -485,7 +496,7 @@ export function ReplyRow({
               "border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)",
           }}
         >
-          {replyKeys.keys && draft === "" && !focus && (
+          {replyKeys.keys && draft === "" && !focus && !showMark && (
             // The key that brings focus here, at the empty field's far end
             // as a placeholder is; gone once the field has focus or words.
             <span
@@ -515,6 +526,7 @@ export function ReplyRow({
           <ComposerField
             fieldRef={field}
             aria-label={m.cardThreadReplyField()}
+            aria-describedby={showMark ? markId : undefined}
             aria-keyshortcuts={replyKeys["aria-keyshortcuts"]}
             messageField="reply"
             placeholder={placeholder}
@@ -550,7 +562,8 @@ export function ReplyRow({
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
             style={{
-              width: "100%",
+              flex: 1,
+              minInlineSize: 0,
               fontSize: "var(--text-sm)",
               lineHeight: "var(--leading-body)",
               // Its draft stays on screen while it records, dimmed as the main input's is.
@@ -558,6 +571,7 @@ export function ReplyRow({
               transition: "opacity var(--dur-med) var(--ease-out)",
             }}
           />
+          {showMark && <TypingMark id={markId} keys={typingMark ?? null} />}
         </div>
         {/* Centred on the field's last line, at every height. */}
         <span

@@ -209,6 +209,8 @@ function pageIn(modules: KeyboardModules, tag: string): string {
     "",
     fill("keyboard.change"),
     "",
+    fill("keyboard.typingMark"),
+    "",
     heading("keyboard.overlay.heading"),
     "",
     fill("keyboard.overlay"),

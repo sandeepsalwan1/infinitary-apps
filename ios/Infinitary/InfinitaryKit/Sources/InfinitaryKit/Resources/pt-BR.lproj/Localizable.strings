@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@: conte ao criador do Infinitary um problema ou uma ideia";
 "composerHintReplaces" = "substitui ·";
 "composerHintSendsAsNew" = "envia como nova";
+"composerNotTyping" = "Fora do modo de digitação";
 "composerReplacesLast" = "Substitui sua última mensagem";
 "composerTooLongShorten" = "Longo demais para enviar. Encurte primeiro.";
+"composerTypingMarkToWrite" = "para escrever";
 "composerWordsOnly" = "Só palavras podem ir até o Infinitary ser atualizado. Remova as imagens e os arquivos para enviar isto.";
 "crewAPart" = "Uma parte";
 "crewFirstmateLabel" = "Imediato - %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "Não foi possível salvar estas teclas.";
 "settingsKeyboardSaving" = "Salvando...";
 "settingsKeyboardSearch" = "Buscar teclas";
+"settingsKeyboardTypingMark" = "Mostrar quando letras acionam atalhos";
+"settingsKeyboardTypingMarkDescription" = "Mostra um aviso na caixa de mensagem com a tecla para voltar a escrever.";
+"settingsKeyboardTypingMarkDisabled" = "aviso de atalhos de letras desativado";
+"settingsKeyboardTypingMarkEnabled" = "aviso de atalhos de letras ativado";
 "settingsKeyboardUnknownCommand" = "Não está nesta versão do Infinitary. As teclas dele continuam salvas para a versão que o tem e não fazem nada aqui.";
 "settingsKeyboardUnreadable" = "Não foi possível ler suas teclas salvas, então as teclas do próprio Infinitary estão em uso. Mudar uma tecla grava por cima delas.";
 "settingsKeyboardWhereLabel" = "Onde %2$@ funciona para %1$@";

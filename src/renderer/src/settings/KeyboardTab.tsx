@@ -315,6 +315,7 @@ export function KeyboardTab() {
       </div>
       <div style={{ marginBottom: ROW_GAP }}>
         <KeyReminderRow />
+        <TypingMarkRow />
       </div>
       <CardOverlayRow
         recording={overlayRecording}
@@ -945,6 +946,26 @@ function KeyReminderRow() {
             }}
           />
         </span>
+      }
+    />
+  );
+}
+
+function TypingMarkRow() {
+  const { typingMark } = useKeyReminders();
+  return (
+    <SettingRow
+      id="keyboard-typing-mark"
+      title={m.settingsKeyboardTypingMark()}
+      description={m.settingsKeyboardTypingMarkDescription()}
+      control={
+        <Switch
+          checked={typingMark === true}
+          aria-label={m.settingsKeyboardTypingMark()}
+          onChange={(next) => {
+            void setKeyReminders({ typingMark: next }).catch(() => {});
+          }}
+        />
       }
     />
   );

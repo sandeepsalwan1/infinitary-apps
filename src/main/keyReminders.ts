@@ -4,6 +4,7 @@ import { writePrivate } from "@core/devices/identity";
 import type { AnyCommandId, Bindings } from "@shared/keyboard";
 import {
   DEFAULT_KEY_REMINDERS,
+  type KeyReminderChange,
   type KeyReminders,
   keyRemindersSchema,
   withPressed,
@@ -33,10 +34,20 @@ export class KeyReminderStore {
     return this.value;
   }
 
-  /** A key of `id` was pressed under `bindings`: its reminder stops until its keys change. */
-  pressed(id: AnyCommandId, bindings: Bindings): void {
+  change(value: KeyReminderChange): KeyReminders {
+    if (typeof value === "boolean") return this.setOn(value);
+    if (this.value.typingMark !== value.typingMark) this.save({ ...this.value, ...value });
+    return this.value;
+  }
+
+  /** Teach the first used letter shortcut without replacing an explicit preference. */
+  pressed(id: AnyCommandId, bindings: Bindings, letter = false): void {
     const next = withPressed(this.value, bindings, id);
-    if (JSON.stringify(next.pressed) !== JSON.stringify(this.value.pressed)) this.save(next);
+    if (letter && !this.value.usedLetterShortcut) {
+      this.save({ ...next, usedLetterShortcut: true, typingMark: this.value.typingMark ?? true });
+    } else if (JSON.stringify(next.pressed) !== JSON.stringify(this.value.pressed)) {
+      this.save(next);
+    }
   }
 
   subscribe(listener: (value: KeyReminders) => void): () => void {

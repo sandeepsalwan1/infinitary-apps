@@ -509,6 +509,7 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
   /** A press began in the frame's own window. */
   z.object({ fm: fmMarker, type: z.literal("pressed"), document: z.string() }),
   z.object({ fm: fmMarker, type: z.literal("key"), document: z.string(), press: offeredKeySchema }),
+  z.object({ fm: fmMarker, type: z.literal("typing"), document: z.string(), typing: z.boolean() }),
   /** An Escape nothing in a card body used: the body asks to be left for its card. */
   z.object({ fm: fmMarker, type: z.literal("escape"), document: z.string() }),
   z.object({

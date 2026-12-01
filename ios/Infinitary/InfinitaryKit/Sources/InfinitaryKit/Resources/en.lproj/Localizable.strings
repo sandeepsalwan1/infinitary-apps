@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@: tell Infinitary's maker about a problem or an idea";
 "composerHintReplaces" = "replaces ·";
 "composerHintSendsAsNew" = "sends as new";
+"composerNotTyping" = "Not typing";
 "composerReplacesLast" = "Replaces your last message";
 "composerTooLongShorten" = "Too long to send. Shorten it first.";
+"composerTypingMarkToWrite" = "to write";
 "composerWordsOnly" = "Only words can go until Infinitary is updated. Remove the pictures and files to send this.";
 "crewAPart" = "A part";
 "crewFirstmateLabel" = "First mate - %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "Could not save these keys.";
 "settingsKeyboardSaving" = "Saving...";
 "settingsKeyboardSearch" = "Search keys";
+"settingsKeyboardTypingMark" = "Show when letters run shortcuts";
+"settingsKeyboardTypingMarkDescription" = "Show a mark in the message box with the key to return to writing.";
+"settingsKeyboardTypingMarkDisabled" = "letter shortcut mark disabled";
+"settingsKeyboardTypingMarkEnabled" = "letter shortcut mark enabled";
 "settingsKeyboardUnknownCommand" = "Not in this version of Infinitary. Its keys stay saved for the version that has it, and run nothing here.";
 "settingsKeyboardUnreadable" = "Your saved keys could not be read, so Infinitary's own keys are in use. Changing a key saves over them.";
 "settingsKeyboardWhereLabel" = "Where %2$@ for %1$@ works";

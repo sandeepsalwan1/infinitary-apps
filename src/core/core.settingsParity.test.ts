@@ -1045,6 +1045,7 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       appearance: Appearance;
       layout?: Layout;
       reminders?: boolean;
+      typingMark?: boolean;
       update?: UpdateStatus;
       /** The window's own Settings edit, made after the first mate read its look. */
       editsAfterRead?: (appearance: Appearance) => Appearance;
@@ -1075,10 +1076,15 @@ describe("the first mate's Settings actions, driven through the whole core", () 
               return own.update;
             return answerKeyReminders(
               {
-                current: () => ({ on: own.reminders ?? true, pressed: {} }),
-                setOn: (on) => {
-                  own.reminders = on;
-                  return { on, pressed: {} };
+                current: () => ({
+                  on: own.reminders ?? true,
+                  pressed: {},
+                  typingMark: own.typingMark,
+                }),
+                change: (next) => {
+                  if (typeof next === "boolean") own.reminders = next;
+                  else own.typingMark = next.typingMark;
+                  return { on: own.reminders ?? true, pressed: {}, typingMark: own.typingMark };
                 },
               },
               asked,
@@ -1276,8 +1282,12 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     const window = playWindow("local", { appearance: await appearance(), reminders: true });
     try {
       const switched = await asked("key-reminders", { on: false });
-      expect(switched.reply.current).toEqual({ on: false });
+      expect(switched.reply.current).toEqual({ on: false, typingMark: false });
       expect(switched.lines).toEqual(["key reminders off on this computer"]);
+      // The approved keyboard mark uses the same action without changing the other switch.
+      const mark = await asked("key-reminders", { typingMark: true });
+      expect(mark.reply.current).toEqual({ on: false, typingMark: true });
+      expect(mark.lines).toEqual(["letter shortcut mark enabled on this computer"]);
     } finally {
       window.mockRestore();
     }

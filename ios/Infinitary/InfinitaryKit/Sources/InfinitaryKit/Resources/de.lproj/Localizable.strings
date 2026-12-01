@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@: dem Macher von Infinitary ein Problem oder eine Idee mitteilen";
 "composerHintReplaces" = "ersetzt ·";
 "composerHintSendsAsNew" = "sendet als neue";
+"composerNotTyping" = "Nicht im Schreibmodus";
 "composerReplacesLast" = "Ersetzt deine letzte Nachricht";
 "composerTooLongShorten" = "Zu lang zum Senden. Kürze es zuerst.";
+"composerTypingMarkToWrite" = "zum Schreiben";
 "composerWordsOnly" = "Bis Infinitary aktualisiert ist, können nur Worte gesendet werden. Entferne die Bilder und Dateien, um dies zu senden.";
 "crewAPart" = "Ein Teil";
 "crewFirstmateLabel" = "Erster Offizier – %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "Diese Tasten konnten nicht gespeichert werden.";
 "settingsKeyboardSaving" = "Wird gespeichert ...";
 "settingsKeyboardSearch" = "Tasten suchen";
+"settingsKeyboardTypingMark" = "Anzeigen, wenn Buchstaben Kurzbefehle auslösen";
+"settingsKeyboardTypingMarkDescription" = "Im Nachrichtenfeld erscheint ein Hinweis mit der Taste zum Weiterschreiben.";
+"settingsKeyboardTypingMarkDisabled" = "Hinweis für Buchstaben-Kurzbefehle deaktiviert";
+"settingsKeyboardTypingMarkEnabled" = "Hinweis für Buchstaben-Kurzbefehle aktiviert";
 "settingsKeyboardUnknownCommand" = "Nicht in dieser Version von Infinitary. Seine Tasten bleiben für die Version gespeichert, die ihn kennt, und lösen hier nichts aus.";
 "settingsKeyboardUnreadable" = "Deine gespeicherten Tasten ließen sich nicht lesen, deshalb gelten die Tasten von Infinitary. Änderst du eine Taste, werden sie überschrieben.";
 "settingsKeyboardWhereLabel" = "Wo %2$@ für %1$@ wirkt";

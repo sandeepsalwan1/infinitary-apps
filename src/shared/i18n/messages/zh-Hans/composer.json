@@ -8,7 +8,9 @@
     "plural": "count",
     "other": "{count} 行"
   },
+  "composerNotTyping": "未在输入",
   "composerReplacesLast": "替换你的上一条消息",
   "composerTooLongShorten": "太长了，无法发送。请先缩短。",
+  "composerTypingMarkToWrite": "返回输入",
   "composerWordsOnly": "在 Infinitary 更新之前只能发送文字。请移除图片和文件后再发送。"
 }

@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@：向 Infinitary 的开发者报告问题或提出想法";
 "composerHintReplaces" = "替换 ·";
 "composerHintSendsAsNew" = "作为新消息发送";
+"composerNotTyping" = "未在输入";
 "composerReplacesLast" = "替换你的上一条消息";
 "composerTooLongShorten" = "太长了，无法发送。请先缩短。";
+"composerTypingMarkToWrite" = "返回输入";
 "composerWordsOnly" = "在 Infinitary 更新之前只能发送文字。请移除图片和文件后再发送。";
 "crewAPart" = "一个部分";
 "crewFirstmateLabel" = "大副 - %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "无法保存这些按键。";
 "settingsKeyboardSaving" = "正在保存...";
 "settingsKeyboardSearch" = "搜索按键";
+"settingsKeyboardTypingMark" = "显示字母键何时触发快捷操作";
+"settingsKeyboardTypingMarkDescription" = "在消息框显示提示，并标出返回输入的按键。";
+"settingsKeyboardTypingMarkDisabled" = "已关闭字母快捷键提示";
+"settingsKeyboardTypingMarkEnabled" = "已开启字母快捷键提示";
 "settingsKeyboardUnknownCommand" = "这个版本的 Infinitary 中没有此命令。它的按键会为有它的版本保留，在这里不会执行任何操作。";
 "settingsKeyboardUnreadable" = "无法读取你保存的按键，所以现在使用的是 Infinitary 自带的按键。更改任一按键都会覆盖它们。";
 "settingsKeyboardWhereLabel" = "%1$@ 的 %2$@ 在哪里生效";

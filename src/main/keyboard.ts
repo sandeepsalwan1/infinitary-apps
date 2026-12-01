@@ -310,7 +310,7 @@ export function followWindowCommands(
     run: () => {},
   },
   /** A command's own key was pressed, which stops its key reminder (docs/keyboard.md, "The key reminder"). */
-  onPressed: (id: AnyCommandId) => void = () => {},
+  onPressed: (id: AnyCommandId, letter?: boolean) => void = () => {},
 ): void {
   const contents = win.webContents;
   let recording = false;
@@ -383,17 +383,26 @@ export function followWindowCommands(
     const context = { notTyping };
     const panels = keys.panels();
     const id = boundCommand(press, context, bindings);
+    const letter =
+      notTyping &&
+      !press.repeat &&
+      !press.meta &&
+      !press.ctrl &&
+      !press.alt &&
+      !press.shift &&
+      /^\p{L}$/u.test(press.key);
     if (id !== undefined && isWindowCommand(id)) {
       take(event);
-      if (!press.repeat) onPressed(id);
-      if (runsOnPress(id, press)) handlers[id]();
+      const runs = runsOnPress(id, press);
+      if (!press.repeat) onPressed(id, runs && letter);
+      if (runs) handlers[id]();
       return;
     }
     const panel = panelCommandFor({ ...press, repeat: false }, bindings, panels, context);
     if (panel !== undefined) {
       take(event);
       if (!press.repeat) {
-        onPressed(panel);
+        onPressed(panel, letter);
         onPanelCommand(panel);
       }
       return;

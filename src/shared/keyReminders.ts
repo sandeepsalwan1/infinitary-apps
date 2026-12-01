@@ -15,8 +15,16 @@ import { type AnyCommandId, type Bindings, keysOf } from "./keyboard";
  */
 export const keyRemindersSchema = z.object({
   on: z.boolean(),
+  typingMark: z.boolean().optional(),
+  usedLetterShortcut: z.literal(true).optional(),
   pressed: z.record(z.string().min(1).max(64), z.string().max(4096)),
 });
+export const keyReminderChangeSchema = z.union([
+  z.boolean(),
+  z.strictObject({ typingMark: z.boolean() }),
+]);
+export type KeyReminderChange = z.infer<typeof keyReminderChangeSchema>;
+
 export type KeyReminders = z.infer<typeof keyRemindersSchema>;
 
 /** A new profile's: on, with no key pressed yet. */

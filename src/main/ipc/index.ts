@@ -201,8 +201,8 @@ export function registerIpc(options: IpcOptions): void {
   handleInvoke("inf:keyboard:keymap", rendererSource, () => shell.keymap.current());
   handleInvoke("inf:keyboard:save", rendererSource, (_event, keymap) => shell.keymap.save(keymap));
   handleInvoke("inf:keyboard:reminders", rendererSource, () => keyReminders.current());
-  handleInvoke("inf:keyboard:reminders:set", rendererSource, (_event, on) =>
-    keyReminders.setOn(on),
+  handleInvoke("inf:keyboard:reminders:set", rendererSource, (_event, next) =>
+    keyReminders.change(next),
   );
   handleInvoke("inf:overlay:settings", rendererSource, () => cardOverlay.controller.current());
   handleInvoke("inf:overlay:settings:set", rendererSource, (_event, next) => cardOverlay.set(next));

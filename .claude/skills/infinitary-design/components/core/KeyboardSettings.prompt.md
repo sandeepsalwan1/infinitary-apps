@@ -12,6 +12,8 @@ While Tmux is chosen, the Prefix row follows: a `SettingRow` "Prefix" with "The 
 It works anywhere, while typing too.
 Changing it here moves every key that starts with it." and at its end the prefix as one `KeyCap`, a secondary `Button` sm "Record" and a ghost `Button` sm "Reset" (disabled while the prefix is ⌃B), named "Record a key for the prefix" and "Reset the prefix to its own key" for assistive technology.
 Record opens a recorder under the row's words, drawn as a row's recorder is: the key pressed so far, then "Press the key you want to start every Tmux key.", "Every Tmux key will start with it." at `--fg-2`, or why it cannot be the prefix at `--warn` ("A prefix holds ⌘ or ⌃, so typing never presses it"); "Enter saves · Esc cancels"; a primary "Save" and a ghost "Cancel".
+Under "Show an action’s key after I click it", a `SettingRow` with a `Switch` reads "Show when letters run shortcuts".
+It controls the [Not typing mark](./TypingMark.prompt.md) on this computer and turns on after the first single-letter shortcut unless the person already chose a setting.
 Under it one line: an `Input` "Search keys" taking the room, and at its end a ghost `Button` sm "Reset all keys", disabled while nothing is changed in the chosen preset, which puts every key back to that preset's.
 A first click arms it as a danger `Button` reading "Confirm reset"; the second resets, and leaving it disarms it.
 When saved keys could not be read, one line at `--text-sm` / `--warn` says so above the list.

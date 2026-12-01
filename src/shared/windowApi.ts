@@ -443,7 +443,9 @@ export type FirstmateApi = {
     /** The key reminder's switch and the keys pressed (docs/keyboard.md, "The key reminder"). */
     reminders: () => Promise<import("./keyReminders").KeyReminders>;
     onReminders: (listener: (value: import("./keyReminders").KeyReminders) => void) => () => void;
-    setReminders: (on: boolean) => Promise<import("./keyReminders").KeyReminders>;
+    setReminders: (
+      change: import("./keyReminders").KeyReminderChange,
+    ) => Promise<import("./keyReminders").KeyReminders>;
     /** The two-key shortcuts that may finish the first key the window took, or null once it stopped waiting. */
     onNext: (
       listener: (next: readonly import("./keyboard").NextKey[] | null) => void,

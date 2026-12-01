@@ -10,7 +10,9 @@
     "many": "{count} de líneas",
     "other": "{count} líneas"
   },
+  "composerNotTyping": "Fuera del modo de escritura",
   "composerReplacesLast": "Reemplaza tu último mensaje",
   "composerTooLongShorten": "Demasiado largo para enviar. Acórtalo primero.",
+  "composerTypingMarkToWrite": "para escribir",
   "composerWordsOnly": "Solo se pueden enviar palabras hasta que se actualice Infinitary. Quita las imágenes y los archivos para enviar esto."
 }

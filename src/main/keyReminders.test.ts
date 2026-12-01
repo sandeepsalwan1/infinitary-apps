@@ -30,6 +30,38 @@ describe("KeyReminderStore", () => {
     expect(remindsOf({ ...again.current(), on: true }, vim, "settings.open")).toBe(true);
   });
 
+  it("INF-7877: the first letter shortcut enables the mark once, and off survives restart", () => {
+    const path = join(scratchDir("key-reminders"), "key-reminders.json");
+    const store = new KeyReminderStore(path);
+    expect(store.current().typingMark).toBeUndefined();
+    store.pressed("focus.main-message", vim, true);
+    expect(store.current().typingMark).toBe(true);
+
+    const actions = ["restart", "letter", "chord"] as const;
+    const directory = scratchDir("key-reminders-disabled");
+    for (const usedBeforeOff of [false, true]) {
+      for (const first of actions)
+        for (const second of actions)
+          for (const third of actions) {
+            const sequence = [first, second, third];
+            const file = join(directory, `${usedBeforeOff}-${sequence.join("-")}.json`);
+            let reminders = new KeyReminderStore(file);
+            if (usedBeforeOff) reminders.pressed("focus.main-message", vim, true);
+            reminders.change({ typingMark: false });
+            for (const action of sequence) {
+              if (action === "restart") reminders = new KeyReminderStore(file);
+              else reminders.pressed("cards.minimize", vim, action === "letter");
+              expect(reminders.current(), `${usedBeforeOff}: ${sequence.join(", ")}`).toMatchObject(
+                {
+                  typingMark: false,
+                  on: true,
+                },
+              );
+            }
+          }
+    }
+  });
+
   it("reads a file it cannot understand as a new profile's, on", () => {
     const path = join(scratchDir("key-reminders"), "key-reminders.json");
     writeFileSync(path, "{ not json");

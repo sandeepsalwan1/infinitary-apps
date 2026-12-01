@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "not-typing-mark",
+      "kind": "feature",
+      "title": "See when letters run shortcuts",
+      "body": "After your first single-letter shortcut, the message box shows Not typing and the key to return to writing. On a maximized card, the mark appears in the reply instead. You can turn it off in Keyboard settings.",
+      "area": "message-box",
+      "picture": {
+        "dark": "not-typing-mark-dark.webp",
+        "light": "not-typing-mark-light.webp",
+        "alt": "A message draft with Not typing, the I key, and to write at the far end of the field."
+      },
+      "docsSite": ["settings"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

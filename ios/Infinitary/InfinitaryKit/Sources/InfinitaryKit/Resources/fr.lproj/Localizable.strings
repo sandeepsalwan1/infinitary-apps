@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@ : signalez un problème ou une idée au créateur d’Infinitary";
 "composerHintReplaces" = "remplace ·";
 "composerHintSendsAsNew" = "envoie comme nouveau";
+"composerNotTyping" = "Hors saisie";
 "composerReplacesLast" = "Remplace votre dernier message";
 "composerTooLongShorten" = "Trop long pour être envoyé. Raccourcissez-le d’abord.";
+"composerTypingMarkToWrite" = "pour écrire";
 "composerWordsOnly" = "Seuls des mots peuvent partir tant qu’Infinitary n’est pas mis à jour. Retirez les images et les fichiers pour envoyer ceci.";
 "crewAPart" = "Une partie";
 "crewFirstmateLabel" = "Second – %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "Impossible d’enregistrer ces raccourcis.";
 "settingsKeyboardSaving" = "Enregistrement...";
 "settingsKeyboardSearch" = "Rechercher des raccourcis";
+"settingsKeyboardTypingMark" = "Indiquer quand les lettres lancent des raccourcis";
+"settingsKeyboardTypingMarkDescription" = "Affiche un repère dans la zone de message avec la touche pour reprendre la saisie.";
+"settingsKeyboardTypingMarkDisabled" = "repère des raccourcis à une lettre désactivé";
+"settingsKeyboardTypingMarkEnabled" = "repère des raccourcis à une lettre activé";
 "settingsKeyboardUnknownCommand" = "Absente de cette version d’Infinitary. Ses raccourcis restent enregistrés pour la version qui la contient, et n’exécutent rien ici.";
 "settingsKeyboardUnreadable" = "Vos raccourcis enregistrés n’ont pas pu être lus, donc ceux d’Infinitary sont utilisés. Modifier un raccourci les remplace.";
 "settingsKeyboardWhereLabel" = "Où %2$@ fonctionne pour %1$@";

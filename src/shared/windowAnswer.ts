@@ -1,5 +1,5 @@
 import { parseInvokeRequest } from "./ipc";
-import type { KeyReminders } from "./keyReminders";
+import type { KeyReminderChange, KeyReminders } from "./keyReminders";
 import {
   WINDOW_ASK_WORDS,
   WINDOW_VALUE_OF,
@@ -11,7 +11,7 @@ import {
 /** This window's key reminder, which only its own program keeps (docs/keyboard.md, "The key reminder"). */
 export type WindowKeyReminders = {
   current(): KeyReminders;
-  setOn(on: boolean): KeyReminders;
+  change(value: KeyReminderChange): KeyReminders;
 };
 
 /** A key reminder's two requests, answered from this window's own store. */
@@ -22,7 +22,7 @@ export function answerKeyReminders(
 ): KeyReminders {
   if (!reminders) throw new Error("This window keeps no key reminder yet. Ask again in a moment.");
   if (channel === "inf:keyboard:reminders:set")
-    return reminders.setOn(parseInvokeRequest(channel, args)[0]);
+    return reminders.change(parseInvokeRequest(channel, args)[0]);
   return reminders.current();
 }
 

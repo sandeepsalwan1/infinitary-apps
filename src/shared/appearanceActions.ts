@@ -172,10 +172,29 @@ export const appearanceLines = {
     tier: "asked",
     change: "inf:keyboard:reminders:set",
     current: "inf:keyboard:reminders",
-    value: z.strictObject({ on: z.boolean() }),
-    line: "Turn the key reminder on or off, as Settings → Keyboard's switch, when asked: after a click on a control that has a key, it names the key for a few seconds. Each computer's window keeps its own; computer names which, this one's when omitted.",
-    toRequest: (v) => [v.on],
-    readValue: (current) => ({ on: (current as KeyReminders | null)?.on ?? null }),
-    done: (v) => `key reminders ${v.on ? "on" : "off"}`,
+    value: z.union([
+      z.strictObject({ on: z.boolean() }),
+      z.strictObject({ typingMark: z.boolean() }),
+    ]),
+    // i18n-exempt: served to the first mate, never shown as UI copy
+    line: "Turn the key reminder on or off, as Settings → Keyboard's switch, when asked: after a click on a control that has a key, it names the key for a few seconds. Use typingMark instead of on to set Show when letters run shortcuts. Each computer's window keeps its own; computer names which, this one's when omitted.",
+    toRequest: (v) => [typeof v.typingMark === "boolean" ? { typingMark: v.typingMark } : v.on],
+    readValue: (current) => ({
+      on: (current as KeyReminders | null)?.on ?? null,
+      typingMark: current == null ? null : ((current as KeyReminders).typingMark ?? false),
+    }),
+    trailOf: (args, result, before) => {
+      const field = typeof args[0] === "boolean" ? "on" : "typingMark";
+      const value = (result as KeyReminders)[field] ?? false;
+      return ((before as KeyReminders | null)?.[field] ?? false) === value
+        ? null
+        : { [field]: value };
+    },
+    done: (v) =>
+      typeof v.typingMark === "boolean"
+        ? v.typingMark
+          ? m.settingsKeyboardTypingMarkEnabled()
+          : m.settingsKeyboardTypingMarkDisabled()
+        : `key reminders ${v.on ? "on" : "off"}`,
   },
 } as const satisfies Record<string, ActionLine>;

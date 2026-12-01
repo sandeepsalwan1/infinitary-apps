@@ -8,7 +8,9 @@
     "plural": "count",
     "other": "{count}行"
   },
+  "composerNotTyping": "入力モードではありません",
   "composerReplacesLast": "最後のメッセージを置き換えます",
   "composerTooLongShorten": "長すぎて送信できません。先に短くしてください。",
+  "composerTypingMarkToWrite": "で入力に戻る",
   "composerWordsOnly": "Infinitary が更新されるまで、送れるのは文字だけです。送るには画像とファイルを取り除いてください。"
 }

@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@：Infinitary の開発者に問題やアイデアを伝えます";
 "composerHintReplaces" = "置き換え ·";
 "composerHintSendsAsNew" = "新しく送信";
+"composerNotTyping" = "入力モードではありません";
 "composerReplacesLast" = "最後のメッセージを置き換えます";
 "composerTooLongShorten" = "長すぎて送信できません。先に短くしてください。";
+"composerTypingMarkToWrite" = "で入力に戻る";
 "composerWordsOnly" = "Infinitary が更新されるまで、送れるのは文字だけです。送るには画像とファイルを取り除いてください。";
 "crewAPart" = "パート";
 "crewFirstmateLabel" = "一等航海士 - %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "これらのキーを保存できませんでした。";
 "settingsKeyboardSaving" = "保存中...";
 "settingsKeyboardSearch" = "キーを検索";
+"settingsKeyboardTypingMark" = "文字キーがショートカットになるときに表示";
+"settingsKeyboardTypingMarkDescription" = "メッセージ欄に、入力に戻るキーと目印を表示します。";
+"settingsKeyboardTypingMarkDisabled" = "文字ショートカットの目印をオフにしました";
+"settingsKeyboardTypingMarkEnabled" = "文字ショートカットの目印をオンにしました";
 "settingsKeyboardUnknownCommand" = "このバージョンの Infinitary にはないコマンドです。キーは対応するバージョンのために保存されたままで、ここでは何も実行しません。";
 "settingsKeyboardUnreadable" = "保存したキーを読み取れなかったため、Infinitary 本来のキーを使っています。キーを変更すると、保存内容が上書きされます。";
 "settingsKeyboardWhereLabel" = "%1$@ の %2$@ が使える場所";

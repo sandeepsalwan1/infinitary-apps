@@ -8,7 +8,9 @@
     "plural": "count",
     "other": "{count}줄"
   },
+  "composerNotTyping": "입력 모드 아님",
   "composerReplacesLast": "마지막 메시지를 대신해요",
   "composerTooLongShorten": "너무 길어서 보낼 수 없어요. 먼저 줄여 주세요.",
+  "composerTypingMarkToWrite": "키로 입력하기",
   "composerWordsOnly": "Infinitary가 업데이트될 때까지는 글만 보낼 수 있어요. 보내려면 사진과 파일을 빼 주세요."
 }

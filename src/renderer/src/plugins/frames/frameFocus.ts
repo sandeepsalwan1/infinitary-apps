@@ -178,7 +178,8 @@ export function guardFrameFocus(): () => void {
   };
   // Focus moves from one frame to another without the page hearing it,
   // so the page looks again whenever a frame speaks.
-  const look = () => {
+  const look = (event: MessageEvent) => {
+    if (event.data?.type === "typing") return;
     const active = document.activeElement;
     if (!pageHolds && active instanceof HTMLIFrameElement) heldBy = active;
   };

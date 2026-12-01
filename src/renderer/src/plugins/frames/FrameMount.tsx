@@ -14,6 +14,7 @@ import { themeFrameStyle, useThemeColorsDrawn } from "../../app/colorTheme";
 import { offerNotTypingKey } from "../../app/focusLanding";
 import { fontFrameStyle, useFontsDrawn } from "../../app/fonts";
 import { useShellStore } from "../../app/store";
+import { reportFrameTyping } from "../../app/typingMarkState";
 import { Button } from "../../design";
 import { hasShellPainted } from "../../design/reveals";
 import { appReadExecutor } from "../reads/appExecutor";
@@ -148,6 +149,7 @@ export function useFrameController(
   // re-attaches the listener.
   // biome-ignore lint/correctness/useExhaustiveDependencies: theme is pushed separately; specRef is a ref
   useLayoutEffect(() => {
+    const frame = frameRef.current;
     const port = {
       post: (message: HostMessage) => {
         frameRef.current?.contentWindow?.postMessage(message, "*");
@@ -159,6 +161,9 @@ export function useFrameController(
         onKey: (press) => {
           if (document.activeElement === frameRef.current)
             offerNotTypingKey(press, frameRef.current?.name);
+        },
+        onTyping: (typing) => {
+          if (frame) reportFrameTyping(frame, typing);
         },
         onAction: (id, value) =>
           specRef.current.onAction(id, value, frameRef.current?.getBoundingClientRect()),

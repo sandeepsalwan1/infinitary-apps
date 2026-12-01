@@ -213,6 +213,8 @@ export type FrameMountSpec = {
   onExpand?: (index: number, state: string) => void;
   /** An unused key offered by the document; the mount checks focus before forwarding it. */
   onKey?: (press: import("@shared/keyboard").KeyPress) => void;
+  /** Display only; undefined forgets the document's last report. */
+  onTyping?: (typing: boolean | undefined) => void;
   /**
    * View state pushed down to the frame, re-pushed on every document birth
    * (`inf.state` / `inf.onState`). Host-owned and not app data: the now
@@ -783,12 +785,17 @@ export class FrameController {
         return;
       // The window's own focus guards read it (`guardFrameActivation`).
       case "focused":
+        if (!message.focused && message.document === this.documentId)
+          this.spec.onTyping?.(undefined);
         return;
       // The window's own press count reads it (app/presses.ts).
       case "pressed":
         return;
       case "key":
         if (message.document === this.documentId) this.spec.onKey?.(message.press);
+        return;
+      case "typing":
+        if (message.document === this.documentId) this.spec.onTyping?.(message.typing);
         return;
       case "expand":
         this.spec.onExpand?.(message.index, message.state);
@@ -1111,6 +1118,7 @@ export class FrameController {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.documentId !== undefined) this.spec.onTyping?.(undefined);
     this.revealing?.resolve(undefined);
     this.questioning?.resolve(undefined);
     for (const resolve of this.collecting.values()) resolve(undefined);
@@ -1157,6 +1165,7 @@ export class FrameController {
   private retireDocument(): void {
     this.revealing?.resolve(undefined);
     if (!this.documentId) return;
+    this.spec.onTyping?.(undefined);
     this.retiredDocuments.add(this.documentId);
     // A bounded birth history rejects queued notices without retaining an
     // unbounded amount of agent-authored message data.

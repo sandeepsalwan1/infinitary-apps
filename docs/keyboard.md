@@ -908,4 +908,9 @@ Not-typing bindings may share a message-editing key because their places do not 
 When such a binding is installed, the last unused Escape in a main message or card reply moves focus to the shown card, or the bare stage if there is none, preserving the draft.
 The reply's key isolation (`CardThread.tsx`) lends only an unused, non-composing Escape to that chain while such keys are installed; every other reply key but the dictation key stays the reply's own.
 All earlier Escape actions retain priority, and maps without a not-typing binding retain the old chain.
-The unfocused empty main message shows its Go to the main message key in its existing placeholder, with no mode indicator.
+The unfocused empty main message shows its Go to the main message key in its existing placeholder.
+The first single-letter shortcut that runs on this computer turns on **Show when letters run shortcuts** in Settings → Keyboard unless the person already chose a setting.
+That switch controls the quiet **Not typing** mark at the far end of the main message, or the shown card’s reply while maximized.
+It names the installed Go to the main message key, if any, and stays out of Settings, the card overlay’s message, the command search, the picture viewer, recordings and an unfocused window.
+A focused text control hides it; a frame that has not reported its typing state counts as typing.
+The first mate can change this computer’s switch through the `key-reminders` line with `typingMark` without changing the key reminder itself.

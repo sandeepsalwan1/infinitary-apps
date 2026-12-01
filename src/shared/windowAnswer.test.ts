@@ -1,5 +1,6 @@
 import { WINDOW_ASK_LIVE, WINDOW_ASK_WORDS, type WindowAnswer } from "@shared/windowAsks";
 import { describe, expect, it } from "vitest";
+import type { KeyReminderChange } from "./keyReminders";
 import { answerKeyReminders, answerWindowAsk } from "./windowAnswer";
 
 /**
@@ -97,8 +98,8 @@ describe("a window's answer to the first mate", () => {
     let on = true;
     const reminders = {
       current: () => ({ on, pressed: {} }),
-      setOn: (next: boolean) => {
-        on = next;
+      change: (next: KeyReminderChange) => {
+        if (typeof next === "boolean") on = next;
         return { on, pressed: {} };
       },
     };

@@ -279,7 +279,7 @@
     {
       "from": "plugins",
       "to": "app",
-      "why": "reads the store and the panel stack"
+      "why": "reads the store and panel stack; reports focused frame typing for display"
     },
     {
       "from": "plugins",

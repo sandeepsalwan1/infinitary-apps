@@ -32,6 +32,7 @@ import { lastTurnLane, lastTurnRise, promptFoldsRails, promptShellMax } from "./
 import { foldRails, useShellLayout } from "./shellLayout";
 import { useShellStore } from "./store";
 import { shownStrip, stripRoundHeight } from "./strip";
+import { useTypingMark } from "./typingMarkState";
 import { VoiceNotice } from "./VoiceNotice";
 import { WorkSetupNotice } from "./WorkSetupNotice";
 
@@ -147,6 +148,7 @@ export const HomePrompt = memo(function HomePrompt() {
   const transcribing = useShellStore((s) => s.transcribing && s.voiceField === null);
   const firstRun = useShellStore((s) => s.firstRun);
   const held = useShellStore(mainInputHeld);
+  const typingMark = useTypingMark(!held && !focused);
   const returnToMessageKey = useReturnToMessageKey(focused, held);
   const view = useShellStore((s) => s.view);
   const recording = useShellStore((s) => s.recording);
@@ -308,6 +310,7 @@ export const HomePrompt = memo(function HomePrompt() {
           value={inputText}
           disabled={held}
           onFocusChange={setFocused}
+          typingMark={typingMark}
           keybindHint={inputPlaceholder({
             firstRun,
             voiceSupported,

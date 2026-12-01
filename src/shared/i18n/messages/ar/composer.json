@@ -13,7 +13,9 @@
     "many": "{count} سطرًا",
     "other": "{count} سطر"
   },
+  "composerNotTyping": "لست في وضع الكتابة",
   "composerReplacesLast": "تحل محل آخر رسالة لك",
   "composerTooLongShorten": "النص أطول من أن يُرسل. اختصره أولًا.",
+  "composerTypingMarkToWrite": "للكتابة",
   "composerWordsOnly": "يمكن إرسال الكلمات فقط حتى يتم تحديث Infinitary. أزل الصور والملفات لإرسال هذه الرسالة."
 }

@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: c5f3f4fe3b1fe716
 title: Ajustes
 description: O que cada seção dos Ajustes contém, com Geral e Aparência explicadas aqui e um link para as demais.
 ---
@@ -20,7 +20,7 @@ Você também pode pedir ao seu imediato para mudar um ajuste por você, como �
 | **Geral** | Abrir ao fazer login, avisos, ditado, seus painéis, Compartilhamento e a versão que você usa | [Abaixo](#general) |
 | **Aparência** | Tamanho, cartões, tema, fontes, idioma e música ambiente | [Abaixo](#appearance) |
 | **Painéis** | Onde cada painel fica nas laterais da janela, e quais aparecem | [Painéis](/pt-br/panels/#arrange-your-panels) |
-| **Teclado** | Seu conjunto de teclas e as teclas de cada comando | [Teclado](/pt-br/keyboard/) |
+| **Teclado** | Seu conjunto de teclas e as teclas de cada comando e **Mostrar quando letras acionam atalhos** | [Teclado](/pt-br/keyboard/) |
 | **Projetos** | Seus projetos e, para cada um, o cuidado, como ele mescla e onde ele roda | [Projetos](/pt-br/projects/) |
 | **Inteligência** | Suas assinaturas de IA, o modelo do seu imediato, os modelos que sua tripulação usa e um limite de gastos | [Assinaturas e franquia](/pt-br/subscriptions-and-quota/) |
 | **Manuais** | Orientações que seu imediato segue em cada tipo de trabalho, inclusive as suas | [Manuais](/pt-br/runbooks/) |

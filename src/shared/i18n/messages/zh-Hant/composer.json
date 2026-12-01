@@ -8,7 +8,9 @@
     "plural": "count",
     "other": "{count} 行"
   },
+  "composerNotTyping": "未在輸入",
   "composerReplacesLast": "取代你的上一則訊息",
   "composerTooLongShorten": "太長了，無法傳送。請先縮短。",
+  "composerTypingMarkToWrite": "返回輸入",
   "composerWordsOnly": "在 Infinitary 更新之前只能傳送文字。請移除圖片和檔案後再傳送。"
 }

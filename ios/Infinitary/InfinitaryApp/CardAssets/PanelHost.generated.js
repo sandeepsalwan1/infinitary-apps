@@ -34388,6 +34388,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${count} lines`;
     }
   }
+  function composerNotTyping() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لست في وضع الكتابة`;
+      case "de":
+        return `Nicht im Schreibmodus`;
+      case "es":
+        return `Fuera del modo de escritura`;
+      case "fr":
+        return `Hors saisie`;
+      case "ja":
+        return `入力モードではありません`;
+      case "ko":
+        return `입력 모드 아님`;
+      case "pt-BR":
+        return `Fora do modo de digitação`;
+      case "zh-Hans":
+        return `未在输入`;
+      case "zh-Hant":
+        return `未在輸入`;
+      case "en-XA":
+        return `[Ñöţ ţýþîñĝ ~~~~]`;
+      case "ar-XB":
+        return `‮Not typing‬`;
+    }
+    return `Not typing`;
+  }
   function composerReplacesLast() {
     switch (currentLanguage()) {
       case "ar":
@@ -34441,6 +34468,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Too long to send. Shorten it first.‬`;
     }
     return `Too long to send. Shorten it first.`;
+  }
+  function composerTypingMarkToWrite() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `للكتابة`;
+      case "de":
+        return `zum Schreiben`;
+      case "es":
+        return `para escribir`;
+      case "fr":
+        return `pour écrire`;
+      case "ja":
+        return `で入力に戻る`;
+      case "ko":
+        return `키로 입력하기`;
+      case "pt-BR":
+        return `para escrever`;
+      case "zh-Hans":
+        return `返回输入`;
+      case "zh-Hant":
+        return `返回輸入`;
+      case "en-XA":
+        return `[ţö ŵŕîţé ~~~]`;
+      case "ar-XB":
+        return `‮to write‬`;
+    }
+    return `to write`;
   }
   function composerWordsOnly() {
     switch (currentLanguage()) {
@@ -92728,6 +92782,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Search keys`;
   }
+  function settingsKeyboardTypingMark() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إظهار متى تُشغّل الحروف الاختصارات`;
+      case "de":
+        return `Anzeigen, wenn Buchstaben Kurzbefehle auslösen`;
+      case "es":
+        return `Mostrar cuándo las letras activan atajos`;
+      case "fr":
+        return `Indiquer quand les lettres lancent des raccourcis`;
+      case "ja":
+        return `文字キーがショートカットになるときに表示`;
+      case "ko":
+        return `문자 키가 단축키로 작동할 때 표시`;
+      case "pt-BR":
+        return `Mostrar quando letras acionam atalhos`;
+      case "zh-Hans":
+        return `显示字母键何时触发快捷操作`;
+      case "zh-Hant":
+        return `顯示字母鍵何時觸發快捷操作`;
+      case "en-XA":
+        return `[Šĥöŵ ŵĥéñ ļéţţéŕš ŕûñ šĥöŕţçûţš ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show when letters run shortcuts‬`;
+    }
+    return `Show when letters run shortcuts`;
+  }
+  function settingsKeyboardTypingMarkDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إظهار علامة في مربع الرسالة مع مفتاح العودة إلى الكتابة.`;
+      case "de":
+        return `Im Nachrichtenfeld erscheint ein Hinweis mit der Taste zum Weiterschreiben.`;
+      case "es":
+        return `Muestra un aviso en el cuadro de mensaje con la tecla para volver a escribir.`;
+      case "fr":
+        return `Affiche un repère dans la zone de message avec la touche pour reprendre la saisie.`;
+      case "ja":
+        return `メッセージ欄に、入力に戻るキーと目印を表示します。`;
+      case "ko":
+        return `메시지 입력란에 표시와 함께 입력으로 돌아가는 키를 보여 줍니다.`;
+      case "pt-BR":
+        return `Mostra um aviso na caixa de mensagem com a tecla para voltar a escrever.`;
+      case "zh-Hans":
+        return `在消息框显示提示，并标出返回输入的按键。`;
+      case "zh-Hant":
+        return `在訊息框顯示提示，並標出返回輸入的按鍵。`;
+      case "en-XA":
+        return `[Šĥöŵ á ɱáŕķ îñ ţĥé ɱéššáĝé ƀöẋ ŵîţĥ ţĥé ķéý ţö ŕéţûŕñ ţö ŵŕîţîñĝ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show a mark in the message box with the key to return to writing.‬`;
+    }
+    return `Show a mark in the message box with the key to return to writing.`;
+  }
+  function settingsKeyboardTypingMarkDisabled() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم إيقاف علامة اختصارات الحروف`;
+      case "de":
+        return `Hinweis für Buchstaben-Kurzbefehle deaktiviert`;
+      case "es":
+        return `aviso de atajos de letras desactivado`;
+      case "fr":
+        return `repère des raccourcis à une lettre désactivé`;
+      case "ja":
+        return `文字ショートカットの目印をオフにしました`;
+      case "ko":
+        return `문자 단축키 표시 꺼짐`;
+      case "pt-BR":
+        return `aviso de atalhos de letras desativado`;
+      case "zh-Hans":
+        return `已关闭字母快捷键提示`;
+      case "zh-Hant":
+        return `已關閉字母快捷鍵提示`;
+      case "en-XA":
+        return `[ļéţţéŕ šĥöŕţçûţ ɱáŕķ ðîšáƀļéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮letter shortcut mark disabled‬`;
+    }
+    return `letter shortcut mark disabled`;
+  }
+  function settingsKeyboardTypingMarkEnabled() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم تفعيل علامة اختصارات الحروف`;
+      case "de":
+        return `Hinweis für Buchstaben-Kurzbefehle aktiviert`;
+      case "es":
+        return `aviso de atajos de letras activado`;
+      case "fr":
+        return `repère des raccourcis à une lettre activé`;
+      case "ja":
+        return `文字ショートカットの目印をオンにしました`;
+      case "ko":
+        return `문자 단축키 표시 켜짐`;
+      case "pt-BR":
+        return `aviso de atalhos de letras ativado`;
+      case "zh-Hans":
+        return `已开启字母快捷键提示`;
+      case "zh-Hant":
+        return `已開啟字母快捷鍵提示`;
+      case "en-XA":
+        return `[ļéţţéŕ šĥöŕţçûţ ɱáŕķ éñáƀļéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮letter shortcut mark enabled‬`;
+    }
+    return `letter shortcut mark enabled`;
+  }
   function settingsKeyboardUnknownCommand() {
     switch (currentLanguage()) {
       case "ar":
@@ -130424,8 +130586,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     composerHintReplaces,
     composerHintSendsAsNew,
     composerLines,
+    composerNotTyping,
     composerReplacesLast,
     composerTooLongShorten,
+    composerTypingMarkToWrite,
     composerWordsOnly,
     crewAPart,
     crewFirstmateLabel,
@@ -132397,6 +132561,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsKeyboardSaveFailed,
     settingsKeyboardSaving,
     settingsKeyboardSearch,
+    settingsKeyboardTypingMark,
+    settingsKeyboardTypingMarkDescription,
+    settingsKeyboardTypingMarkDisabled,
+    settingsKeyboardTypingMarkEnabled,
     settingsKeyboardUnknownCommand,
     settingsKeyboardUnreadable,
     settingsKeyboardWhereLabel,
@@ -134597,8 +134765,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "composerHintReplaces": [],
     "composerHintSendsAsNew": [],
     "composerLines": ["count"],
+    "composerNotTyping": [],
     "composerReplacesLast": [],
     "composerTooLongShorten": [],
+    "composerTypingMarkToWrite": [],
     "composerWordsOnly": [],
     "crewAPart": [],
     "crewFirstmateLabel": ["state"],
@@ -136570,6 +136740,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsKeyboardSaveFailed": [],
     "settingsKeyboardSaving": [],
     "settingsKeyboardSearch": [],
+    "settingsKeyboardTypingMark": [],
+    "settingsKeyboardTypingMarkDescription": [],
+    "settingsKeyboardTypingMarkDisabled": [],
+    "settingsKeyboardTypingMarkEnabled": [],
     "settingsKeyboardUnknownCommand": [],
     "settingsKeyboardUnreadable": [],
     "settingsKeyboardWhereLabel": ["command", "key"],
@@ -141930,6 +142104,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** A press began in the frame's own window. */
     object({ fm: fmMarker, type: literal("pressed"), document: string() }),
     object({ fm: fmMarker, type: literal("key"), document: string(), press: offeredKeySchema }),
+    object({ fm: fmMarker, type: literal("typing"), document: string(), typing: boolean() }),
     /** An Escape nothing in a card body used: the body asks to be left for its card. */
     object({ fm: fmMarker, type: literal("escape"), document: string() }),
     object({
@@ -144698,11 +144873,27 @@ ${FRAME_FORM_SCRIPT}
   sizeWatch.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 ${FRAME_LINK_SCRIPT}
 ${FRAME_KEYBOARD_SCRIPT}
+  function typingControl(node) {
+    return node && node.nodeType === 1 && (node.isContentEditable || node.matches(${JSON.stringify(TYPING_CONTROL_SELECTOR)}));
+  }
+  window.addEventListener("focusin", function (event) {
+    post({ type: "typing", typing: event.composedPath().some(typingControl) });
+  }, true);
+  function reportTypingFocus() {
+    if (!document.hasFocus()) return;
+    var active = document.activeElement;
+    while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
+    var typing = !active;
+    for (var node = active; node && !typing; node = node.parentNode || node.host) typing = !!typingControl(node);
+    post({ type: "typing", typing: typing });
+  }
+  window.addEventListener("focusout", function () {
+    // Null relatedTarget also occurs when an editing control is blurred into the body.
+    queueMicrotask(reportTypingFocus);
+  }, true);
   // Observe at capture, offer after every handler: a body's own used key stays its own.
   window.addEventListener("keydown", function (event) {
-    var typing = event.composedPath().some(function (node) {
-      return node && node.nodeType === 1 && (node.isContentEditable || node.matches(${JSON.stringify(TYPING_CONTROL_SELECTOR)}));
-    });
+    var typing = event.composedPath().some(typingControl);
     setTimeout(function () {
       if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !document.hasFocus()) return;
       if (typing) return;
@@ -144726,6 +144917,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     window.addEventListener(type, function (event) {
       if (apply(targetOf, event, []) !== window) return;
       host.postMessage({ fm: VERSION, type: "focused", document: documentId, focused: type === "focus" }, "*");
+      if (type === "focus") reportTypingFocus();
     }, true);
   });
   // A press beginning in the frame passes the page by too: the frame says
@@ -144740,7 +144932,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-DnL31JFTF/FHukbttB9ua41uEFWa/OZLZQkAQj+2ENc=";
+  const FRAME_BRIDGE_SHA256 = "sha256-k+JIsJnbGUBUN7fOv/PuNalHFacRySGzDvn9R/n0zQU=";
   const APP_FRAME_SCHEME = "app-frame";
   const FRAME_LIB_HOST = "lib";
   const FRAME_LIB_BOOT = "boot.mjs";
@@ -154238,12 +154430,17 @@ ${FRAME_KEYBOARD_SCRIPT}
           return;
         // The window's own focus guards read it (`guardFrameActivation`).
         case "focused":
+          if (!message.focused && message.document === this.documentId)
+            this.spec.onTyping?.(void 0);
           return;
         // The window's own press count reads it (app/presses.ts).
         case "pressed":
           return;
         case "key":
           if (message.document === this.documentId) this.spec.onKey?.(message.press);
+          return;
+        case "typing":
+          if (message.document === this.documentId) this.spec.onTyping?.(message.typing);
           return;
         case "expand":
           this.spec.onExpand?.(message.index, message.state);
@@ -154524,6 +154721,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     dispose() {
       if (this.disposed) return;
       this.disposed = true;
+      if (this.documentId !== void 0) this.spec.onTyping?.(void 0);
       this.revealing?.resolve(void 0);
       this.questioning?.resolve(void 0);
       for (const resolve of this.collecting.values()) resolve(void 0);
@@ -154567,6 +154765,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     retireDocument() {
       this.revealing?.resolve(void 0);
       if (!this.documentId) return;
+      this.spec.onTyping?.(void 0);
       this.retiredDocuments.add(this.documentId);
       if (this.retiredDocuments.size > 32) {
         const first = this.retiredDocuments.values().next().value;

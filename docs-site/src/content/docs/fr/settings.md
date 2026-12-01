@@ -1,5 +1,5 @@
 ---
-source: f07505723c04a6f8
+source: c5f3f4fe3b1fe716
 title: Réglages
 description: Ce que contient chaque section des Réglages, avec Général et Apparence expliqués ici et un lien pour le reste.
 ---
@@ -20,7 +20,7 @@ Vous pouvez aussi demander à votre second de changer un réglage pour vous, par
 | **Général** | L’ouverture à la connexion, les notifications, la dictée, vos panneaux, le Partage et la version que vous utilisez | [Ci-dessous](#general) |
 | **Apparence** | La taille, les cartes, le thème, les polices, la langue et la musique d’ambiance | [Ci-dessous](#appearance) |
 | **Panneaux** | L’emplacement de chaque panneau sur les côtés de la fenêtre, et ceux qui s’affichent | [Panneaux](/fr/panels/#arrange-your-panels) |
-| **Clavier** | Votre jeu de touches, et les touches de chaque commande | [Clavier](/fr/keyboard/) |
+| **Clavier** | Votre jeu de touches, et les touches de chaque commande et **Indiquer quand les lettres lancent des raccourcis** | [Clavier](/fr/keyboard/) |
 | **Projets** | Vos projets et, pour chacun, son soin, sa façon de fusionner et l’endroit où il s’exécute | [Projets](/fr/projects/) |
 | **Intelligence** | Vos abonnements d’IA, le modèle de votre second, les modèles qu’utilise votre équipage et une limite de dépenses | [Abonnements et allocation](/fr/subscriptions-and-quota/) |
 | **Procédures** | Les consignes que suit votre second pour certains types de travail, y compris les vôtres | [Procédures](/fr/runbooks/) |

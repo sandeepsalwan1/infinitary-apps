@@ -974,8 +974,10 @@
 "composerHintFeedback" = "%1$@: أخبر صانع Infinitary بمشكلة أو فكرة";
 "composerHintReplaces" = "يستبدل ·";
 "composerHintSendsAsNew" = "يرسل كرسالة جديدة";
+"composerNotTyping" = "لست في وضع الكتابة";
 "composerReplacesLast" = "تحل محل آخر رسالة لك";
 "composerTooLongShorten" = "النص أطول من أن يُرسل. اختصره أولًا.";
+"composerTypingMarkToWrite" = "للكتابة";
 "composerWordsOnly" = "يمكن إرسال الكلمات فقط حتى يتم تحديث Infinitary. أزل الصور والملفات لإرسال هذه الرسالة.";
 "crewAPart" = "جزء";
 "crewFirstmateLabel" = "نائب القبطان - %1$@";
@@ -3929,6 +3931,10 @@
 "settingsKeyboardSaveFailed" = "تعذّر حفظ هذه المفاتيح.";
 "settingsKeyboardSaving" = "جارٍ الحفظ...";
 "settingsKeyboardSearch" = "البحث في المفاتيح";
+"settingsKeyboardTypingMark" = "إظهار متى تُشغّل الحروف الاختصارات";
+"settingsKeyboardTypingMarkDescription" = "إظهار علامة في مربع الرسالة مع مفتاح العودة إلى الكتابة.";
+"settingsKeyboardTypingMarkDisabled" = "تم إيقاف علامة اختصارات الحروف";
+"settingsKeyboardTypingMarkEnabled" = "تم تفعيل علامة اختصارات الحروف";
 "settingsKeyboardUnknownCommand" = "غير موجود في هذا الإصدار من Infinitary. تبقى مفاتيحه محفوظة للإصدار الذي يتضمنه، ولا تشغّل شيئًا هنا.";
 "settingsKeyboardUnreadable" = "تعذّرت قراءة مفاتيحك المحفوظة، لذا تُستخدم مفاتيح Infinitary الأصلية. تغيير أي مفتاح يحفظ فوقها.";
 "settingsKeyboardWhereLabel" = "أين يعمل %2$@ لـ %1$@";

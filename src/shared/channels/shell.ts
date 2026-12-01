@@ -10,7 +10,7 @@ import { crewWordSchema, firstRunViewSchema } from "../firstRun";
 import { MAIN_COMMAND_IDS, type MainCommandId } from "../keyboard";
 import { offeredKeySchema } from "../keyboardOffer";
 import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "../keymap";
-import { keyRemindersSchema } from "../keyReminders";
+import { keyReminderChangeSchema, keyRemindersSchema } from "../keyReminders";
 import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
 import { browserMenuPickSchema } from "../taskBrowser";
@@ -164,7 +164,7 @@ export const shellChannels = {
   "inf:keyboard:reminders:set": {
     effect: "change",
     surface: "host",
-    request: z.tuple([z.boolean()]),
+    request: z.tuple([keyReminderChangeSchema]),
     response: keyRemindersSchema,
   },
   // The card overlay's switch and key, this computer's own (docs/card-overlay.md).

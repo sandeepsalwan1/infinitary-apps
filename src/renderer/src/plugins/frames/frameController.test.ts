@@ -86,6 +86,36 @@ describe("FrameController", () => {
     controller.dispose();
   });
 
+  it("INF-7877: displays typing only from the current frame document and forgets it on replacement", () => {
+    const typing: (boolean | undefined)[] = [];
+    const onKey = vi.fn();
+    const { controller, spec } = harness({ onTyping: (value) => typing.push(value), onKey });
+    const checkReports = (current?: string) => {
+      for (const document of ["note", "replacement", "other-card"]) {
+        for (const value of [false, true, "false", null, undefined]) {
+          typing.length = 0;
+          controller.receive({ fm: 2, type: "typing", document, typing: value });
+          expect(typing, `${current}: ${document} reported ${value}`).toEqual(
+            document === current && typeof value === "boolean" ? [value] : [],
+          );
+        }
+      }
+    };
+    checkReports();
+    controller.receive({ fm: 2, type: "ready", document: "note" });
+    checkReports("note");
+    controller.expectDocument();
+    expect(typing).toEqual([undefined]);
+    checkReports();
+    controller.receive({ fm: 2, type: "ready", document: "replacement" });
+    checkReports("replacement");
+    controller.dispose();
+    expect(typing).toEqual([undefined]);
+    checkReports();
+    expect(onKey).not.toHaveBeenCalled();
+    expect(spec.onAction).not.toHaveBeenCalled();
+  });
+
   it("separates initialized drawing from birth, zero/provisional sizes and stale documents", () => {
     const onResize = vi.fn();
     const onDrawn = vi.fn();

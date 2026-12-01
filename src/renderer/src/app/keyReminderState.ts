@@ -1,5 +1,9 @@
 import { type AnyCommandId, isPanelCommandId, panelCommandId } from "@shared/keyboard";
-import { DEFAULT_KEY_REMINDERS, type KeyReminders } from "@shared/keyReminders";
+import {
+  DEFAULT_KEY_REMINDERS,
+  type KeyReminderChange,
+  type KeyReminders,
+} from "@shared/keyReminders";
 import { useSyncExternalStore } from "react";
 
 /**
@@ -46,8 +50,8 @@ export function useKeyReminders(): KeyReminders {
 }
 
 /** Turns every key reminder on or off; the main process's push follows. */
-export async function setKeyReminders(on: boolean): Promise<void> {
-  take(await window.infinitary.keyboard.setReminders(on));
+export async function setKeyReminders(change: KeyReminderChange): Promise<void> {
+  take(await window.infinitary.keyboard.setReminders(change));
 }
 
 const panelClicks = new Set<(id: AnyCommandId) => void>();

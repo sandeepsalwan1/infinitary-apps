@@ -314,7 +314,7 @@ function createMainWindow(
       system: desktop.keys,
       run: (action) => (action === "quit" ? app.quit() : win.close()),
     },
-    (id) => keyReminders?.pressed(id, shell.keymap.bindings()),
+    (id, letter) => keyReminders?.pressed(id, shell.keymap.bindings(), letter),
   );
 
   win.once("ready-to-show", () => {

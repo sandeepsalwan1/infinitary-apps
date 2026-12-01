@@ -113,6 +113,7 @@ export function guardFrameActivation(): () => void {
     if (focusedFrame() !== null) spend();
   };
   const look = (event: MessageEvent) => {
+    if (event.data?.type === "typing") return;
     const now = focusedFrame();
     if (now !== null && holder !== null && now !== holder && leftLately(now) && !pageActive()) {
       // The frame the captain left took focus back with what was left of
