@@ -3,8 +3,8 @@ import { PROTOCOL_VERSION } from "@shared/ipc";
 import { LOAD_ORDER, type LoadSnapshot } from "@shared/load";
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WorkDeviceContact, WorkDeviceVersion } from "../connection/connection";
 import { deferred } from "../../../tests/helpers/deferred";
+import type { WorkDeviceContact, WorkDeviceVersion } from "../connection/connection";
 import { ComputerLoads } from "./computerLoads";
 
 // INF-1621 piece 2: the home's reader must not invent completion when contact is lost.
