@@ -285,7 +285,8 @@ export function planPartsStrip(
       }
       const words = taskDone(ref).said;
       const cleared = TaskService.blockerCleared(tasks.resolve(ref) as TaskRecord);
-      waits.push(outside(`task:${ref}:${words.m}`, saidMark(words as Said), cleared ? 0 : 1));
+      // The key a part's wait on the same task's merge draws, so both share its row.
+      waits.push(outside(`task:${ref}:merged`, saidMark(words as Said), cleared ? 0 : 1));
       return words;
     });
     return {
@@ -380,12 +381,14 @@ function chart(unsorted: ChartRow[]): string {
       const from = index.get(wait.from);
       if (from === undefined || from >= to) continue;
       const source = sorted[from] as ChartRow;
-      // A bar ends a gap short of the next bar's start; a line leaving its end
-      // leaves inside that gap, and never before its source bar's start.
-      const px = offset(wait) - (source.id !== undefined && wait.at === source.start + 1 ? 2 : 0);
+      // An outside wait's line leaves its mark's centre. A bar ends a gap
+      // short of the next bar's start; a line leaving its end leaves inside
+      // that gap, and never before its source bar's start.
+      const px =
+        source.id === undefined ? 0 : offset(wait) - (wait.at === source.start + 1 ? 2 : 0);
       const lane =
         source.id === undefined
-          ? `calc(${pct(wait.at)} + ${px}px)`
+          ? pct(wait.at)
           : `max(calc(${pct(source.start)} + 2px), calc(${pct(wait.at)} + ${px}px))`;
       const v = (end: string) =>
         `<i class="inf-gantt-v${end}" style="inset-inline-start: ${lane}"></i>`;

@@ -111,8 +111,8 @@ extension PhoneJourney {
         // Completion: each approach option and each part's tick shows its words on the phone, and the only words
         // naming careful review are the three ticks'. It fails when the strip draws no tick or an approach offers careful
         // review. INF-7986's plan, the captain's picks "After the plan's questions, before its folded sections" and "Move
-        // it down beside the list, after your questions": the question, then the chart's ticks, then the one step only the
-        // captain can do, then the folded section, top to bottom, with the step drawn once, in the body and never above it.
+        // it down beside the list, after your questions": the opening sentence, the question, the chart's ticks, the one
+        // step only the captain can do, then the folded section, top to bottom, the step drawn once, in the body only.
         let plan = try await home("plan-careful-card")
         let planTitle = try XCTUnwrap(plan["title"] as? String)
         let approaches = try XCTUnwrap(plan["approaches"] as? [String])
@@ -127,13 +127,14 @@ extension PhoneJourney {
         XCTAssertEqual(careful.allElementsBoundByIndex.map(\.label).sorted(), ticks.sorted(),
                        "Words other than the ticks name careful review\n\(app.debugDescription)")
         let step = try XCTUnwrap(plan["step"] as? String), fold = try XCTUnwrap(plan["fold"] as? String)
+        let opening = try XCTUnwrap(plan["opening"] as? String)
         let steps = app.webViews.staticTexts.matching(NSPredicate(format: "label == %@", step))
         XCTAssertTrue(steps.firstMatch.waitForPresence(timeout: 10), "No step on the plan card\n\(app.debugDescription)")
         XCTAssertEqual(steps.count, 1, "The step shows more than once\n\(app.debugDescription)")
         XCTAssertFalse(app.descendants(matching: .any)["card-required-actions"].exists,
                        "The phone draws the plan's steps above its body too\n\(app.debugDescription)")
-        let order = [approaches[0], ticks[0], step, fold].map { app.webViews.staticTexts[$0].firstMatch.frame.minY }
-        XCTAssertEqual(order, order.sorted(), "Question, ticks, step and fold run out of order: \(order)")
+        let order = [opening, approaches[0], ticks[0], step, fold].map { app.webViews.staticTexts[$0].firstMatch.frame.minY }
+        XCTAssertEqual(order, order.sorted(), "Opening, question, ticks, step and fold run out of order: \(order)")
         picture("card-questions-plan-careful")
     }
 

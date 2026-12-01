@@ -924,7 +924,15 @@ describe("an approved plan's chain", () => {
         repoId: meter.id,
         shape: { kind: "implement" },
       });
+      const docs = seedTask(h.tasks, {
+        id: "docs",
+        title: "Document the export API",
+        status: "queued",
+        repoId: meter.id,
+        shape: { kind: "implement" },
+      });
       merge(h, api.id);
+      merge(h, docs.id);
       await h.planCard({
         parts: [
           {
@@ -932,12 +940,25 @@ describe("an approved plan's chain", () => {
             title: "Build the client",
             goal: "The client works.",
             repo: meter.name,
-            needs: [{ on: api.key }],
+            needs: [{ on: api.key }, { on: docs.key }],
           },
         ],
         required_actions: [{ ...GOOGLE_REQUEST, prerequisites: [api.key] }],
       });
       const body = shownBody(h);
+      // The third review: the part and the step share the one row of their wait on the same task.
+      const outsideRows = [...body.matchAll(/<li data-inf-plan-outside>.*?<\/li>/g)].map(
+        (hit) => hit[0],
+      );
+      expect(outsideRows).toHaveLength(2);
+      expect(outsideRows.filter((row) => row.includes(api.key))).toHaveLength(1);
+      expect(outsideRows.filter((row) => row.includes(docs.key))).toHaveLength(1);
+      // Both waits clear at approval, so each line leaves its own mark there, on the track.
+      const lanes = [
+        ...body.matchAll(/class="inf-gantt-v[^"]*" style="inset-inline-start: ([^"]+)"/g),
+      ];
+      expect(lanes.length).toBeGreaterThan(0);
+      for (const lane of lanes) expect(lane[1]).toBe("0%");
       expect(body).toContain(`>${api.key} “Add the export API” merges</span></div>`);
       expect(body).toMatch(
         /<li data-inf-plan-part="client".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 0%;/,

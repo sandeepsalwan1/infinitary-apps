@@ -127,11 +127,12 @@ export async function raiseDefaultCard(
  * a reason. INF-7986's plan places the chart, then the one step only the
  * captain can do, after the plan's words and question and before its folded
  * section, as the host composes every plan card. Answers the card's title,
- * each approach's words, each part's tick words, the second's recommended,
+ * its opening sentence, each approach's words, each part's tick words, the second's recommended,
  * the step's line, the first part's title and the folded section's summary.
  */
 export async function raisePlanCarefulCard(core: Core): Promise<{
   title: string;
+  opening: string;
   approaches: string[];
   ticks: string[];
   step: string;
@@ -147,7 +148,9 @@ export async function raisePlanCarefulCard(core: Core): Promise<{
   ];
   const option = (value: string, words: string, extra = "") =>
     `<label><input type="radio" name="floor" value="${value}"${extra}> ${words}</label>`;
-  const planner = `<p>A task that fills the disk stops every other task. I plan a disk watch and one action at the floor.</p>
+  const opening =
+    "A task that fills the disk stops every other task. I plan a disk watch and one action at the floor.";
+  const planner = `<p>${opening}</p>
     <fieldset><legend>At the floor, what should the app do?</legend>
     ${option("pause", approaches[0] ?? "", " data-inf-recommended")}
     ${option("tell", approaches[1] ?? "")}
@@ -207,7 +210,7 @@ export async function raisePlanCarefulCard(core: Core): Promise<{
   core.services.supervisor.cards.flushBroadcast();
   const ticks = [1, 2, 3].map((part) => `Build part ${part} with a careful review`);
   const step = `${requiredActions[0]?.title} · ${requiredActions[0]?.target}`;
-  return { title, approaches, ticks, step, part: "Watch each task's disk use", fold };
+  return { title, opening, approaches, ticks, step, part: "Watch each task's disk use", fold };
 }
 
 /** The crew-card fixtures the phone home raises by their command's name. */
