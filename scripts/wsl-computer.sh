@@ -196,6 +196,10 @@ case "$PHASE" in
       [[ -f "$file" ]] && pnpm="$file" && break
     done
     [[ -n "$pnpm" ]] || fail "The pnpm package has no bin/pnpm.mjs or bin/pnpm.cjs."
+    # Some of the home's packages build a native part, with make and a C++
+    # compiler Ubuntu's WSL image lacks; the package never uses either.
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends make g++ python3 \
+      > "$EVIDENCE/stand-in-tools.txt" 2>&1 || fail "apt could not install the stand-in home's build tools."
     export PATH="$STAND_IN/node/bin:$PATH"
     # pnpm's own downloads get the waits .github/actions/pnpm gives a hosted machine's.
     export pnpm_config_fetch_timeout=600000 pnpm_config_fetch_retries=4
