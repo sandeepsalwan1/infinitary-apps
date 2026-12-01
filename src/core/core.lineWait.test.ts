@@ -1,5 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { PROTOCOL_VERSION } from "@shared/ipc";
+import { LOAD_ORDER } from "@shared/load";
+import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
+import { RESOURCE_ORDER } from "@shared/resources";
 import Database from "better-sqlite3";
 import { expect, it, vi } from "vitest";
 import { mockModelsJson } from "../../tests/e2e/mockModels";
@@ -10,11 +14,12 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import * as processResources from "./placed/processResources";
-import { InboxStore } from "./storage/inboxStore";
+import { thisDeviceSystem } from "./platform";
+import { FIRSTMATE_RECIPIENT, InboxStore } from "./storage/inboxStore";
 import { seedTask } from "./tasks/seedTask";
 
 // INF-7916 part 2: use the home feed, persisted inbox, real first-mate
-// delivery and supervisor; stand in only for system sampling and the model.
+// delivery and supervisor; stand in for system sampling, peer transport and the model.
 it("serves one heavy-run wait and bounds the same hold by join time after admission", async () => {
   const dir = scratchDir("home-line-wait-");
   const provider = await startMockProvider();
@@ -31,27 +36,80 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
   process.env.PI_OFFLINE = "1";
   mkdirSync(join(dir, "auth"), { recursive: true });
   writeFileSync(join(dir, "auth", "models.json"), mockModelsJson(provider.port));
+  const peers = [
+    { id: "desktop-builder", name: "Desktop builder" },
+    { id: "test-runner", name: "Test runner" },
+  ];
+  const resources = {
+    status: "sampled",
+    epoch: "4f0c2a8e-6b1d-4c3e-9a57-2d8f1e0b7c64",
+    sequence: 1,
+    sampleMs: 2000,
+    cpu: { logicalCpus: 14, idleFraction: 0.8 },
+    memory: {
+      totalBytes: 24 * 1024 ** 3,
+      freeBytes: 16 * 1024 ** 3,
+      availableBytes: 16 * 1024 ** 3,
+      memoryPressure: "normal",
+    },
+  } as const;
+  let sequence = 0;
   let core: Core | undefined;
   const boot = async () => {
     const home = await startCore(fakeHost(dir).host);
     home.services.ticker.stop();
-    vi.spyOn(home.services.computerResources, "refresh").mockResolvedValue({
-      status: "unknown",
-      reason: "missing",
+    vi.spyOn(home.services.devices, "list").mockReturnValue(
+      peers.map((peer) => ({ ...peer, kind: "work", pairedAt: clock.now })),
+    );
+    const refresh = home.services.computerResources.refresh.bind(home.services.computerResources);
+    vi.spyOn(home.services.computerResources, "refresh").mockImplementation((id) =>
+      id === null ? Promise.resolve({ status: "unknown", reason: "missing" }) : refresh(id),
+    );
+    home.services.workDevices.attach({
+      onWorkDevice: () => () => {},
+      onViewDevice: () => () => {},
+      welcomedNow: () => ({
+        views: [],
+        work: peers.map(({ id }) => id),
+        versions: peers.map(({ id }) => [id, { contract: PROTOCOL_VERSION, takesWork: true }]),
+      }),
+      ask: async (id, order) => {
+        switch (order) {
+          case "inf:session:roster":
+            return {
+              tasksDir: join(dir, id, "tasks"),
+              worktreesDir: join(dir, id, "worktrees"),
+              tasks: [],
+            };
+          case RESOURCE_ORDER:
+            return { ...resources, sequence: ++sequence };
+          case LOAD_ORDER:
+            return { runs: [] };
+          case PLACEMENT_FACTS_ORDER:
+            return {
+              ...thisDeviceSystem(),
+              physicalComputerId: null,
+              tools: { git: id === "desktop-builder" ? "available" : "unavailable" },
+              projectAccess: "available",
+              signIns: null,
+            };
+          default:
+            throw new Error(`No scratch peer answer for ${order}`);
+        }
+      },
     });
     return home;
   };
-  const segments = (word: string) =>
-    Array.from(
-      new Set(
-        provider.requestBodies().flatMap(
-          (body) =>
-            latestServedTurn(body)
-              ?.segments.filter((part) => part.body.includes(word))
-              .map((part) => part.body) ?? [],
-        ),
-      ),
-    );
+  const segments = (word: string, after = 0) =>
+    provider
+      .requestBodies()
+      .slice(after)
+      .flatMap(
+        (body) =>
+          latestServedTurn(body)
+            ?.segments.filter((part) => part.body.includes(word))
+            .map((part) => part.body) ?? [],
+      );
   const onceNames = (ref: string, prefix: string) => {
     const db = new Database(join(dir, "firstmate.db"), { readonly: true });
     try {
@@ -67,6 +125,7 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
       title: "Run the desktop checks",
       status: "idle",
       startPolicy: "on-request",
+      branch: "inf/desktop-checks",
       sessionFile: join(dir, "desktop-checks.jsonl"),
     });
     const claim = await core.services.loadLine
@@ -89,34 +148,51 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
     core.services.firstmate.pokeInbox();
     await waitFor(() => segments("has waited 30 minutes").length === 1, 20_000);
     expect(segments("has waited 30 minutes")[0]).toContain(
-      "Show no card unless a run holding the line looks stuck",
+      "Call move_task only on the captain's ask.",
     );
-    await waitFor(() => !core?.services.firstmate.isBusy(), 20_000);
-    await core.dispose();
-    core = await boot();
-    await core.services.computerResourceFeed.readCurrent();
-    expect(core.services.loadLine.snapshot().runs).toMatchObject([
-      { id: claim.id, state: "waiting" },
+    const facts = JSON.parse(segments("has waited 30 minutes")[0]?.split("\nFacts: ")[1] ?? "null");
+    expect(facts.destinations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ computerId: "desktop-builder" }),
+        expect.objectContaining({ computerId: "test-runner" }),
+      ]),
+    );
+    expect(facts.moveDestinations).toEqual([
+      { computerId: "desktop-builder", label: "Desktop builder" },
     ]);
+    await waitFor(() => !core?.services.firstmate.isBusy(), 20_000);
+    const beforeRestart = provider.requestBodies().length;
+    await core.dispose();
+    const enqueue = vi.spyOn(InboxStore.prototype, "enqueueWake");
+    try {
+      core = await boot();
+      await core.services.computerResourceFeed.readCurrent();
+      expect(core.services.loadLine.snapshot().runs).toMatchObject([
+        { id: claim.id, state: "waiting" },
+      ]);
+      const db = new Database(join(dir, "firstmate.db"), { readonly: true });
+      try {
+        const inbox = new InboxStore(db);
+        expect(
+          [...inbox.allFor(FIRSTMATE_RECIPIENT), ...inbox.inFlight(FIRSTMATE_RECIPIENT)].filter(
+            (row) => row.facts?.kind === "line-wait",
+          ),
+        ).toEqual([]);
+      } finally {
+        db.close();
+      }
+      expect(
+        enqueue.mock.calls.filter(
+          ([, body]) => typeof body !== "string" && body.facts.kind === "line-wait",
+        ),
+      ).toEqual([]);
+    } finally {
+      enqueue.mockRestore();
+    }
 
     clock.now = joinedAt + 90 * 60_000;
     const admittedAt = clock.now;
-    core.services.loadLine.observe(
-      {
-        status: "sampled",
-        epoch: "4f0c2a8e-6b1d-4c3e-9a57-2d8f1e0b7c64",
-        sequence: 1,
-        sampleMs: 2000,
-        cpu: { logicalCpus: 14, idleFraction: 0.8 },
-        memory: {
-          totalBytes: 24 * 1024 ** 3,
-          freeBytes: 16 * 1024 ** 3,
-          availableBytes: 16 * 1024 ** 3,
-          memoryPressure: "normal",
-        },
-      },
-      rows,
-    );
+    core.services.loadLine.observe(resources, rows);
     expect(core.services.loadLine.snapshot().runs).toMatchObject([
       { id: claim.id, state: "running" },
     ]);
@@ -139,6 +215,7 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
     ]);
     core.services.firstmate.pokeInbox();
     await waitFor(() => segments("Nothing stopped the run.").length === 1, 20_000);
+    expect(segments("has waited 30 minutes", beforeRestart)).toEqual([]);
     expect(segments("Nothing stopped the run.")[0]).toContain("is running after 2h in its line");
     const evidence = process.env.INFINITARY_LINE_WAIT_EVIDENCE;
     if (evidence)

@@ -2,7 +2,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LoadRun } from "@shared/load";
 import type { ComputerResourcesView } from "@shared/resources";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { renderWake } from "../orchestrator/wakes";
 import { openDatabase } from "../storage/db";
@@ -70,8 +71,10 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
   let db = openDatabase(dir);
   let inbox = new InboxStore(db, { now });
   const attempts: unknown[] = [];
-  const watcher = () =>
-    new LineWait({
+  const watcher = () => {
+    let latest: ComputerResourcesView = { computers: [] };
+    const watch = new LineWait({
+      snapshot: () => latest,
       task: (id) => records.get(id),
       takesWork: (id) => id !== "incompatible",
       moveDestinations: async (_task, computers) =>
@@ -79,6 +82,13 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
       notify: (wake) => attempts.push(inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, "scheduled")),
       heard: (prefix) => inbox.wokenNames("", prefix),
     });
+    return {
+      observe(view: ComputerResourcesView) {
+        latest = view;
+        watch.observe(view);
+      },
+    };
+  };
   let reopened: LoadLine | undefined;
   try {
     await line.forTask("c0ffee01").claim({ pid: 118, demand: ASK.demand });
@@ -198,3 +208,73 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
     if (db.open) db.close();
   }
 });
+
+// INF-7916 part 2: an offer is for a run still waiting and room still available
+// when the move check answers, not when it began.
+it.each(["source starts", "destination fills", "destination goes stale"] as const)(
+  "rechecks the line after move preflight when the %s",
+  async (change) => {
+    const dir = scratchDir("line-wait-preflight-");
+    let now = Date.parse("2026-11-30T05:59:00Z");
+    const rows = processesFromPs("  119 1 119 0:01.46 6320 Tue Oct 27 11:03:36 2026") ?? [];
+    const line = new LoadLine({
+      stateFile: join(dir, "holds.json"),
+      now: () => now,
+      wallClock: () => now,
+      processes: async () => rows,
+      groupExists: () => true,
+    });
+    const destination = { computerId: "desktop-builder", label: "Desktop builder" };
+    const check = deferred<(typeof destination)[]>();
+    const notify = vi.fn();
+    try {
+      const claim = await line.forTask("479823ee").claim(ASK);
+      now += WAIT;
+      const view = (
+        destinationRuns: LoadRun[] = [],
+        fresh = true,
+        sourceRuns = line.snapshot().runs,
+      ): ComputerResourcesView => ({
+        computers: [
+          { ...HOME, reading, load: { status: "fresh", runs: sourceRuns } },
+          {
+            ...destination,
+            reading: fresh ? reading : { status: "unknown", reason: "stale" },
+            load: { status: "fresh", runs: destinationRuns },
+          },
+        ],
+      });
+      const waiting = line.snapshot().runs;
+      let latest = view();
+      const watch = new LineWait({
+        task: () => undefined,
+        takesWork: () => true,
+        moveDestinations: () => check.promise,
+        snapshot: () => latest,
+        notify,
+        heard: () => [],
+      });
+      watch.observe(latest);
+      expect(notify).not.toHaveBeenCalled();
+      if (change !== "destination goes stale") line.observe(reading.observation, rows, now);
+      const running = line.snapshot().runs;
+      latest =
+        change === "destination fills"
+          ? view(running, true, waiting)
+          : view([], change !== "destination goes stale");
+      check.resolve([destination]);
+      await check.promise;
+      if (change === "source starts") expect(notify).not.toHaveBeenCalled();
+      else {
+        expect(notify).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            once: `line-wait:home:${claim.id}`,
+            facts: expect.objectContaining({ destinations: [], moveDestinations: [] }),
+          }),
+        );
+      }
+    } finally {
+      line.dispose();
+    }
+  },
+);

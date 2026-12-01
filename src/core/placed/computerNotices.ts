@@ -88,6 +88,7 @@ export function attachComputerNotices(
         }
       );
     },
+    snapshot: () => feed.computerResourceFeed.snapshot(),
     takesWork: (id) => options.work.inReach(id) && options.work.takesCurrentWork(id),
     moveDestinations: async (taskId, computers) => {
       const idOf = (computerId: string | null) => computerId ?? RUNS_ON_THIS_MAC;
