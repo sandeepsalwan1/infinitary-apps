@@ -582,7 +582,9 @@ export class LoadLine {
   private runOf(id: string): LoadRun {
     const run = this.snapshot().runs.find((run) => run.id === id);
     if (!run) throw new Error("The requesting process group has ended.");
-    return run;
+    // Admission age belongs to observation; a claim can withhold admission from a hold the line already runs.
+    const { runningMs: _runningMs, ...claim } = run;
+    return claim;
   }
 
   private observation():
