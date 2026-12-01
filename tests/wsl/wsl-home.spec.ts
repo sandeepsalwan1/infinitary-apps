@@ -1,5 +1,7 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { asWorker, standInHome } from "./wslComputer";
+import { asWorker, evidenceFolder, standInHome } from "./wslComputer";
 
 /**
  * The WSL computer's own check (docs/linux-packages.md, "A WSL computer"):
@@ -30,6 +32,11 @@ test("the Ubuntu package joins a stand-in home on the WSL computer, runs its wor
       .poll(async () => (await asWorker("sample")).code, { timeout: 300_000, intervals: [10_000] })
       .toBe(3);
   } finally {
+    // What the home made of the computer, beside what the computer kept of itself.
+    writeFileSync(
+      join(evidenceFolder(), "home-devices.json"),
+      `${JSON.stringify({ reached: home.reached, devices: home.pairing.list() }, null, 2)}\n`,
+    );
     await home.close();
   }
 });
