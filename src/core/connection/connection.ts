@@ -79,6 +79,7 @@ import {
   legacyCardSnapshot,
   lookFor,
   MERGE_CARD_FILES,
+  PLAN_STEPS_IN_BODY,
   pastCardFor,
   SENT_PICTURES,
   threadAnswerFor,
@@ -788,6 +789,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         answeredByCrewmate: listsChange(hello.changes, CARD_ANSWERED_BY_CREWMATE),
         // An older desktop reads a thread line strictly; a phone gets the pictures once it lists them.
         sent: listsChange(hello.changes, SENT_PICTURES),
+        // An older desktop or phone draws the steps lead itself, so it reads the body without the host's.
+        planSteps: listsChange(hello.changes, PLAN_STEPS_IN_BODY),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);
@@ -1058,6 +1061,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           liveReads: false,
           answeredByCrewmate: false,
           sent: false,
+          planSteps: false,
         },
         sharedCards: false,
         actionReads: {

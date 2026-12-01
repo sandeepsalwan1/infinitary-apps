@@ -1,0 +1,2 @@
+A plan card's body may hold the host's own panel of the steps only the captain can do, beside when each part of the plan starts (`<section data-inf-plan-steps>`), and a view that lists the change leaves out its own steps lead above that body.
+A desktop view or a phone whose hello does not list the change draws that lead from the card's required actions, so a home sends it each card's body without the panel and the steps show once.

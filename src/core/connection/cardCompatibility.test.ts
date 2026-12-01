@@ -179,6 +179,7 @@ describe("live reads compatibility", () => {
     places: true,
     answeredByCrewmate: true,
     sent: true,
+    planSteps: true,
   };
 
   it("leaves a card's reads and views out of a snapshot for a view without the change", () => {
@@ -241,6 +242,7 @@ describe("crewmate answerer compatibility", () => {
     places: true,
     liveReads: true,
     sent: true,
+    planSteps: true,
   };
   const olderCardSchema = cardSchema.extend({ answeredBy: z.literal("firstmate").optional() });
 
@@ -383,6 +385,7 @@ describe("sent pictures compatibility", () => {
     places: true,
     liveReads: true,
     answeredByCrewmate: true,
+    planSteps: true,
   };
 
   it("leaves a line's pictures out of a thread answer for a view without the change", () => {
@@ -476,6 +479,7 @@ describe("merge card file origins", () => {
     liveReads: true,
     answeredByCrewmate: true,
     sent: true,
+    planSteps: true,
   };
 
   it("leaves the origin out for a view without the change and keeps it for one with it", () => {
@@ -486,5 +490,69 @@ describe("merge card file origins", () => {
     expect(() => cardFileSchema.omit({ origin: true }).parse(older?.files[0])).not.toThrow();
     expect(older?.files[0]).not.toHaveProperty("origin");
     expect(legacyCardSnapshot([card], { ...reads, fileOrigins: true })).toEqual([card]);
+  });
+});
+
+// INF-7986's approved plan moves a plan card's steps for the captain into its
+// body, beside its chart (`plan-steps-in-body.md`); an older desktop or phone
+// still draws them above the body itself, so it must read them only once.
+describe("plan steps compatibility", () => {
+  const panel =
+    '<section class="inf-plan-steps" data-inf-plan-steps><p class="inf-plan-steps-k">Steps only you can do</p><ul><li><strong>Make the GitHub release tag</strong></li></ul></section>';
+  const card = cardSchema.parse({
+    id: "card-t1-plan",
+    taskId: "t1",
+    author: "crewmate",
+    priority: 30,
+    title: "Plan the export",
+    meta: "now",
+    body: `<p>Two parts, then the release.</p>${panel}<details><summary>Why</summary></details>`,
+    actions: [{ id: "approve", label: "Approve plan", default: true }],
+    status: "ready",
+    createdAt: 1,
+    requiredActions: [
+      {
+        id: "tag",
+        target: "GitHub",
+        title: "Make the GitHub release tag",
+        consequence: "The release waits.",
+        instructions: ["Open the releases page."],
+        criterion: "The tag exists.",
+        prerequisites: [],
+        completion: { kind: "manual", label: "Done" },
+      },
+    ],
+  });
+  const reads = {
+    updates: true,
+    ended: true,
+    annotations: true,
+    files: true,
+    fileOrigins: true,
+    through: true,
+    skipped: true,
+    places: true,
+    liveReads: true,
+    answeredByCrewmate: true,
+    sent: true,
+  };
+  const entry = {
+    seq: 1,
+    channel: "inf:cards",
+    frame: JSON.stringify({ t: "push", seq: 1, channel: "inf:cards", payload: [card] }),
+  };
+  const sent = (planSteps: boolean) =>
+    JSON.parse(cardPushFor(entry, OWN_SPELLING, { ...reads, planSteps })).payload;
+
+  it("sends an older view the body without the host's steps and keeps the steps it draws itself", () => {
+    const [older] = sent(false);
+    expect(older.body).toBe(
+      "<p>Two parts, then the release.</p><details><summary>Why</summary></details>",
+    );
+    expect(older.requiredActions).toEqual(card.requiredActions);
+  });
+
+  it("sends a view that lists the change the card as it is", () => {
+    expect(sent(true)).toEqual([card]);
   });
 });

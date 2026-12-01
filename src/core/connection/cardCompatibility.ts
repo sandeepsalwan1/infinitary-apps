@@ -233,6 +233,15 @@ function without(appearance: unknown, unread: readonly string[]): unknown {
   );
 }
 
+/** A plan card's steps for the captain drawn in its body, beside when each part starts (`plan-steps-in-body.md`). */
+export const PLAN_STEPS_IN_BODY = contractChange("plan-steps-in-body");
+
+/**
+ * The host's own steps panel (`planStepsPanel`, src/core/orchestrator/planPartsStrip.ts). A view
+ * without the change draws those steps itself above the body, so it gets the body without the panel.
+ */
+const PLAN_STEPS_PANEL = /<section class="inf-plan-steps" data-inf-plan-steps>.*?<\/section>/gs;
+
 /** Which added card fields a view's card decoder reads. */
 export type CardReads = {
   updates: boolean;
@@ -251,6 +260,8 @@ export type CardReads = {
   answeredByCrewmate: boolean;
   /** A captain's line's pictures (`SENT_PICTURES`). */
   sent: boolean;
+  /** Whether the view leaves out its own steps lead for a body holding the host's (`PLAN_STEPS_IN_BODY`). */
+  planSteps: boolean;
 };
 
 /**
@@ -271,6 +282,9 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       ...card
     }) => ({
       ...card,
+      ...(!reads.planSteps && typeof card.body === "string"
+        ? { body: card.body.replace(PLAN_STEPS_PANEL, "") }
+        : {}),
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
       ...(reads.files && files
@@ -299,7 +313,8 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.files &&
     reads.fileOrigins &&
     reads.liveReads &&
-    reads.answeredByCrewmate
+    reads.answeredByCrewmate &&
+    reads.planSteps
   );
 }
 
