@@ -79,9 +79,22 @@ export function attachComputerNotices(
   const heardDaemon = new Set(heard(fseventsdPrefix));
   const lineBlocked = new LineBlocked({ finished, leftBehind, notify: options.notify });
   const observe = (view: ComputerResourcesView): void => {
-    const computers = view.computers.filter(
-      ({ computerId }) => computerId === null || !options.onHomeMac?.(computerId),
+    const home = view.computers.find(({ computerId }) => computerId === null);
+    const homeHasDaemon = home?.reading.status === "fresh" && home.reading.observation.fseventsd;
+    const fallback = homeHasDaemon
+      ? undefined
+      : view.computers.find(
+          ({ computerId, reading }) =>
+            computerId !== null &&
+            options.onHomeMac?.(computerId) &&
+            reading.status === "fresh" &&
+            reading.observation.fseventsd,
+        );
+    const computers = view.computers.filter(({ computerId }) =>
+      computerId === null ? !fallback : !options.onHomeMac?.(computerId),
     );
+    if (fallback)
+      computers.push({ ...fallback, computerId: null, label: home?.label ?? fallback.label });
     options.observeDaemon?.({ computers });
     for (const { computerId, label, reading } of computers) {
       if (reading.status !== "fresh") continue;

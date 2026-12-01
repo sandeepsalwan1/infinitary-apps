@@ -70,6 +70,7 @@ export function fseventsdRestartCommand(
 export async function requestFseventsdRestart(
   expected: Pick<FseventsdReading, "pid" | "started">,
   fixture?: string,
+  fixturePrompt = false,
 ): Promise<FseventsdRestartResult> {
   if (hostPlatform() !== "darwin") return "failed";
   const current = await (fixture ? fseventsdFixture(fixture)() : readFseventsd());
@@ -80,11 +81,12 @@ export async function requestFseventsdRestart(
   )
     return "changed";
   try {
-    // Isolated builds exercise the native script handoff with no administrator prompt or daemon signal.
+    // The isolated operation never signals; only a directed validation run uses the native prompt.
     // i18n-exempt: the AppleScript authorization clause is syntax, not displayed text.
-    const script = fixture
-      ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
-      : OS_AUTHORIZATION;
+    const script =
+      fixture && !fixturePrompt
+        ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
+        : OS_AUTHORIZATION;
     const command = fixture
       ? `/usr/bin/printf %s ${current.footprintBytes}`
       : fseventsdRestartCommand(current);

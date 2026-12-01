@@ -2055,8 +2055,8 @@
         {
           "from": "administrator prompt",
           "to": "unconfirmed",
-          "why": "the command does not complete",
-          "by": "the system"
+          "why": "the command fails or the authorization window ends without acknowledgment",
+          "by": "placed"
         },
         {
           "from": "checking",

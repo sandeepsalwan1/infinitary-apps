@@ -1371,7 +1371,11 @@ export async function createServices(
     restart: async (computerId, { pid, started }) => {
       if (computerId === null) {
         if (standIns.isolatedResources && !standIns.fseventsdFixture) return "failed";
-        return requestFseventsdRestart({ pid, started }, standIns.fseventsdFixture);
+        return requestFseventsdRestart(
+          { pid, started },
+          standIns.fseventsdFixture,
+          standIns.fseventsdFixturePrompt,
+        );
       }
       const raw = await workDevices.ask(computerId, FSEVENTSD_RESTART_ORDER, [{ pid, started }]);
       return fseventsdRestartResultSchema.parse(raw);

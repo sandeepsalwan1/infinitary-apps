@@ -19,7 +19,7 @@ type Incident = {
   name: string;
   before: FseventsdReading;
   swap?: number;
-  state: "ready" | "asking" | "requested" | Exclude<FseventsdRestartResult, object>;
+  state: "ready" | "asking" | "requested" | "unknown" | Exclude<FseventsdRestartResult, object>;
   available: boolean;
   replacement?: FseventsdReading;
   restartFootprint?: number;
@@ -84,8 +84,8 @@ export class FseventsdCards {
         }
         this.finish(old, fseventsd);
       } else if (old) {
-        if (old.state === "requested") continue;
-        if (old.state === "asking") continue;
+        if (old.state === "requested" || old.state === "asking" || old.state === "unknown")
+          continue;
         if (fseventsd.footprintBytes <= FSEVENTSD_NOTICE_BYTES) {
           if (old.state === "ready" || old.state === "changed" || old.state === "cancelled") {
             this.incidents.delete(computerId);
@@ -125,12 +125,13 @@ export class FseventsdCards {
       this.offer(incident);
     }
     for (const incident of this.incidents.values()) {
+      if (this.options.chosen(incident.id) === "later") continue;
       if (
-        incident.state === "requested" &&
+        (incident.state === "asking" || incident.state === "requested") &&
         incident.deadline !== undefined &&
         this.now() >= incident.deadline
       ) {
-        incident.state = "failed";
+        incident.state = incident.state === "asking" ? "unknown" : "failed";
         incident.available = false;
         this.offer(incident);
       } else if (
@@ -147,7 +148,12 @@ export class FseventsdCards {
 
   private finish(incident: Incident, next: FseventsdReading): void {
     this.incidents.delete(incident.computerId);
-    if (this.options.chosen(incident.id) !== "later") this.recovered(incident, next);
+    if (incident.state === "ready" || incident.restartFootprint !== undefined) {
+      this.recovered(incident, next);
+    } else {
+      incident.available = false;
+      this.offer(incident);
+    }
   }
 
   /** Refuse before the card closes if its button cannot show the prompt where it was pressed. */
@@ -164,11 +170,13 @@ export class FseventsdCards {
     if (!incident) return;
     this.check(id);
     incident.state = "asking";
+    incident.deadline = this.now() + 3 * 60_000;
+    incident.restartFootprint = undefined;
     this.offer(incident);
     const state = await this.options
       .restart(incident.computerId, incident.before)
       .catch((): FseventsdRestartResult => "failed");
-    if (this.incidents.get(incident.computerId) !== incident) return;
+    if (this.incidents.get(incident.computerId) !== incident || incident.state !== "asking") return;
     if (typeof state === "object") {
       incident.restartFootprint = state.footprintBytes;
       incident.state = state.status;
@@ -189,6 +197,7 @@ export class FseventsdCards {
   }
 
   private offer(incident: Incident): void {
+    if (this.options.chosen(incident.id) === "later") return;
     const { id, name, before, swap, state, available } = incident;
     const text = escapeHtml;
     const title = m.fseventsdTitle({ computer: name });
@@ -207,7 +216,7 @@ export class FseventsdCards {
             ? m.fseventsdCancelled()
             : state === "changed"
               ? m.fseventsdReadingChanged()
-              : state === "failed"
+              : state === "failed" || state === "unknown"
                 ? m.fseventsdUnconfirmed()
                 : !available
                   ? m.fseventsdReadingChanged()
@@ -243,6 +252,7 @@ export class FseventsdCards {
 
   private recovered(incident: Incident, next: FseventsdReading): void {
     const { id, name, before } = incident;
+    if (this.options.chosen(id) === "later") return;
     const previous = incident.restartFootprint ?? before.footprintBytes;
     const reclaimed = previous - next.footprintBytes;
     const title =

@@ -90,4 +90,92 @@ describe("file change service restart card", () => {
     });
     expect(cards.at(-1)?.body).toContain("from 80 GB to 3.4 MB");
   });
+
+  it("leaves a dismissed incident closed when its resource reading disappears", () => {
+    const titles: string[] = [];
+    let choice: string | undefined;
+    const notices = new FseventsdCards({
+      raise: (card) => titles.push(card.title),
+      chosen: () => choice,
+      inFrontOf: () => true,
+      restart: async () => {
+        throw new Error("Unexpected restart");
+      },
+    });
+    notices.observe(view(before));
+    choice = "later";
+    notices.observe({ computers: [] });
+    notices.observe(view(after));
+    expect(titles).toEqual(["I found a memory problem on Work Mac"]);
+  });
+
+  it.each(["cancelled", "failed", "changed"] as const)(
+    "keeps a %s request distinct when a replacement appears during authorization",
+    async (outcome) => {
+      const cards: Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0][] = [];
+      let complete: (result: typeof outcome) => void = () => {};
+      const reply = new Promise<typeof outcome>((resolve) => {
+        complete = resolve;
+      });
+      const notices = new FseventsdCards({
+        raise: (card) => cards.push(card),
+        chosen: () => undefined,
+        inFrontOf: () => true,
+        restart: () => reply,
+      });
+      notices.observe(view(before));
+      const click = notices.start(cards[0]?.id);
+      notices.observe(view(after));
+      complete(outcome);
+      await click;
+      expect(cards.at(-1)).toMatchObject({
+        title: "I found a memory problem on Work Mac",
+        actions: [],
+      });
+      expect(cards.at(-1)?.body).toContain(
+        {
+          cancelled: "You cancelled the restart",
+          failed: "couldn’t confirm the restart",
+          changed: "did not request a restart",
+        }[outcome],
+      );
+    },
+  );
+
+  it("does not retry or claim recovery when the work order never acknowledged", async () => {
+    const cards: Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0][] = [];
+    let now = 0;
+    let requests = 0;
+    let complete: () => void = () => {};
+    const reply = new Promise<"failed">((resolve) => {
+      complete = () => resolve("failed");
+    });
+    const notices = new FseventsdCards({
+      raise: (card) => cards.push(card),
+      chosen: () => undefined,
+      inFrontOf: () => true,
+      now: () => now,
+      restart: () => {
+        requests++;
+        return reply;
+      },
+    });
+    notices.observe(view(before));
+    const id = cards[0]?.id;
+    const clicking = notices.start(id);
+    try {
+      now += 180_000;
+      notices.observe({ computers: [] });
+      expect(cards.at(-1)?.body).toContain("couldn’t confirm the restart");
+      notices.observe(view(before));
+      expect(cards.at(-1)?.actions).toEqual([]);
+      await expect(notices.start(id)).rejects.toThrow();
+      expect(requests).toBe(1);
+      notices.observe(view(after));
+      expect(cards.at(-1)?.title).toBe("I found a memory problem on Work Mac");
+    } finally {
+      complete();
+      await clicking;
+    }
+  });
 });

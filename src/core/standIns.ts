@@ -17,6 +17,7 @@ import { settingFrom } from "@shared/envSettings";
 export type StandIns = {
   isolatedResources?: boolean;
   fseventsdFixture?: string;
+  fseventsdFixturePrompt?: boolean;
   /** The window a launch has to survive before safe mode counts it (`LaunchWatch`). */
   earlyLaunchMs?: number;
   /** The grace between the durable inbox's delivery attempts. */
@@ -125,6 +126,7 @@ export function readStandIns(
     placedClaudePolicy: text(env, "PLACED_CLAUDE_POLICY_FIXTURE"),
     isolatedResources: Boolean(text(env, "MEMORY_PRESSURE")),
     fseventsdFixture: text(env, "MEMORY_PRESSURE") ? text(env, "FSEVENTSD_FIXTURE") : undefined,
+    fseventsdFixturePrompt: settingFrom(env, "FSEVENTSD_FIXTURE_PROMPT") === "1",
     startersUrl: text(env, "STARTERS_URL"),
     ...(loopbackPort > 0 && loopbackPort < 65_536 ? { loopbackPort } : {}),
     ...(addresses.length > 0 ? { addresses } : {}),
