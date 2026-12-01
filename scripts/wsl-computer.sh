@@ -212,6 +212,8 @@ case "$PHASE" in
     ;;
 
   check)
+    # Diagnostic only: WSLg's read-only X socket folder stops Xvfb (INF-8182).
+    mount -o remount,rw /tmp/.X11-unix && say "diag: /tmp/.X11-unix made writable"
     name="${INF_WSL_CHECK:?}"
     minutes="${INF_WSL_MINUTES:-30}"
     cd "$STAND_IN/source"
