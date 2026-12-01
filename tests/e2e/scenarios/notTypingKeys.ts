@@ -79,3 +79,25 @@ export const riskyKeys: Scenario =
       calls: [{ name: "report", args: { text: "The disposable question and note are ready." } }],
     };
   };
+
+/** A scripted card takes the same deferred frame path as a card with its own behavior. */
+export const TYPING_MARK_NOTE = "Review the project note";
+export const typingMarkNote: Scenario =
+  () =>
+  ({ body, isFirstmate, wantsStream, hasToolResults }) => {
+    if (isFirstmate || !wantsStream || !body.includes(TYPING_MARK_NOTE)) return undefined;
+    if (calledTool(body, "report")) return undefined;
+    if (!hasToolResults)
+      return {
+        calls: [
+          {
+            name: "emit_card",
+            args: {
+              title: TYPING_MARK_NOTE,
+              body: `${NOT_TYPING_BODY}<script>document.getElementById('local').addEventListener('click', function () { this.textContent = 'Reviewed'; });</script>`,
+            },
+          },
+        ],
+      };
+    return { calls: [{ name: "report", args: { text: "The project note is ready for review." } }] };
+  };

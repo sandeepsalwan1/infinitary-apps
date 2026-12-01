@@ -34,7 +34,7 @@ describe("KeyReminderStore", () => {
     const path = join(scratchDir("key-reminders"), "key-reminders.json");
     const store = new KeyReminderStore(path);
     expect(store.current().typingMark).toBeUndefined();
-    store.pressed("focus.main-message", vim, true);
+    store.letterCommandRan();
     expect(store.current().typingMark).toBe(true);
 
     const actions = ["restart", "letter", "chord"] as const;
@@ -46,11 +46,12 @@ describe("KeyReminderStore", () => {
             const sequence = [first, second, third];
             const file = join(directory, `${usedBeforeOff}-${sequence.join("-")}.json`);
             let reminders = new KeyReminderStore(file);
-            if (usedBeforeOff) reminders.pressed("focus.main-message", vim, true);
+            if (usedBeforeOff) reminders.letterCommandRan();
             reminders.change({ typingMark: false });
             for (const action of sequence) {
               if (action === "restart") reminders = new KeyReminderStore(file);
-              else reminders.pressed("cards.minimize", vim, action === "letter");
+              else if (action === "letter") reminders.letterCommandRan();
+              else reminders.pressed("cards.minimize", vim);
               expect(reminders.current(), `${usedBeforeOff}: ${sequence.join(", ")}`).toMatchObject(
                 {
                   typingMark: false,

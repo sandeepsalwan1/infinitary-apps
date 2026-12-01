@@ -258,6 +258,10 @@ export function registerIpc(options: IpcOptions): void {
     offerWindowKey(event.sender, press, frame);
     return { ok: true as const };
   });
+  handleInvoke("inf:keyboard:letter-ran", rendererSource, () => {
+    keyReminders.letterCommandRan();
+    return { ok: true as const };
+  });
   handleInvoke("inf:keyboard:record", rendererSource, (event, recording) => {
     recordWindowKeys(event.sender, recording);
     return { ok: true as const };

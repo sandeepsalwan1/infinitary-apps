@@ -289,6 +289,7 @@ function refusalReason(issues: readonly z.core.$ZodIssue[]): string {
  * heard its key before any frame and names the command alone.
  */
 const shellCommandSchema = z.object({
+  letter: z.literal(true).optional(),
   command: z.union([
     z.enum(SHELL_COMMAND_IDS as [ShellCommandId, ...ShellCommandId[]]),
     // A panel's command, by its id alone (docs/keyboard.md, "A panel's commands").

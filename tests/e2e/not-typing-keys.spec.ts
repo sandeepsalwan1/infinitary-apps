@@ -1,12 +1,9 @@
 import { createServer } from "node:http";
 import { expect, type Locator, test } from "@playwright/test";
-import { CardStore } from "../../src/core/storage/cardStore";
-import { openDatabase } from "../../src/core/storage/db";
 import { bindingWarning } from "../../src/shared/keymap";
 import { FRAME_BRIDGE_VERSION } from "../../src/shared/plugins/bridge";
 import { TAKE_CONTROL_LABEL } from "../../src/shared/taskBrowser";
 import { claimedPort } from "../helpers/claimedPort";
-import { scratchDir } from "../helpers/scratchDirs";
 import { crewComposer, crewmateView } from "./crewmateTab";
 import { keyWords } from "./desktop";
 import { cardBody, cardBodyElement, frameGesturesDecided } from "./frames";
@@ -15,13 +12,14 @@ import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { promptInput } from "./prompt";
 import { dockFrameElement, expandDock, nowFrame, nowRow, pressRow } from "./rails";
 import {
-  NOT_TYPING_BODY,
   NOT_TYPING_MARKER,
   NOT_TYPING_TITLES,
   notTypingKeys,
   RISKY_KEYS_MARKER,
   RISKY_KEYS_TITLES,
   riskyKeys,
+  TYPING_MARK_NOTE,
+  typingMarkNote,
 } from "./scenarios/notTypingKeys";
 import {
   cardReply,
@@ -423,26 +421,13 @@ test("warned answer keys survive a restart, allow other saves and run their card
 /** INF-7877 part 2: the Not typing mark follows focus, and its switch stays off once set. */
 test("the first letter shortcut shows Not typing until writing resumes or the switch is off", async () => {
   test.setTimeout(120_000);
-  const userDataDir = scratchDir("infinitary-not-typing-mark-");
-  const cardTitle = "Review the project note";
-  const db = openDatabase(userDataDir);
-  try {
-    new CardStore(db).upsert({
-      id: "review-note",
-      author: "firstmate",
-      meta: "firstmate",
-      title: cardTitle,
-      body: NOT_TYPING_BODY,
-      priority: 1,
-      status: "ready",
-      createdAt: Date.now(),
-      actions: [],
-    });
-  } finally {
-    db.close();
-  }
-  let launched = await launchApp({ userDataDir, withMockProvider: true, keys: "vim" });
-  const { homeDir } = launched;
+  const cardTitle = TYPING_MARK_NOTE;
+  let launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [typingMarkNote],
+    keys: "vim",
+  });
+  const { userDataDir, homeDir } = launched;
   const selector = "[data-typing-mark]:visible";
   const setting = (page: typeof launched.page) =>
     page.getByRole("switch", { name: "Show when letters run shortcuts" });
@@ -451,14 +436,24 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     const prompt = promptInput(page);
     const mark = page.locator(selector);
     const draft = "Keep the project note";
-    await showCard(page, cardTitle);
     await runFromSearch(app, page, "settings.keyboard");
     await expect(setting(page)).not.toBeChecked();
     await runFromSearch(app, page, "focus.main-message");
+    await pressWindowKey(app, "Escape");
+    await expect(page.locator("[data-stage]")).toBeFocused();
+    await pressWindowKey(app, "x");
+    await pressWindowKey(app, "q");
+    await runFromSearch(app, page, "settings.keyboard");
+    await expect(setting(page)).not.toBeChecked();
+
+    await runFromSearch(app, page, "focus.main-message");
+    const taskTitle = `${SPAWN_PROMPT_MARKER} ${cardTitle}`;
+    await prompt.fill(taskTitle);
+    await pressKey(prompt, "Enter");
+    await expect(shownCard(page, cardTitle)).toBeVisible({ timeout: 60_000 });
     await prompt.fill(draft);
     await pressWindowKey(app, "Escape");
     await expect(shownEntry(page)).toBeFocused();
-    await pressWindowKey(app, "x");
     await expect(mark).toHaveCount(0);
     await pressWindowKey(app, "i");
     await expect(prompt).toBeFocused();
@@ -475,6 +470,25 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     await expect(prompt).toBeFocused();
     await expect(prompt).toHaveValue(draft);
     await expect(mark).toHaveCount(0);
+
+    await minimizeForLegacyView(page, cardTitle);
+    await expect(shownEntry(page)).toHaveCount(0);
+    const taskKey = await page.evaluate(
+      async (title) =>
+        (await window.infinitary.tasks.board()).tasks.find((task) => task.title === title)?.key,
+      taskTitle,
+    );
+    if (!taskKey) throw new Error("The project note's task did not appear in Tasks");
+    await runFromSearch(app, page, "panel:now/find");
+    const query = nowFrame(page).locator("[data-now-query]");
+    await expect(query).toBeFocused();
+    await expect(mark).toHaveCount(0);
+    const taskRow = nowRow(page, taskKey);
+    await focusOn(taskRow);
+    await frameHoldsWindowFocus(taskRow);
+    await expect(mark).toBeVisible();
+    await pressRow(page, taskKey);
+    await expect(shownCard(page, cardTitle)).toBeVisible();
 
     await runFromSearch(app, page, "cards.maximize");
     await stagePrepared(page);
@@ -494,6 +508,14 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     await typeInto(field, "i");
     await expect(field).toHaveValue("i");
     await expect(reply.field).toHaveValue(draft);
+    await focusOn(shownEntry(page));
+    const returnKey = reply.row.locator(selector).locator("kbd");
+    await expect(returnKey).toHaveText(/^i$/i);
+    await pressWindowKey(app, "i");
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveValue(draft);
+    await expect(reply.field).toHaveValue(draft);
+    await expect(mark).toHaveCount(0);
 
     await runFromSearch(app, page, "settings.keyboard");
     await expect(setting(page)).toBeChecked();

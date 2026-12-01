@@ -266,6 +266,13 @@ export const shellChannels = {
     request: z.tuple([offeredKeySchema, z.uuid().optional()]),
     response: okSchema,
   },
+  // The trusted window accepted a command dispatched from a single-letter shortcut.
+  "inf:keyboard:letter-ran": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
+  },
   // While recording, keys go only to Keyboard settings, never to a command.
   "inf:keyboard:record": {
     effect: "change",

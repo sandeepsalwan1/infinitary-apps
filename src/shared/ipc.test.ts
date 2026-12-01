@@ -321,6 +321,7 @@ describe("ipc contract", () => {
       "inf:frames:mount",
       "inf:frames:unmount",
       "inf:keyboard:keymap",
+      "inf:keyboard:letter-ran",
       "inf:keyboard:offer",
       "inf:keyboard:panels",
       "inf:keyboard:record",

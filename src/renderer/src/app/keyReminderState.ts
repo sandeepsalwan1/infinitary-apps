@@ -49,7 +49,6 @@ export function useKeyReminders(): KeyReminders {
   return useSyncExternalStore(subscribe, keyReminders, keyReminders);
 }
 
-/** Turns every key reminder on or off; the main process's push follows. */
 export async function setKeyReminders(change: KeyReminderChange): Promise<void> {
   take(await window.infinitary.keyboard.setReminders(change));
 }

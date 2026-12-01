@@ -910,6 +910,7 @@ The reply's key isolation (`CardThread.tsx`) lends only an unused, non-composing
 All earlier Escape actions retain priority, and maps without a not-typing binding retain the old chain.
 The unfocused empty main message shows its Go to the main message key in its existing placeholder.
 The first single-letter shortcut that runs on this computer turns on **Show when letters run shortcuts** in Settings → Keyboard unless the person already chose a setting.
+Dispatch alone does not count: the shell reports acceptance after checking refusals for its own and its panels’ commands, and the main process counts its own commands after running them.
 That switch controls the quiet **Not typing** mark at the far end of the main message, or the shown card’s reply while maximized.
 It names the installed Go to the main message key, if any, and stays out of Settings, the card overlay’s message, the command search, the picture viewer, recordings and an unfocused window.
 A focused text control hides it; a frame that has not reported its typing state counts as typing.

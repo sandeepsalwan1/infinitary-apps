@@ -314,9 +314,9 @@ function createMainWindow(
       system: desktop.keys,
       run: (action) => (action === "quit" ? app.quit() : win.close()),
     },
-    (id, letter) => keyReminders?.pressed(id, shell.keymap.bindings(), letter),
+    (id) => keyReminders?.pressed(id, shell.keymap.bindings()),
+    () => keyReminders?.letterCommandRan(),
   );
-
   win.once("ready-to-show", () => {
     // E2E runs (isolated userData) stay hidden: the tests only need the
     // page, DOM, and IPC, and a flashing window disrupts the desktop.

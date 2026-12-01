@@ -418,7 +418,10 @@ export type FirstmateApi = {
      * focus is: the catalog's, or a panel's by its id.
      */
     onCommand: (
-      listener: (heard: { command: ShellCommandId | PanelCommandId }) => void,
+      listener: (heard: {
+        command: ShellCommandId | PanelCommandId;
+        letter?: true | undefined;
+      }) => void,
     ) => () => void;
     /** A movement command's key for the frame named, which the page hands to it while it holds focus. */
     onMove: (
@@ -437,6 +440,7 @@ export type FirstmateApi = {
     setPanels: (panels: PanelCommand[]) => Promise<KeymapSnapshot>;
     /** Offers an unused key from the native focused document, never a command. */
     offer: (press: import("./keyboard").KeyPress, frame?: string) => Promise<{ ok: true }>;
+    letterCommandRan: () => Promise<{ ok: true }>;
     /** Records keys in Keyboard settings: the window's keys pass to it until it stops. */
     record: (recording: boolean) => Promise<{ ok: true }>;
     onRecorded: (listener: (key: RecordedKey) => void) => () => void;

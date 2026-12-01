@@ -682,9 +682,10 @@ export function followShellCommands(): () => void {
   // The main process names a command for its key, or for an app menu item;
   // no menu item presses a card's button (src/main/appMenu.ts), so a card's
   // press it names came from its key.
-  const stopCommands = window.infinitary.keyboard.onCommand(({ command }) =>
-    runWindowCommand(command, "key"),
-  );
+  const stopCommands = window.infinitary.keyboard.onCommand(({ command, letter }) => {
+    if (runWindowCommand(command, "key") && letter)
+      void window.infinitary.keyboard.letterCommandRan().catch(() => {});
+  });
   // A movement command's key for a frame (docs/keyboard.md, "Moving by a key of your own").
   const stopMoves = window.infinitary.keyboard.onMove(({ key, frame }) => moveInFrame(key, frame));
   const stop = () => {

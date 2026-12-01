@@ -40,14 +40,16 @@ export class KeyReminderStore {
     return this.value;
   }
 
-  /** Teach the first used letter shortcut without replacing an explicit preference. */
-  pressed(id: AnyCommandId, bindings: Bindings, letter = false): void {
+  pressed(id: AnyCommandId, bindings: Bindings): void {
     const next = withPressed(this.value, bindings, id);
-    if (letter && !this.value.usedLetterShortcut) {
-      this.save({ ...next, usedLetterShortcut: true, typingMark: this.value.typingMark ?? true });
-    } else if (JSON.stringify(next.pressed) !== JSON.stringify(this.value.pressed)) {
+    if (JSON.stringify(next.pressed) !== JSON.stringify(this.value.pressed)) {
       this.save(next);
     }
+  }
+
+  /** An explicit choice, including off before first use, outranks automatic activation. */
+  letterCommandRan(): void {
+    if (this.value.typingMark === undefined) this.change({ typingMark: true });
   }
 
   subscribe(listener: (value: KeyReminders) => void): () => void {

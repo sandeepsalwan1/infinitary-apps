@@ -149,7 +149,11 @@ export function useFrameController(
   // re-attaches the listener.
   // biome-ignore lint/correctness/useExhaustiveDependencies: theme is pushed separately; specRef is a ref
   useLayoutEffect(() => {
-    const frame = frameRef.current;
+    let reportFrame: HTMLIFrameElement | null = null;
+    const forgetTyping = () => {
+      if (reportFrame) reportFrameTyping(reportFrame, undefined);
+      reportFrame = null;
+    };
     const port = {
       post: (message: HostMessage) => {
         frameRef.current?.contentWindow?.postMessage(message, "*");
@@ -163,7 +167,14 @@ export function useFrameController(
             offerNotTypingKey(press, frameRef.current?.name);
         },
         onTyping: (typing) => {
-          if (frame) reportFrameTyping(frame, typing);
+          if (typing === undefined) forgetTyping();
+          else {
+            const frame = frameRef.current;
+            if (!frame) return;
+            if (frame !== reportFrame) forgetTyping();
+            reportFrame = frame;
+            reportFrameTyping(frame, typing);
+          }
         },
         onAction: (id, value) =>
           specRef.current.onAction(id, value, frameRef.current?.getBoundingClientRect()),
@@ -238,6 +249,7 @@ export function useFrameController(
       untrack();
       window.removeEventListener("message", listener);
       controller.dispose();
+      forgetTyping();
       controllerRef.current = null;
     };
   }, [frameRef]);
