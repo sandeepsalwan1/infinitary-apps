@@ -185,7 +185,7 @@ The task's close removes the folder sooner.
 Words a crewmate read inside such a file are not fenced, so no pass finds them; Google's notice says so.
 
 A first mate on Antigravity reads no kind kept for a while: Antigravity keeps the first mate's conversation in its own history, which no pass or delete reaches, so a call of the first mate's to such a kind, a rule's event of one, or a read it asked for earlier is refused before anything is read (`IntegrationsService.withholdFromFirstmateWhile`, [Antigravity](antigravity-client.md); the captain's pick on the seat's review: "Block Google content on this seat until deletion works").
-Words of such a kind read before a switch to Antigravity, still waiting in the first mate's inbox or a rule's run, stop at the program's door: the seat replaces each of their spans with a short note in every prompt, steer and tool answer it sends the program, while the app's own copy stays whole (`withoutKeptWords`, `src/core/antigravity/seatOutsideWords.ts`).
+Words of such a kind read before a switch to Antigravity, still waiting in the first mate's inbox or a rule's run, stop at the program's door: the seat replaces each of their spans, one quoted inside another kind's marks such as a reader's report included, with a short note in every prompt, steer and tool answer it sends the program, while the app's own copy stays whole (`withoutKeptWords`, `src/core/antigravity/seatOutsideWords.ts`).
 A crewmate still reads it, in a conversation the pass reaches.
 
 `SavedOutsideData` (`src/core/integrations/savedOutsideData.ts`) owns both.

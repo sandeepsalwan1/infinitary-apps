@@ -5,8 +5,10 @@ import { fenced, fencedAnswer } from "@shared/outsideData";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
+import { googleWorld } from "../../../tests/helpers/googleWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { GOOGLE_DATA_FENCE } from "../integrations/providers/google/googleIntegration";
+import type { IntegrationsService } from "../integrations/service";
 import { READER_DATA_LABEL, readerDataAnswer } from "../orchestrator/readerData";
 import { seatSessionSpec } from "../orchestrator/seat";
 import { appPathsFor } from "../paths";
@@ -14,7 +16,9 @@ import { buildFirstmateSystemPrompt } from "../pi/piResources";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
 import type { ModelSession, SessionEvent, SessionResume, SessionSpec } from "../session/session";
 import { type BoundTool, boundTool } from "../session/tools";
+import { AntigravityHome } from "./antigravityHome";
 import {
+  type AgyLaunch,
   ANTIGRAVITY_PERSONAL_OFF,
   ANTIGRAVITY_SEAT_AGENT,
   ANTIGRAVITY_WORDS,
@@ -54,11 +58,13 @@ const FALLBACK_COMMANDS = [
 ];
 
 const open: ModelSession[] = [];
+const cleanup: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
   for (const session of open.splice(0)) {
     session.dispose();
     await session.closed();
   }
+  for (const done of cleanup.splice(0).reverse()) await done();
 });
 
 /** One of the first mate's tools, as the app binds it: it answers with what it was given. */
@@ -74,7 +80,7 @@ function setUp(
   scenario: AgyScenario,
   bounds?: SessionSpec["bounds"],
   tools: BoundTool[] = [noteTool],
-  withheld: readonly string[] = [],
+  kept?: Pick<IntegrationsService, "kept">,
 ) {
   const home = scratchDir("infinitary-antigravity-seat-");
   const paths = appPathsFor(home);
@@ -90,14 +96,16 @@ function setUp(
       JSON.stringify({ version: "1.5.20", askTools: true, commands: CHECKED_COMMANDS, ...next }),
     );
   write(scenario);
-  const factory = createAntigravitySessionFactory({
-    clientVersion: "9.9.9-test",
-    cancelGraceMs: 2_000,
-    seatHome: paths.firstmateAntigravityDir,
-    launch: () => ({ command: process.execPath, args: [STAND_IN, scenarioPath, logPath] }),
-    onCutOff: (accountId, cutOff) => cutOffs.push({ accountId, cutOff }),
-    seatWithheld: () => withheld,
-  });
+  const launch = () => ({ command: process.execPath, args: [STAND_IN, scenarioPath, logPath] });
+  const factory = kept
+    ? productionSeats(kept, launch, paths)
+    : createAntigravitySessionFactory({
+        clientVersion: "9.9.9-test",
+        cancelGraceMs: 2_000,
+        seatHome: paths.firstmateAntigravityDir,
+        launch,
+        onCutOff: (accountId, cutOff) => cutOffs.push({ accountId, cutOff }),
+      });
   const cutOffs: { accountId: string; cutOff: unknown }[] = [];
   const seat = seatSessionSpec({
     paths,
@@ -142,6 +150,21 @@ function setUp(
     });
   };
   return { start, events, log, sent, openings, prompts, paths, write, cutOffs };
+}
+
+/**
+ * The seat's sessions as the app builds them (`AntigravityHome.sessions`),
+ * told which integrations' kept kinds to withhold as the first mate's home
+ * tells it (`withholdFromSeat`).
+ */
+function productionSeats(
+  kept: Pick<IntegrationsService, "kept">,
+  launch: AgyLaunch,
+  paths: ReturnType<typeof appPathsFor>,
+) {
+  const home = new AntigravityHome({ launch });
+  home.withholdFromSeat(kept);
+  return home.sessions("9.9.9-test", { refresh: async () => undefined }, paths);
 }
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -591,8 +614,10 @@ describe("the first mate's seat on Antigravity", () => {
   // The captain's decision on this seat: Google content is not read for a
   // first mate whose model keeps its own copy of the conversation. Words
   // read on another seat and delivered after a switch - a rule's event
-  // summary, an approved read's answer, a tool's answer quoting them - stop
-  // at the program's door; a web page's fenced words still pass.
+  // summary, a reader's report quoting them, an approved read's answer, a
+  // tool's answer quoting them - stop at the program's door; a web page's
+  // fenced words and the reader's own words still pass. The labels come
+  // from the Google binding's own integrations service, as the app wires them.
   it("never hands the program words of a kind the app keeps, however they arrive", async () => {
     const at = Date.parse("2026-11-30T17:00:00.000Z");
     const google = (words: string, value: string) =>
@@ -603,6 +628,11 @@ describe("the first mate's seat on Antigravity", () => {
       at,
     })}`;
     const web = readerDataAnswer("Antigravity 1.5.20 release notes", at);
+    const report = readerDataAnswer(
+      `Crewmate report: ${fenced("Payroll runs on the 15th", { label: GOOGLE_DATA_FENCE, value: "aabbccddeeff0011", at })}`,
+      at,
+    );
+    const world = await googleWorld(cleanup);
     const answerTool = boundTool({
       name: "use_integration",
       label: "Use integration",
@@ -624,21 +654,27 @@ describe("the first mate's seat on Antigravity", () => {
       },
       undefined,
       [answerTool],
-      [GOOGLE_DATA_FENCE],
+      world.integrations,
     );
     const session = await run.start();
-    const turn = session.prompt(`${event}\n${web}`);
+    const turn = session.prompt(`${event}\n${web}\n${report}`);
     await until(() => run.events.some((e) => e.type === "assistant_delta"));
     const steer = `Approved read: ${google("Flight AB123 lands at 6", "00112233aabbccdd")}`;
     await session.steer(steer);
     await turn;
 
     const received = JSON.stringify([run.prompts(), run.log().filter((e) => e.toolResult)]);
-    for (const words of ["Invoice from Acme", "Dentist on Tuesday", "Flight AB123"]) {
+    for (const words of [
+      "Invoice from Acme",
+      "Payroll runs",
+      "Dentist on Tuesday",
+      "Flight AB123",
+    ]) {
       expect(received).not.toContain(words);
     }
-    expect(received.match(/google-data words withheld/g)).toHaveLength(3);
+    expect(received.match(/google-data words withheld/g)).toHaveLength(4);
     expect(received).toContain("Antigravity 1.5.20 release notes");
+    expect(received).toContain("Crewmate report: [google-data words withheld");
     expect(received).toContain(`[[${READER_DATA_LABEL} fence=`);
     // The app's own copy stays whole: the steer read is the one it sent.
     expect(run.events).toContainEqual({ type: "input_read", textSha256: sha(steer) });

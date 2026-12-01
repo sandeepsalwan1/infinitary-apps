@@ -1,3 +1,4 @@
+import { fencedSpans, fenceOpening } from "@shared/outsideData";
 import type { BoundTool } from "../session/tools";
 import { scrubText } from "../storage/outsideDataScrub";
 
@@ -14,9 +15,22 @@ import { scrubText } from "../storage/outsideDataScrub";
  * each message stays whole for any later seat.
  */
 export function withoutKeptWords(text: string, labels: readonly string[]): string {
-  if (labels.length === 0) return text;
+  if (labels.length === 0 || !text.includes("[[")) return text;
+  // A span of another label can quote a kept one - a reader's report or
+  // thread line, between reader-data marks, quoting Google content - and
+  // the scrub passes over a span it leaves whole, so its words are read first.
+  let inside = "";
+  let from = 0;
+  for (const span of fencedSpans(text)) {
+    if (labels.includes(span.label)) continue;
+    const words = withoutKeptWords(span.words, labels);
+    if (words === span.words) continue;
+    const start = span.start + fenceOpening(span).length;
+    inside += text.slice(from, start) + words;
+    from = start + span.words.length;
+  }
   return scrubText(
-    text,
+    inside + text.slice(from),
     {
       due: (label) => labels.includes(label),
       note: (label) =>

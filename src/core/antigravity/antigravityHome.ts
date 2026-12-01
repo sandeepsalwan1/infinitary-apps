@@ -1,5 +1,6 @@
 import type { CutOff } from "@shared/authFailure";
 import type { QuotaSnapshotView } from "@shared/quota";
+import type { IntegrationsService } from "../integrations/service";
 import type { ServedModels } from "../models/servedModels";
 import type { AppPaths } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
@@ -27,7 +28,7 @@ export class AntigravityHome {
   private allowance: AntigravityAllowance | undefined;
   private quota: Pick<QuotaService, "latest" | "refresh"> | undefined;
   private noteCutOff: ((accountId: string, cutOff: CutOff) => void) | undefined;
-  private seatWithheld: () => readonly string[] = () => [];
+  private kept: Pick<IntegrationsService, "kept"> | undefined;
 
   /** Stand-ins for the program a test plays: its conversations and its usage report. */
   constructor(
@@ -78,13 +79,16 @@ export class AntigravityHome {
       },
       onTurn: (running) => this.allowance?.onTurn(running),
       onCutOff: (accountId, cutOff) => this.noteCutOff?.(accountId, cutOff),
-      seatWithheld: () => this.seatWithheld(),
+      seatWithheld: () => this.kept?.kept().map((kind) => kind.label) ?? [],
     });
   }
 
-  /** The labels of words from outside the first mate's seat never receives (`withoutKeptWords`). */
-  withholdFromSeat(labels: () => readonly string[]): void {
-    this.seatWithheld = labels;
+  /**
+   * The integrations whose kinds kept for a while the first mate's seat
+   * never receives (`withoutKeptWords`), each by its fence label.
+   */
+  withholdFromSeat(integrations: Pick<IntegrationsService, "kept">): void {
+    this.kept = integrations;
   }
 
   /**

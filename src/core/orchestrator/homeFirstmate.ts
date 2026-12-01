@@ -293,6 +293,6 @@ export function startHomeFirstmate({
   integrations.withholdFromFirstmateWhile(
     () => firstmate.modelRef()?.provider === ANTIGRAVITY_PROVIDER_ID,
   );
-  antigravity.withholdFromSeat(() => integrations.kept().map((kind) => kind.label));
+  antigravity.withholdFromSeat(integrations);
   return firstmate;
 }
