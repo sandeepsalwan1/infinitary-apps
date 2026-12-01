@@ -14,6 +14,7 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import * as processResources from "./placed/processResources";
+import { ResourceSampler } from "./placed/resourceSampler";
 import { thisDeviceSystem } from "./platform";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "./storage/inboxStore";
 import { seedTask } from "./tasks/seedTask";
@@ -54,16 +55,17 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
     },
   } as const;
   let sequence = 0;
+  const localSample = vi.spyOn(ResourceSampler.prototype, "read").mockImplementation(async () => ({
+    ...resources,
+    sequence: ++sequence,
+    cpu: { logicalCpus: 10, idleFraction: 0.5 },
+  }));
   let core: Core | undefined;
   const boot = async () => {
     const home = await startCore(fakeHost(dir).host);
     home.services.ticker.stop();
     vi.spyOn(home.services.devices, "list").mockReturnValue(
       peers.map((peer) => ({ ...peer, kind: "work", pairedAt: clock.now })),
-    );
-    const refresh = home.services.computerResources.refresh.bind(home.services.computerResources);
-    vi.spyOn(home.services.computerResources, "refresh").mockImplementation((id) =>
-      id === null ? Promise.resolve({ status: "unknown", reason: "missing" }) : refresh(id),
     );
     home.services.workDevices.attach({
       onWorkDevice: () => () => {},
@@ -151,6 +153,7 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
       "Call move_task only on the captain's ask.",
     );
     const facts = JSON.parse(segments("has waited 30 minutes")[0]?.split("\nFacts: ")[1] ?? "null");
+    expect(facts.sourceRoom).toEqual({ cpu: 4, memoryBytes: 14_602_888_806 });
     expect(facts.destinations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ computerId: "desktop-builder" }),
@@ -236,6 +239,7 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
     await core?.dispose();
     await catalogRefreshesSettled();
     await provider.close();
+    localSample.mockRestore();
     groupSpy.mockRestore();
     processSpy.mockRestore();
     clockSpy.mockRestore();

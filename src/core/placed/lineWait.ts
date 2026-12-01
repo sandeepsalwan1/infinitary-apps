@@ -12,6 +12,7 @@ export type LineWaitFacts = Computer & {
   kind: "line-wait";
   run: TaskRun & { ageMs: number };
   running: TaskRun[];
+  sourceRoom?: LoadDemand;
   destinations: (Computer & { room: LoadDemand })[];
   moveDestinations?: Computer[];
 };
@@ -54,8 +55,9 @@ export class LineWait {
       ...run,
       ...(this.options.task(run.taskId) ?? { key: run.taskId, taskState: "unknown" }),
     });
-    for (const { computerId, label, load } of view.computers) {
+    for (const { computerId, label, load, reading } of view.computers) {
       if (load?.status !== "fresh") continue;
+      const sourceRoom = resourceCapacity(reading);
       let running: TaskRun[] | undefined;
       for (const run of load.runs) {
         const { ageMs } = run;
@@ -73,6 +75,7 @@ export class LineWait {
           label,
           run: { ...keyed(run), ageMs },
           running,
+          ...(sourceRoom ? { sourceRoom } : {}),
           destinations,
         };
       }
@@ -102,7 +105,8 @@ export class LineWait {
         );
         return;
       }
-      notify({ ...facts, destinations: [] }, []);
+      const { sourceRoom: _sourceRoom, ...observedWait } = facts;
+      notify({ ...observedWait, destinations: [] }, []);
     };
     void this.options
       .moveDestinations(facts.run.taskId, facts.destinations)

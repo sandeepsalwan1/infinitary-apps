@@ -108,10 +108,10 @@ When a finished task's run still counts as running in a computer's line while an
 It tells only once that computer's own list names the run, which it does only after the task's close has finished its own cleanup there; a list that cannot be read, or a computer without the list, tells nothing.
 A fresh line reading with a run still waiting after 30 minutes queues a first-mate wake (`line-wait`).
 The home remembers the wake by computer and hold ID, including across restarts.
-It names the run's declaration, wait, place and reason, any known free room, and the running holds with their task state, declarations and time since admission when known.
+It names the run's declaration, wait, place and reason, the waiting computer's fresh sampled processor and memory room when known, and the running holds with their task state, declarations and time since admission when known.
 It also names other computers that take work, have a fresh empty line, have no reported pressure that blocks admission, and whose fresh processor and memory room fit the declaration.
 After checking where the task can move, the notice rereads the line and room.
-If the run is no longer known to be waiting, the notice keeps the observed wait but offers no move.
+If the run is no longer known to be waiting, the notice keeps the observed wait but omits sampled room and offers no move.
 The first mate offers one card only when a computer with room also passes the task’s move checks; only the captain's choice can request a move.
 With no such computer the first mate shows no card unless a run holding the line looks stuck.
 The notice stops no work and changes no automatic placement.

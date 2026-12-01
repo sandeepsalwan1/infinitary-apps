@@ -181,7 +181,12 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
     const [withoutRoom] = inbox.allFor(FIRSTMATE_RECIPIENT);
     expect(withoutRoom?.facts).toMatchObject({ kind: "line-wait", destinations: [] });
     if (!withoutRoom) throw new Error("No wake reached the inbox for the second computer");
-    expect(renderWake(withoutRoom)).toContain(
+    const noMoveBrief = renderWake(withoutRoom);
+    expect(JSON.parse(noMoveBrief.split("\nFacts: ")[1] ?? "null").sourceRoom).toEqual({
+      cpu: 8.96,
+      memoryBytes: 14_602_888_806,
+    });
+    expect(noMoveBrief).toContain(
       "Show no card unless a run holding the line looks stuck; then name that run without stopping it.",
     );
     const evidence = process.env.INFINITARY_LINE_WAIT_EVIDENCE;
@@ -275,6 +280,9 @@ it.each(["source starts", "destination fills", "destination goes stale"] as cons
           }),
         }),
       );
+      if (change === "source starts") {
+        expect(notify.mock.calls[0]?.[0].facts).not.toHaveProperty("sourceRoom");
+      }
     } finally {
       line.dispose();
     }
