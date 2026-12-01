@@ -7164,6 +7164,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Antigravity offered no model to choose.`;
   }
+  function accountsAntigravityNoOneShot() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل Antigravity أفراد الطاقم ونائب القبطان، لا أسئلة التطبيق المنفردة.`;
+      case "de":
+        return `Antigravity führt Crewmitglieder und den ersten Offizier aus, aber nicht die einzelnen Fragen der App.`;
+      case "es":
+        return `Antigravity ejecuta a los tripulantes y al primer oficial, no las preguntas sueltas de la app.`;
+      case "fr":
+        return `Antigravity fait tourner les équipiers et le second, pas les questions ponctuelles de l’app.`;
+      case "ja":
+        return `Antigravity は乗組員と一等航海士を動かしますが、アプリの単発の質問は扱いません。`;
+      case "ko":
+        return `Antigravity는 선원과 일등항해사를 실행하지만, 앱의 단발성 질문은 실행하지 않아요.`;
+      case "pt-BR":
+        return `O Antigravity executa os tripulantes e o imediato, não as perguntas avulsas do app.`;
+      case "zh-Hans":
+        return `Antigravity 运行船员和大副，不运行应用的单次提问。`;
+      case "zh-Hant":
+        return `Antigravity 執行船員和大副，不執行 App 的單次提問。`;
+      case "en-XA":
+        return `[Åñţîĝŕáṽîţý ŕûñš çŕéŵɱáţéš áñð ţĥé ƒîŕšţ ɱáţé, ñöţ ţĥé áþþ'š öñé-öƒƒ ǫûéšţîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Antigravity runs crewmates and the first mate, not the app's one-off questions.‬`;
+    }
+    return `Antigravity runs crewmates and the first mate, not the app's one-off questions.`;
+  }
   function accountsAntigravityNoReader() {
     switch (currentLanguage()) {
       case "ar":
@@ -7273,33 +7300,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Not now‬`;
     }
     return `Not now`;
-  }
-  function accountsAntigravityOnlyCrew() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `يشغّل Antigravity أفراد الطاقم فقط حتى الآن.`;
-      case "de":
-        return `Antigravity führt bisher nur Crewmitglieder aus.`;
-      case "es":
-        return `Por ahora, Antigravity solo ejecuta tripulantes.`;
-      case "fr":
-        return `Pour l’instant, Antigravity ne fait tourner que des équipiers.`;
-      case "ja":
-        return `現時点では、Antigravity は乗組員だけを動かします。`;
-      case "ko":
-        return `아직은 Antigravity가 선원만 실행해요.`;
-      case "pt-BR":
-        return `Por enquanto, o Antigravity só executa tripulantes.`;
-      case "zh-Hans":
-        return `目前 Antigravity 只运行船员。`;
-      case "zh-Hant":
-        return `目前 Antigravity 只執行船員。`;
-      case "en-XA":
-        return `[Åñţîĝŕáṽîţý ŕûñš çŕéŵɱáţéš öñļý, šö ƒáŕ. ~~~~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Antigravity runs crewmates only, so far.‬`;
-    }
-    return `Antigravity runs crewmates only, so far.`;
   }
   function accountsAntigravitySignInGo() {
     switch (currentLanguage()) {
@@ -128898,11 +128898,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityModelUnconfirmed,
     accountsAntigravityNoGemini,
     accountsAntigravityNoModel,
+    accountsAntigravityNoOneShot,
     accountsAntigravityNoReader,
     accountsAntigravityNoTools,
     accountsAntigravityNotGemini,
     accountsAntigravityNotNow,
-    accountsAntigravityOnlyCrew,
     accountsAntigravitySignInGo,
     accountsAntigravitySignedOut,
     accountsAntigravitySpent,
@@ -133051,11 +133051,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityModelUnconfirmed": [],
     "accountsAntigravityNoGemini": [],
     "accountsAntigravityNoModel": [],
+    "accountsAntigravityNoOneShot": [],
     "accountsAntigravityNoReader": [],
     "accountsAntigravityNoTools": ["here"],
     "accountsAntigravityNotGemini": ["model"],
     "accountsAntigravityNotNow": [],
-    "accountsAntigravityOnlyCrew": [],
     "accountsAntigravitySignInGo": [],
     "accountsAntigravitySignedOut": ["here"],
     "accountsAntigravitySpent": [],

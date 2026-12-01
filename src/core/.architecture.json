@@ -117,7 +117,7 @@
     {
       "name": "antigravity",
       "path": "src/core/antigravity",
-      "about": "Crewmates through the installed Antigravity program",
+      "about": "Crewmates and the first mate through the installed Antigravity program",
       "group": "Models and accounts"
     },
     {
@@ -1965,7 +1965,7 @@
     {
       "from": "antigravity",
       "to": "session",
-      "why": "opens crewmate sessions to the one session contract"
+      "why": "opens crewmate and first mate sessions to the one session contract"
     },
     {
       "from": "antigravity",
@@ -1985,7 +1985,7 @@
     {
       "from": "antigravity",
       "to": "Antigravity program",
-      "why": "runs crewmate conversations and serves them the app's tools"
+      "why": "runs crewmate and first mate conversations and serves them the app's tools"
     },
     {
       "from": "antigravity",

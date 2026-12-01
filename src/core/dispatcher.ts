@@ -1264,6 +1264,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       void services.servedModels.refresh(record.id);
       // The gate may just have closed: the first time, that is the welcome.
       services.firstRun.reconcile();
+      // An account whose models are known without a catalog read, such as
+      // Antigravity's shipped list, changes the pickers now; no read will say so.
+      emit("inf:models:changed", { ok: true });
       return added;
     },
 

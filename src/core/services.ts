@@ -630,8 +630,8 @@ export async function createServices(
         ...claudeReportingDeps(),
       }),
     ),
-    // Crewmates on the person's installed Antigravity (docs/antigravity-client.md).
-    antigravity: bounds.factory(antigravity.sessions(host.app.version, served)),
+    // Crewmates and the first mate on the person's installed Antigravity (docs/antigravity-client.md).
+    antigravity: bounds.factory(antigravity.sessions(host.app.version, served, paths)),
   };
   // A clean copy `pnpm dev`'s starter started names its commit (docs/alpha.md, "Updates from source").
   const starterDir = host.app.packaged ? undefined : settingFrom(process.env, DEV_STARTER_SETTING);

@@ -157,7 +157,11 @@ export type FakeSession = Omit<ModelSession, "sessionId"> & {
  */
 export function fakeSession(
   model: { provider: string; id: string } = { provider: "fm-mock", id: "mock-1" },
-  backend: SessionBackend = model.provider === "anthropic-claude" ? "claude" : "pi",
+  backend: SessionBackend = model.provider === "anthropic-claude"
+    ? "claude"
+    : model.provider === "google-antigravity"
+      ? "antigravity"
+      : "pi",
 ): FakeSession {
   const listeners = new Set<(event: SessionEvent) => void>();
   const emit = (event: SessionEvent) => {
@@ -179,9 +183,7 @@ export function fakeSession(
     sessionId: "fm-session",
     controlProfile: FAKE_CONTROL_PROFILE,
     resume: (): SessionResume =>
-      backend === "claude"
-        ? { backend: "claude", sessionId: session.sessionId }
-        : { backend: "pi", sessionFile },
+      backend === "pi" ? { backend: "pi", sessionFile } : { backend, sessionId: session.sessionId },
     recordPath: () => sessionFile,
     isStreaming: () => streaming,
     modelRef: () => model,
@@ -331,6 +333,8 @@ export function setup(
     flagship?: (settings: SettingsStore) => Flagship;
     /** A Claude seat factory's open beside the Pi one (the seat seam); absent = none. */
     claudeSeat?: (spec: SessionSpec) => Promise<ModelSession>;
+    /** An Antigravity seat factory's open beside the Pi one; absent = none. */
+    antigravitySeat?: (spec: SessionSpec) => Promise<ModelSession>;
     piSeat?: (spec: SessionSpec) => Promise<ModelSession>;
     /** Where the seat records a typed cut-off on its account. */
     noteCutOff?: ConstructorParameters<typeof FirstmateAgent>[0]["noteCutOff"];
@@ -493,6 +497,9 @@ export function setup(
           return options.piSeat ? options.piSeat(spec) : session;
         }),
         ...(options.claudeSeat ? { claude: seatFactory("claude", options.claudeSeat) } : {}),
+        ...(options.antigravitySeat
+          ? { antigravity: seatFactory("antigravity", options.antigravitySeat) }
+          : {}),
       },
     },
     { silent: options.silent },
@@ -586,7 +593,7 @@ function reactingSeats(
   seats: NonNullable<ConstructorParameters<typeof FirstmateAgent>[0]["seats"]>,
 ): NonNullable<ConstructorParameters<typeof FirstmateAgent>[0]["seats"]> {
   const wrapped: typeof seats = { pi: seats.pi };
-  for (const backend of ["pi", "claude"] as const) {
+  for (const backend of ["pi", "claude", "antigravity"] as const) {
     const factory = seats[backend];
     if (!factory) continue;
     wrapped[backend] = {

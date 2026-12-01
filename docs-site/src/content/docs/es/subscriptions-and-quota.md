@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: 7ae8df883525c664
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -31,10 +31,10 @@ No tiene **Cambiar nombre**, y si cambias el inicio de sesión de Claude Code, l
 ## Tu plan de Google AI con Antigravity {#your-google-ai-plan-through-antigravity}
 
 Si Antigravity de Google está instalado en tu computadora, **Agregar cuenta** también ofrece **Antigravity**, para que tus tripulantes trabajen con los modelos Gemini de tu plan de Google AI.
-Tu primer oficial no lo usa.
+Tu primer oficial también puede usarlo: elige un modelo Gemini en **Modelo del primer oficial**.
 Antes de iniciar sesión, Infinitary muestra lo que dicen los términos de Google: permiten que otra app ejecute Antigravity sin cambios, y si Google decide que un uso incumple sus términos, puede suspender tu acceso a Antigravity, y puedes apelar.
 El propio inicio de sesión de Google de Antigravity te conecta, así que Infinitary nunca ve tu contraseña ni tus tokens, y puedes conectar una cuenta de Antigravity.
-Su asignación se lee cada cinco minutos mientras un tripulante trabaja con ella, y cuando abres **Inteligencia**.
+Su asignación se lee cada cinco minutos mientras tu tripulación o tu primer oficial trabajan con ella, y cuando abres **Inteligencia**.
 
 ## Leer la asignación de tu plan {#read-your-plans-allowance}
 

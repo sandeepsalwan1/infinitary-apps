@@ -242,6 +242,7 @@ export class FirstmateSeat {
     // Every backend keeps its own rolling session; the purge forgets them all.
     this.options.settings.setFirstmateSessionFile(null);
     this.options.settings.setFirstmateClaudeSession(null);
+    this.options.settings.setFirstmateAntigravitySession(null);
     // The turns the digest carries across belong to the sessions just forgotten.
     this.options.settings.setFirstmateSeatDigest([]);
     // The Claude seat copies its transcript as the client exits. Wait for that
@@ -252,6 +253,7 @@ export class FirstmateSeat {
     await Promise.all([
       rm(this.options.paths.firstmateSessionsDir, { recursive: true, force: true }),
       rm(this.options.paths.firstmateClaudeDir, { recursive: true, force: true }),
+      rm(this.options.paths.firstmateAntigravityDir, { recursive: true, force: true }),
       rm(this.options.paths.supervisionSessionsDir, { recursive: true, force: true }),
     ]);
   }
@@ -485,8 +487,10 @@ export class FirstmateSeat {
    */
   private recordedResume(backend: SeatBackend): SessionResume | undefined {
     const settings = this.options.settings;
-    // No Antigravity seat exists yet: its factory refuses the seat's spec.
-    if (backend === "antigravity") return undefined;
+    if (backend === "antigravity") {
+      const sessionId = settings.getFirstmateAntigravitySession();
+      return sessionId ? { backend, sessionId } : undefined;
+    }
     if (backend === "claude") {
       const sessionId = settings.getFirstmateClaudeSession();
       return sessionId ? { backend, sessionId } : undefined;
@@ -500,6 +504,8 @@ export class FirstmateSeat {
     const resume = session.resume();
     if (resume?.backend === "claude") {
       settings.setFirstmateClaudeSession(resume.sessionId);
+    } else if (resume?.backend === "antigravity") {
+      settings.setFirstmateAntigravitySession(resume.sessionId);
     } else if (resume?.backend === "pi") {
       settings.setFirstmateSessionFile(resume.sessionFile);
     }

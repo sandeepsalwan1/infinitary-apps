@@ -14,10 +14,19 @@
  * what the client sent; the tool server's key is logged only as present.
  * The log outlives the process, so a scenario's turns count across restarts.
  *
- *   node tests/helpers/agyStandIn.ts <scenario.json> <log.jsonl>
+ * Given the program's own folder and a custom agent (`--gemini-dir <dir>
+ * --agent <name>`), as the first mate's seat starts it, it reads the agent
+ * file and the tool server from that folder's `config/mcp_config.json`, as
+ * the program does, and logs what it found there. A prompt sent while a turn
+ * runs is a steer: it answers the earlier prompt at once with `end_turn`
+ * and no usage, then plays the next scripted turn's steps inside the
+ * running turn, answering the steer's prompt at its end, as the program does.
+ *
+ *   node tests/helpers/agyStandIn.ts <scenario.json> <log.jsonl> [--gemini-dir <dir> --agent <name>]
  */
 
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -29,6 +38,8 @@ export type AgyStep =
   | { shell: { command: string; output: string } }
   | { permission: true }
   | { wait: "cancel" }
+  /** Waits for a steer: a prompt sent while this turn runs. */
+  | { wait: "steer" }
   | { exit: number }
   | { stop: string }
   | { usage: Record<string, number> }
@@ -83,14 +94,68 @@ export type AgyScenario = {
 type Message = { id?: number | string; method?: string; params?: Record<string, unknown> };
 type Http = { type: string; name: string; url: string; headers: { name: string; value: string }[] };
 
-const [scenarioPath, logPath] = process.argv.slice(2);
+const [scenarioPath, logPath, ...rest] = process.argv.slice(2);
 if (!scenarioPath || !logPath) throw new Error("usage: agyStandIn.ts <scenario.json> <log.jsonl>");
+const flag = (name: string) => {
+  const at = rest.indexOf(name);
+  return at >= 0 ? rest[at + 1] : undefined;
+};
+const geminiDir = flag("--gemini-dir");
+const agentName = flag("--agent");
 const scenario = JSON.parse(readFileSync(scenarioPath, "utf8")) as AgyScenario;
 const models = scenario.models ?? [{ id: "gemini-3-pro", name: "Gemini 3 Pro" }];
 let currentModel = scenario.currentModel ?? models[0]?.id ?? "";
 
 function log(entry: Record<string, unknown>): void {
   appendFileSync(logPath as string, `${JSON.stringify(entry)}\n`);
+}
+
+/** The tool server the program's own folder names, as the program reads it. */
+function configuredServer(): Http | undefined {
+  if (!geminiDir) return undefined;
+  const file = join(geminiDir, "config", "mcp_config.json");
+  if (!existsSync(file)) return undefined;
+  const config = JSON.parse(readFileSync(file, "utf8")) as {
+    mcpServers: Record<
+      string,
+      { serverUrl: string; headers?: Record<string, string>; tools?: Record<string, unknown> }
+    >;
+  };
+  const [name, server] = Object.entries(config.mcpServers)[0] ?? [];
+  if (!name || !server) return undefined;
+  return {
+    type: "http",
+    name,
+    url: server.serverUrl,
+    headers: Object.entries(server.headers ?? {}).map(([header, value]) => ({
+      name: header,
+      value,
+    })),
+  };
+}
+
+/** What the program found in its own folder when it started: the agent and the tool config. */
+if (geminiDir) {
+  const agentFile = join(geminiDir, "config", "agents", agentName ?? "", "agent.md");
+  const configFile = join(geminiDir, "config", "mcp_config.json");
+  const config = existsSync(configFile)
+    ? (JSON.parse(readFileSync(configFile, "utf8")) as {
+        mcpServers: Record<string, { headers?: Record<string, string>; tools?: unknown }>;
+      })
+    : undefined;
+  log({
+    started: { geminiDir, agent: agentName },
+    agentFile: existsSync(agentFile) ? readFileSync(agentFile, "utf8") : null,
+    mcpConfig: config
+      ? Object.fromEntries(
+          Object.entries(config.mcpServers).map(([name, server]) => [
+            name,
+            { headers: Object.keys(server.headers ?? {}), tools: server.tools },
+          ]),
+        )
+      : null,
+    configMode: existsSync(configFile) ? (statSync(configFile).mode & 0o777).toString(8) : null,
+  });
 }
 
 function logged(): Record<string, unknown>[] {
@@ -158,7 +223,8 @@ function redacted(params: Record<string, unknown> | undefined): unknown {
 }
 
 async function toolClient(sessionId: string): Promise<Client> {
-  const server = servers.get(sessionId)?.find((candidate) => candidate.type === "http");
+  const server =
+    configuredServer() ?? servers.get(sessionId)?.find((candidate) => candidate.type === "http");
   if (!server) throw new Error("no http tool server was named");
   const headers = Object.fromEntries(server.headers.map((header) => [header.name, header.value]));
   const client = new Client({ name: "agy-stand-in", version: "1.0.0" });
@@ -191,11 +257,16 @@ async function callTool(sessionId: string, name: string, args: unknown): Promise
   }
 }
 
+/** The turn running now: the prompt its answer goes to, and the steps still to play. */
+let running: { id: number | string; steps: AgyStep[]; steered?: () => void } | undefined;
+
 async function runTurn(id: number | string, sessionId: string, steps: AgyStep[]): Promise<void> {
   let stopReason = "end_turn";
   let usage: Record<string, number> | undefined;
   let call = 0;
-  for (const step of steps) {
+  const turn: NonNullable<typeof running> = { id, steps: [...steps] };
+  running = turn;
+  for (let step = turn.steps.shift(); step; step = turn.steps.shift()) {
     if ("say" in step) {
       update(sessionId, {
         sessionUpdate: "agent_message_chunk",
@@ -254,6 +325,11 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
         ],
       });
       log({ permission: answer });
+    } else if ("wait" in step && step.wait === "steer") {
+      await new Promise<void>((resolve) => {
+        turn.steered = resolve;
+        cancelled = resolve;
+      });
     } else if ("wait" in step) {
       await new Promise<void>((resolve) => {
         cancelled = resolve;
@@ -271,9 +347,18 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
       currentModel = step.moveModel;
       update(sessionId, { sessionUpdate: "config_option_update", configOptions: configOptions() });
     }
+    if (cancelledNow) {
+      stopReason = "cancelled";
+      break;
+    }
   }
-  send({ id, result: { stopReason, ...(usage ? { usage } : {}) } });
+  cancelledNow = false;
+  running = undefined;
+  send({ id: turn.id, result: { stopReason, ...(usage ? { usage } : {}) } });
 }
+
+/** A cancel arrived while a turn waited for a steer: the turn ends cancelled. */
+let cancelledNow = false;
 
 async function handle(message: Message): Promise<void> {
   if (message.method === undefined && message.id !== undefined) {
@@ -389,10 +474,23 @@ async function handle(message: Message): Promise<void> {
     case "session/prompt": {
       const steps = scenario.turns[promptCount] ?? [{ say: "Nothing more scripted." }];
       promptCount += 1;
+      if (running) {
+        // A steer: the earlier prompt is answered at once, and the steer's
+        // steps play inside the running turn, whose end answers the steer.
+        log({ steered: message.id });
+        send({ id: running.id, result: { stopReason: "end_turn" } });
+        running.id = message.id as number;
+        running.steps.push(...steps);
+        const steered = running.steered;
+        running.steered = undefined;
+        steered?.();
+        return;
+      }
       await runTurn(message.id as number, sessionId, steps);
       return;
     }
     case "session/cancel":
+      if (running?.steered) cancelledNow = true;
       cancelled?.();
       cancelled = undefined;
       return;

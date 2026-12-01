@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: 7ae8df883525c664
 title: 订阅和额度
 description: 如何添加你的 AI 订阅、查看你的套餐额度还剩多少，以及额度用完时你的船员们会怎么做。
 ---
@@ -31,10 +31,10 @@ Claude 账户有所不同。
 ## 通过 Antigravity 使用 Google AI 套餐 {#your-google-ai-plan-through-antigravity}
 
 如果你的电脑上安装了 Google 的 Antigravity，**添加账户** 也会提供 **Antigravity**，让你的船员使用你 Google AI 套餐里的 Gemini 模型工作。
-你的大副不使用它。
+你的大副也可以用它工作：在 **大副模型** 里选一个 Gemini 模型。
 登录之前，Infinitary 会显示 Google 条款的内容：条款允许其他应用不加修改地运行 Antigravity；如果 Google 认定某种用法违反条款，可以暂停你的 Antigravity 访问权限，你可以提出申诉。
 登录由 Antigravity 自己的 Google 登录完成，所以 Infinitary 永远看不到你的密码或令牌，你可以连接一个 Antigravity 账户。
-船员用它工作时，它的额度每五分钟读取一次；你打开 **智能** 时也会读取。
+船员或大副用它工作时，它的额度每五分钟读取一次；你打开 **智能** 时也会读取。
 
 ## 查看你的套餐额度 {#read-your-plans-allowance}
 

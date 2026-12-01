@@ -828,6 +828,19 @@ export class SettingsStore {
   }
 
   /**
+   * The Firstmate's rolling session on the Antigravity seat, by the
+   * program's conversation id, kept in the seat's own folder.
+   */
+  getFirstmateAntigravitySession(): string | null {
+    const value = this.get("firstmate-antigravity-session");
+    return typeof value === "string" && value.length > 0 ? value : null;
+  }
+
+  setFirstmateAntigravitySession(sessionId: string | null): void {
+    this.set("firstmate-antigravity-session", sessionId);
+  }
+
+  /**
    * Where the Firstmate's seat was when the captain moved it off a paused
    * account (W1 S9): the provider and account it left and why, and whether
    * the "move back" card has been offered since that account served again.

@@ -1,4 +1,5 @@
 import {
+  admits,
   LOCAL_MACHINE_ID,
   type ModelSession,
   type SessionFactory,
@@ -18,10 +19,10 @@ export {
 } from "./antigravitySession";
 
 /**
- * The Antigravity backend's `SessionFactory` (INF-3776): crewmates only, on
- * this computer's own installed program, on the sign-in the program holds.
- * The first mate's seat and the one-shot roles are refused, so a role that
- * needs them stays on the backends that serve them.
+ * The Antigravity backend's `SessionFactory` (INF-3776): crewmates and the
+ * first mate's seat, on this computer's own installed program, on the
+ * sign-in the program holds. The one-shot roles are refused, so they stay on
+ * the backends that serve them.
  */
 export function createAntigravitySessionFactory(deps: AntigravitySessionDeps): SessionFactory {
   return {
@@ -34,8 +35,9 @@ export function createAntigravitySessionFactory(deps: AntigravitySessionDeps): S
       if (spec.machine !== LOCAL_MACHINE_ID) {
         throw new Error(`An Antigravity session cannot run on machine ${spec.machine}.`);
       }
-      if (spec.shape.turns !== "rolling" || spec.builtins !== "coding") {
-        throw new Error(ANTIGRAVITY_WORDS.onlyCrew);
+      if (spec.shape.turns !== "rolling") throw new Error(ANTIGRAVITY_WORDS.noOneShot);
+      if (!admits(ANTIGRAVITY_CONTROL_PROFILE, spec.needs)) {
+        throw new Error("An Antigravity session cannot steer the way this session needs.");
       }
       // The program's own tools cannot be fenced (`providerFencesReaders`), so
       // a reader's session is refused before the program starts.

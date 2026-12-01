@@ -16,11 +16,11 @@
 "accountsAntigravityModelUnconfirmed" = "Antigravity did not confirm the Gemini model, so Infinitary sent it no work.";
 "accountsAntigravityNoGemini" = "Antigravity offers no Gemini model on this sign-in.";
 "accountsAntigravityNoModel" = "Antigravity offered no model to choose.";
+"accountsAntigravityNoOneShot" = "Antigravity runs crewmates and the first mate, not the app's one-off questions.";
 "accountsAntigravityNoReader" = "Antigravity cannot run a crewmate that reads outside data, because its tools cannot be limited to reading.";
 "accountsAntigravityNoTools" = "The Antigravity on %1$@ cannot reach Infinitary's tools. Update Antigravity, then start the task again.";
 "accountsAntigravityNotGemini" = "Infinitary runs Antigravity on Gemini models only, and %1$@ is not one.";
 "accountsAntigravityNotNow" = "Not now";
-"accountsAntigravityOnlyCrew" = "Antigravity runs crewmates only, so far.";
 "accountsAntigravitySignInGo" = "Sign in with Google";
 "accountsAntigravitySignedOut" = "Antigravity is not signed in on %1$@. Sign in to Antigravity, then start the task again.";
 "accountsAntigravitySpent" = "Google ended the turn because your plan's allowance for Antigravity is spent.";

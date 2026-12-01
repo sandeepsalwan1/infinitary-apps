@@ -16,11 +16,11 @@
 "accountsAntigravityModelUnconfirmed" = "Antigravity hat das Gemini-Modell nicht bestätigt, deshalb hat Infinitary ihm keine Arbeit geschickt.";
 "accountsAntigravityNoGemini" = "Antigravity bietet mit dieser Anmeldung kein Gemini-Modell an.";
 "accountsAntigravityNoModel" = "Antigravity hat kein Modell zur Auswahl angeboten.";
+"accountsAntigravityNoOneShot" = "Antigravity führt Crewmitglieder und den ersten Offizier aus, aber nicht die einzelnen Fragen der App.";
 "accountsAntigravityNoReader" = "Antigravity kann kein Crewmitglied ausführen, das Daten von außen liest, weil sich seine Werkzeuge nicht aufs Lesen beschränken lassen.";
 "accountsAntigravityNoTools" = "Antigravity auf %1$@ erreicht die Werkzeuge von Infinitary nicht. Aktualisiere Antigravity und starte die Aufgabe dann neu.";
 "accountsAntigravityNotGemini" = "Infinitary nutzt Antigravity nur mit Gemini-Modellen, und %1$@ ist keins.";
 "accountsAntigravityNotNow" = "Nicht jetzt";
-"accountsAntigravityOnlyCrew" = "Antigravity führt bisher nur Crewmitglieder aus.";
 "accountsAntigravitySignInGo" = "Mit Google anmelden";
 "accountsAntigravitySignedOut" = "Antigravity ist auf %1$@ nicht angemeldet. Melde dich bei Antigravity an und starte die Aufgabe dann neu.";
 "accountsAntigravitySpent" = "Google hat den Durchgang beendet, weil das Kontingent deines Tarifs für Antigravity aufgebraucht ist.";

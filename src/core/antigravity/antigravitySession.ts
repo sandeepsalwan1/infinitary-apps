@@ -1,14 +1,17 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { antigravityMissingText } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
 import { HERE } from "@shared/deviceNames";
+import type { FmUsage } from "@shared/events";
 import * as m from "@shared/i18n/messages.generated";
 import type { Reasoning } from "@shared/reasoning";
 import { hostEnv, withTaskShell } from "../hostEnv";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { stageRunbookSkills } from "../runbooks/runbooks";
+import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
 import {
   PERSONAL_RESOURCE_RULES,
   personalInstructionsText,
@@ -34,6 +37,7 @@ import {
   modelChoiceOf,
   type OfferedModel,
   openingThinking,
+  type ThinkingChoice,
   thinkingChoiceOf,
   toolArgsOf,
   toolNameOf,
@@ -61,15 +65,27 @@ import { AntigravityRecord } from "./antigravityRecord";
  * the protocol, so the app's arrive at the head of the conversation's first
  * prompt, and again at the head of the next prompt after they change.
  *
- * What it can honestly deliver (`ANTIGRAVITY_CONTROL_PROFILE`): a steer
- * waits for the next turn, since steering a running turn is not proven on
- * the program yet; a turn is stopped with `session/cancel`; background work
- * runs inside the program, out of the host's sight; and only a spent plan
- * arrives typed, as the `refusal` stop, so every other failure is prose.
+ * The first mate's seat (`builtins: "none"`) runs as a custom agent of the
+ * program's own, in a folder the app owns (`seatHome`, the program's
+ * `--gemini-dir`), never the person's own Antigravity folder: the agent
+ * leaves out the program's own tools and the person's rules, hooks and
+ * servers, its system prompt is the seat's base prompt, and the app's tools
+ * are its one MCP server, named in that folder's config with every tool
+ * loaded up front. A server named in `session/new` stays hidden from such
+ * an agent, and the config's headers are read literally, so the key is
+ * written into the file, readable by this user alone.
+ *
+ * What it can honestly deliver (`ANTIGRAVITY_CONTROL_PROFILE`): a steer is
+ * another `session/prompt` sent while a turn runs, which the program takes
+ * into the running turn - it answers the earlier prompt at once with
+ * `end_turn` and no usage, and answers the steer as the turn goes on; a
+ * turn is stopped with `session/cancel`; background work runs inside the
+ * program, out of the host's sight; and only a spent plan arrives typed, as
+ * the `refusal` stop, so every other failure is prose.
  */
 
 export const ANTIGRAVITY_CONTROL_PROFILE: ControlProfile = {
-  steer: "followup-queue",
+  steer: "native",
   interruptGranularity: "turn",
   quotaEvents: false,
   backgroundWork: "client",
@@ -92,6 +108,16 @@ export const ANTIGRAVITY_MODEL_PROVIDER = "google-antigravity";
  * prompt's answer (the program's changelog).
  */
 export const AGY_OLDEST_SERVED = [1, 5, 1] as const;
+
+/** The custom agent the first mate's seat runs as, inside the seat's own folder. */
+export const ANTIGRAVITY_SEAT_AGENT = "infinitary-firstmate";
+
+/**
+ * Characters of streamed answer and thinking taken as one output token, to
+ * hold a model request to the spec's `maxOutputTokens`: the program has no
+ * setting for it and reports usage only when a prompt is answered.
+ */
+const CHARS_PER_OUTPUT_TOKEN = 4;
 
 /** The Agent Client Protocol version the client speaks. */
 const ACP_PROTOCOL_VERSION = 1;
@@ -122,8 +148,8 @@ export const ANTIGRAVITY_WORDS = {
   get busy() {
     return m.accountsAntigravityBusy();
   },
-  get onlyCrew() {
-    return m.accountsAntigravityOnlyCrew();
+  get noOneShot() {
+    return m.accountsAntigravityNoOneShot();
   },
   get stopped() {
     return m.accountsAntigravityStopped();
@@ -147,6 +173,11 @@ export type AntigravitySessionDeps = {
   now?: () => number;
   /** The home the person's own instructions and skills are read from; this user's by default. */
   home?: string;
+  /**
+   * The app-owned folder the first mate's seat runs the program in (its
+   * `--gemini-dir`); without it the seat is refused.
+   */
+  seatHome?: string;
   /** The models the program offered when a conversation opened, for the account's own list. */
   onOffered?: (accountId: string, models: readonly OfferedModel[]) => void;
   /**
@@ -188,6 +219,11 @@ class AntigravityRefusal extends Error {
 }
 
 type Live = { acp: AcpConnection; sessionId: string };
+/** One `session/prompt` of a turn: its own (no steer) or a steer's. */
+type Sent = {
+  steer?: { text: string; read: boolean };
+  answered: boolean;
+};
 type Running = {
   kind: "running";
   resolve: () => void;
@@ -198,6 +234,20 @@ type Running = {
   cancel?: { cut?: string };
   ended: Set<string>;
   started: Set<string>;
+  /** The conversation the turn's prompts went to, once its own was sent. */
+  live?: Live;
+  /** The turn's prompts in the order sent; the last one unanswered carries the turn. */
+  sent: Sent[];
+  /** Steers that arrived before the turn's own prompt went out. */
+  queued: { text: string; images?: SessionImage[] }[];
+  /** Usage the answered prompts reported, added up. */
+  usage?: FmUsage;
+  /** Model requests this turn: its first, and one after each round of tool answers. */
+  requests: number;
+  /** A tool answered since the model last said anything. */
+  afterTool: boolean;
+  /** Characters of answer and thinking streamed in the current model request. */
+  streamed: number;
 };
 type Turn = { kind: "idle" } | Running;
 
@@ -225,6 +275,10 @@ export class AntigravitySession implements ModelSession {
   private instructionsHeld = false;
   /** The config option that chooses the model, when the program offers one. */
   private modelConfigId: string | undefined;
+  /** The thinking levels the conversation offers, and the value it runs at now. */
+  private thinking: { choice: ThinkingChoice; value: string | undefined } | undefined;
+  /** The level the owner asked for the next turn (`thinking.perTurn`). */
+  private wantedThinking: ThinkingLevel | undefined;
   /**
    * The model the program last said for each conversation, by its ID, while
    * an attachment is starting and no turn listens yet: its replies (each
@@ -260,10 +314,13 @@ export class AntigravitySession implements ModelSession {
     this.retirement = { promise, resolve };
   }
 
-  /** Opens a crewmate's conversation: the program started, the conversation new or reopened. */
+  /**
+   * Opens a crewmate's or the first mate's conversation: the program
+   * started, the conversation new or reopened.
+   */
   static async open(spec: SessionSpec, deps: AntigravitySessionDeps): Promise<AntigravitySession> {
-    if (spec.shape.turns !== "rolling" || spec.builtins !== "coding") {
-      throw new Error(ANTIGRAVITY_WORDS.onlyCrew);
+    if (spec.shape.turns !== "rolling" || (spec.builtins === "none" && !deps.seatHome)) {
+      throw new Error(ANTIGRAVITY_WORDS.noOneShot);
     }
     const record = spec.shape.record;
     const resumeId = record.resume?.backend === "antigravity" ? record.resume.sessionId : undefined;
@@ -283,6 +340,11 @@ export class AntigravitySession implements ModelSession {
       throw caught;
     }
     return session;
+  }
+
+  /** The first mate's seat: the app's tools alone, as the program's custom agent. */
+  private get seat(): boolean {
+    return this.spec.builtins === "none";
   }
 
   private get openWaitMs(): number {
@@ -331,6 +393,11 @@ export class AntigravitySession implements ModelSession {
         read: false,
         ended: new Set(),
         started: new Set(),
+        sent: [],
+        queued: [],
+        requests: 1,
+        afterTool: false,
+        streamed: 0,
       };
       this.turn = turn;
       this.deps.onTurn?.(true);
@@ -339,12 +406,21 @@ export class AntigravitySession implements ModelSession {
   }
 
   /**
-   * A steer waits for the next turn (`followup-queue`): the owner keeps it on
-   * the task's lane, and one handed here anyway is given back undelivered.
+   * Into the running turn, as another prompt (`native`). One that arrives
+   * before the turn's own prompt went out follows it at once; one with no
+   * turn running, or one the program never took in, is given back
+   * undelivered (`takeUndeliveredSteers`).
    */
-  steer(text: string): Promise<void> {
+  steer(text: string, images?: SessionImage[]): Promise<void> {
     if (this.life !== "open") return Promise.reject(new Error(ANTIGRAVITY_WORDS.ended));
-    this.held.push(text);
+    const turn = this.turn;
+    if (turn.kind !== "running" || turn.cancel) {
+      this.held.push(text);
+    } else if (!turn.live) {
+      turn.queued.push({ text, images });
+    } else {
+      this.sendSteer(turn, turn.live, text, images);
+    }
     return Promise.resolve();
   }
 
@@ -354,8 +430,13 @@ export class AntigravitySession implements ModelSession {
     return held;
   }
 
-  /** A crewmate's level is fixed when it opens; nothing changes it per turn. */
-  setThinkingLevel(_level: ThinkingLevel): void {}
+  /**
+   * The level the next turn runs at, when the spec asked for per-turn
+   * thinking (the first mate's seat); a crewmate's is fixed when it opens.
+   */
+  setThinkingLevel(level: ThinkingLevel): void {
+    if (this.spec.thinking.perTurn) this.wantedThinking = level;
+  }
 
   reasoning(): Reasoning | undefined {
     return this.opened;
@@ -427,8 +508,16 @@ export class AntigravitySession implements ModelSession {
 
   private async connect(): Promise<Live> {
     const env = withTaskShell(hostEnv(), this.spec.shell);
-    const launch = (this.deps.launch ?? defaultAgyLaunch)(env);
-    if (!launch) throw new Error(ANTIGRAVITY_WORDS.missing);
+    const found = (this.deps.launch ?? defaultAgyLaunch)(env);
+    if (!found) throw new Error(ANTIGRAVITY_WORDS.missing);
+    let launch = found;
+    if (this.seat) {
+      const seatHome = await this.writeSeatHome();
+      launch = {
+        ...found,
+        args: [...found.args, "--gemini-dir", seatHome, "--agent", ANTIGRAVITY_SEAT_AGENT],
+      };
+    }
     const acp = new AcpConnection({ ...launch, cwd: this.spec.cwd, env }, (method, params) =>
       this.answerRequest(method, params),
     );
@@ -484,7 +573,9 @@ export class AntigravitySession implements ModelSession {
     const advertised = mcp.http === true;
     const address = await this.toolServer.start();
     this.toolServer.takeListed();
-    const mcpServers = [{ type: "http", ...address }];
+    // The seat's tool server is named in its own folder's config
+    // (`writeSeatHome`): one named here stays hidden from its agent.
+    const mcpServers = this.seat ? [] : [{ type: "http", ...address }];
     const cwd = this.spec.cwd;
     let opened: unknown;
     let sessionId: string | undefined;
@@ -537,7 +628,9 @@ export class AntigravitySession implements ModelSession {
       if (!sessionId) throw new Error("Antigravity opened no conversation.");
       this.instructionsHeld = false;
     }
-    if (!advertised && !this.toolServer.takeListed()) throw new Error(ANTIGRAVITY_WORDS.noTools);
+    if (!this.seat && !advertised && !this.toolServer.takeListed()) {
+      throw new Error(ANTIGRAVITY_WORDS.noTools);
+    }
     const live: Live = { acp, sessionId };
     await this.chooseModel(live, opened);
     // No await from here to `this.live`: the model `chooseModel` confirmed is
@@ -591,12 +684,12 @@ export class AntigravitySession implements ModelSession {
           : chosen.id;
       });
     }
+    const choiceOfThinking = thinkingChoiceOf(opened);
     const thinking = openingThinking(
-      thinkingChoiceOf(opened),
-      this.spec.thinking.level,
+      choiceOfThinking,
+      this.wantedThinking ?? this.spec.thinking.level,
       this.spec.thinking.quick === true,
     );
-    const choiceOfThinking = thinkingChoiceOf(opened);
     if (thinking.value !== undefined && choiceOfThinking) {
       await live.acp.request(
         "session/set_config_option",
@@ -623,7 +716,28 @@ export class AntigravitySession implements ModelSession {
       );
     }
     this.opened = thinking.reasoning;
+    this.thinking = choiceOfThinking
+      ? { choice: choiceOfThinking, value: thinking.value }
+      : undefined;
     this.serve(chosen);
+  }
+
+  /**
+   * Sets the level the owner asked for this turn before its prompt goes
+   * out (`thinking.perTurn`), when the conversation offers levels and runs
+   * at another.
+   */
+  private async turnThinking(live: Live): Promise<void> {
+    const thinking = this.thinking;
+    if (!thinking || this.wantedThinking === undefined) return;
+    const value = openingThinking(thinking.choice, this.wantedThinking, false).value;
+    if (value === undefined || value === thinking.value) return;
+    await live.acp.request(
+      "session/set_config_option",
+      { sessionId: live.sessionId, configId: thinking.choice.configId, value },
+      this.openWaitMs,
+    );
+    thinking.value = value;
   }
 
   /** Asks the program for a model, by its model selector when it offers one; `onAnswer` hears its reply. */
@@ -716,12 +830,20 @@ export class AntigravitySession implements ModelSession {
     if (turn.kind !== "running" || !this.record) return;
     this.read(turn);
     const taskId = this.spec.owner;
+    if (
+      update.sessionUpdate === "agent_message_chunk" ||
+      update.sessionUpdate === "agent_thought_chunk" ||
+      update.sessionUpdate === "tool_call"
+    ) {
+      if (!this.countRequest(turn)) return;
+    }
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
         const text = contentText(update.content);
         if (!text) return;
         this.record.text(text);
         this.emit({ type: "assistant_delta", taskId, text });
+        this.countOutput(turn, text);
         return;
       }
       case "agent_thought_chunk": {
@@ -729,6 +851,7 @@ export class AntigravitySession implements ModelSession {
         if (!text) return;
         this.record.thinking(text);
         this.emit({ type: "thinking_delta", taskId, text });
+        this.countOutput(turn, text);
         return;
       }
       case "tool_call":
@@ -753,11 +876,40 @@ export class AntigravitySession implements ModelSession {
           this.emit({ type: "tool_end", taskId, callId, toolName, isError });
           // The model's next request follows the tool's answer.
           this.emit({ type: "request_started" });
+          turn.afterTool = true;
         }
         return;
       }
       default:
         return;
+    }
+  }
+
+  /**
+   * Counts the model request the program's first words after a tool's answer
+   * open, and cuts the turn at the spec's `maxModelTurns`, which the program
+   * has no setting for: answers whether the turn goes on.
+   */
+  private countRequest(turn: Running): boolean {
+    if (turn.cancel) return false;
+    if (!turn.afterTool) return true;
+    turn.afterTool = false;
+    turn.requests += 1;
+    turn.streamed = 0;
+    const cap = this.spec.bounds?.request?.maxModelTurns;
+    if (cap !== undefined && cap > 0 && turn.requests > cap) {
+      void this.abort(modelTurnsErrorMessage(cap));
+      return false;
+    }
+    return true;
+  }
+
+  /** Cuts the turn when one model request streamed past the spec's `maxOutputTokens`. */
+  private countOutput(turn: Running, text: string): void {
+    turn.streamed += text.length;
+    const cap = this.spec.bounds?.request?.maxOutputTokens;
+    if (cap !== undefined && cap > 0 && turn.streamed > cap * CHARS_PER_OUTPUT_TOKEN) {
+      void this.abort(outputCapErrorMessage(cap));
     }
   }
 
@@ -795,6 +947,7 @@ export class AntigravitySession implements ModelSession {
     let live: Live;
     try {
       live = await this.attach();
+      if (this.turn === turn && !turn.cancel) await this.turnThinking(live);
     } catch (caught) {
       this.fail(turn, caught);
       return;
@@ -807,13 +960,41 @@ export class AntigravitySession implements ModelSession {
     const blocks: Record<string, unknown>[] = [];
     const lead = this.instructionsHeld ? undefined : this.instructionsText();
     if (lead) blocks.push({ type: "text", text: lead });
-    blocks.push({ type: "text", text });
-    for (const image of images ?? []) {
-      blocks.push({ type: "image", data: image.data, mimeType: image.mimeType });
-    }
+    blocks.push(...promptBlocks(text, images));
     this.record?.user(text, images);
     this.emit({ type: "request_started" });
     this.sayModel();
+    turn.live = live;
+    const own = this.send(turn, live, blocks, { answered: false });
+    const queued = turn.queued;
+    turn.queued = [];
+    for (const steer of queued) this.sendSteer(turn, live, steer.text, steer.images);
+    if (await own) {
+      if (lead) this.instructionsHeld = true;
+    }
+  }
+
+  private sendSteer(turn: Running, live: Live, text: string, images?: SessionImage[]): void {
+    this.record?.user(text, images);
+    void this.send(turn, live, promptBlocks(text, images), {
+      steer: { text, read: false },
+      answered: false,
+    });
+  }
+
+  /**
+   * Sends one of the turn's prompts and reads its answer: answers whether the
+   * program took it. A prompt answered while a later one is still out was
+   * cut short by that later one, which the program took into the turn; the
+   * last one out carries the turn's end.
+   */
+  private async send(
+    turn: Running,
+    live: Live,
+    blocks: Record<string, unknown>[],
+    sent: Sent,
+  ): Promise<boolean> {
+    turn.sent.push(sent);
     let answer: unknown;
     try {
       answer = await live.acp.request("session/prompt", {
@@ -821,26 +1002,48 @@ export class AntigravitySession implements ModelSession {
         prompt: blocks,
       });
     } catch (caught) {
-      if (this.turn !== turn) return;
+      sent.answered = true;
+      if (this.turn !== turn) return false;
+      // A steer the program refused is given back when the turn ends (`finish`).
+      if (turn.sent.some((other) => !other.answered)) return false;
       if (!live.acp.alive) {
         this.finish(turn, { error: live.acp.stoppedText(), cut: cutOf(turn) });
-        return;
+        return false;
       }
       this.fail(turn, caught);
-      return;
+      return false;
     }
-    if (lead) this.instructionsHeld = true;
-    if (this.turn !== turn) return;
-    this.read(turn);
+    sent.answered = true;
+    if (this.turn !== turn) return true;
+    turn.usage = addedUsage(turn.usage, usageOf(answer));
     const stop = isRecord(answer) ? answer.stopReason : undefined;
-    const usage = usageOf(answer);
+    const later = turn.sent.slice(turn.sent.indexOf(sent) + 1);
+    if (later.some((other) => !other.answered)) {
+      // The next prompt cut this one short: the program took it in.
+      const next = later[0]?.steer;
+      if (stop === "end_turn" && next) this.readSteer(next);
+      return true;
+    }
+    this.read(turn);
+    if (sent.steer && stop !== "cancelled") this.readSteer(sent.steer);
+    const usage = turn.usage;
     switch (stop) {
       case "end_turn":
+        // On the seat every answered model request reports usage; a turn
+        // the program ended with none ended on a failure it told in words.
+        if (this.seat && !usageOf(answer)) {
+          this.finish(turn, {
+            error:
+              this.record?.openText().trim() ||
+              m.accountsAntigravityTurnLimit({ reason: m.accountsAntigravityTurnLimitUnknown() }),
+          });
+          return true;
+        }
         this.finish(turn, { usage });
-        return;
+        return true;
       case "cancelled":
         this.finish(turn, { usage, cancelled: true, cut: cutOf(turn) });
-        return;
+        return true;
       case "refusal":
         // The one typed failure the program sends: a spent plan (INF-3776).
         this.finish(turn, {
@@ -848,7 +1051,7 @@ export class AntigravitySession implements ModelSession {
           error: ANTIGRAVITY_WORDS.spent,
           cutOff: { class: "no_headroom" },
         });
-        return;
+        return true;
       default:
         this.finish(turn, {
           usage,
@@ -857,6 +1060,7 @@ export class AntigravitySession implements ModelSession {
           }),
           length: true,
         });
+        return true;
     }
   }
 
@@ -884,6 +1088,11 @@ export class AntigravitySession implements ModelSession {
     if (this.turn !== turn) return;
     this.turn = { kind: "idle" };
     this.deps.onTurn?.(false);
+    // Steers the program never took in stay the owner's.
+    for (const sent of turn.sent)
+      if (sent.steer && !sent.steer.read) this.held.push(sent.steer.text);
+    for (const steer of turn.queued) this.held.push(steer.text);
+    turn.queued = [];
     const taskId = this.spec.owner;
     const text = this.record?.openText().trim() || undefined;
     const failure = end.cancelled ? end.cut : (end.error ?? end.cut);
@@ -911,9 +1120,19 @@ export class AntigravitySession implements ModelSession {
   private read(turn: Running): void {
     if (turn.read) return;
     turn.read = true;
+    this.emitRead(turn.text);
+  }
+
+  private readSteer(steer: { text: string; read: boolean }): void {
+    if (steer.read) return;
+    steer.read = true;
+    this.emitRead(steer.text);
+  }
+
+  private emitRead(text: string): void {
     this.emit({
       type: "input_read",
-      textSha256: createHash("sha256").update(turn.text).digest("hex"),
+      textSha256: createHash("sha256").update(text).digest("hex"),
     });
   }
 
@@ -929,7 +1148,13 @@ export class AntigravitySession implements ModelSession {
    * from the person's own Antigravity folder, which the protocol cannot turn
    * off.
    */
-  private instructionsText(): string {
+  private instructionsText(): string | undefined {
+    if (this.seat) {
+      // The seat's base prompt is its agent's system prompt (`writeSeatHome`).
+      const served = this.instructions?.text;
+      // i18n-exempt: served to the first mate's model, never shown
+      return served ? `<instructions>\n${served}\n</instructions>` : undefined;
+    }
     const parts = [this.spec.instructions.base];
     if (this.instructions?.text) parts.push(this.instructions.text);
     const project = projectInstructions(this.spec.cwd);
@@ -971,6 +1196,41 @@ export class AntigravitySession implements ModelSession {
   }
 
   /**
+   * Writes the seat's own folder for the program (`--gemini-dir`): the
+   * custom agent, whose system prompt is the seat's base prompt and which
+   * leaves out the program's own tools and the person's customizations, and
+   * the config naming the app's tool server with its key and every tool
+   * loaded up front. Rewritten at every start: the key is the session's own.
+   */
+  private async writeSeatHome(): Promise<string> {
+    const home = this.deps.seatHome;
+    if (!home) throw new Error(ANTIGRAVITY_WORDS.noOneShot);
+    const address = await this.toolServer.start();
+    const agentDir = join(home, "config", "agents", ANTIGRAVITY_SEAT_AGENT);
+    await mkdir(agentDir, { recursive: true, mode: 0o700 });
+    await chmod(home, 0o700);
+    // i18n-exempt: the program's agent file, read by the program
+    const agent = `---\nname: ${ANTIGRAVITY_SEAT_AGENT}\ndescription: Infinitary's first mate.\nexcludeDefaultComponents: true\ninheritCustomizations: false\ninheritMcp: true\n---\n${this.spec.instructions.base}\n`;
+    await writeFile(join(agentDir, "agent.md"), agent, { mode: 0o600 });
+    const config = join(home, "config", "mcp_config.json");
+    const server = {
+      serverUrl: address.url,
+      headers: Object.fromEntries(address.headers.map((header) => [header.name, header.value])),
+      tools: Object.fromEntries(this.spec.tools.map((tool) => [tool.name, { eager: true }])),
+    };
+    await writeFile(
+      config,
+      `${JSON.stringify({ mcpServers: { [address.name]: server } }, null, 2)}\n`,
+      {
+        mode: 0o600,
+      },
+    );
+    // An existing file keeps its mode through a write.
+    await chmod(config, 0o600);
+    return home;
+  }
+
+  /**
    * The runbook skills a crewmate's instructions name, written beside its
    * record, and listed for its model with where each one's SKILL.md is.
    */
@@ -1001,6 +1261,29 @@ function skillLine(skill: { name: string; dir: string }): string {
   }
   const description = /^description:\s*(.+)$/m.exec(head)?.[1]?.trim();
   return `- ${skill.name} (${file})${description ? `: ${description}` : ""}`;
+}
+
+/** A prompt's blocks: its words, then its images. */
+function promptBlocks(text: string, images?: SessionImage[]): Record<string, unknown>[] {
+  return [
+    { type: "text", text },
+    ...(images ?? []).map((image) => ({
+      type: "image",
+      data: image.data,
+      mimeType: image.mimeType,
+    })),
+  ];
+}
+
+/** Two answers' usage added up; a prompt cut short by a steer reports none. */
+function addedUsage(sum: FmUsage | undefined, more: FmUsage | undefined): FmUsage | undefined {
+  if (!more) return sum;
+  if (!sum) return more;
+  const added: FmUsage = { ...sum };
+  for (const key of ["input", "output", "cacheRead", "cacheWrite", "reasoning"] as const) {
+    if (more[key] !== undefined) added[key] = (sum[key] ?? 0) + more[key];
+  }
+  return added;
 }
 
 /** A turn's cut, read fresh: an abort can arrive while the turn awaits its answer. */

@@ -1,5 +1,5 @@
 ---
-source: 06ba66629c286e00
+source: 7ae8df883525c664
 title: 訂閱方案與額度
 description: 如何加入你的 AI 訂閱方案、查看方案額度還剩多少，以及額度用完時船員會怎麼做。
 ---
@@ -31,10 +31,10 @@ Claude 帳號不太一樣。
 ## 透過 Antigravity 使用 Google AI 方案 {#your-google-ai-plan-through-antigravity}
 
 如果你的電腦上安裝了 Google 的 Antigravity，**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的 Gemini 模型工作。
-你的大副不會使用它。
+你的大副也可以用它工作：在 **大副的模型** 裡選一個 Gemini 模型。
 登入之前，Infinitary 會顯示 Google 條款的內容：條款允許其他應用程式不加修改地執行 Antigravity；如果 Google 認定某種用法違反條款，可以暫停你的 Antigravity 存取權，你可以提出申訴。
 登入由 Antigravity 自己的 Google 登入完成，所以 Infinitary 絕不會看到你的密碼或權杖，你可以連結一個 Antigravity 帳號。
-船員用它工作時，它的額度每五分鐘讀取一次；你打開 **智慧等級** 時也會讀取。
+船員或大副用它工作時，它的額度每五分鐘讀取一次；你打開 **智慧等級** 時也會讀取。
 
 ## 查看方案額度 {#read-your-plans-allowance}
 

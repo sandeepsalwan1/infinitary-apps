@@ -101,12 +101,13 @@ describe("PROVIDER_CATALOG", () => {
     expect(githubEnterpriseHost("company")).toBeNull();
   });
 
-  it("lets every offered provider run the Firstmate and crew, Claude included (W1), Antigravity crew only (INF-3776)", () => {
+  it("lets every offered provider run the Firstmate and crew, Claude (W1) and Antigravity (its first mate seat) included", () => {
     for (const entry of PROVIDER_CATALOG) {
-      expect(providerServesRole(entry.id, "firstmate")).toBe(entry.id !== ANTIGRAVITY_PROVIDER_ID);
+      expect(providerServesRole(entry.id, "firstmate")).toBe(true);
       expect(providerServesRole(entry.id, "crewmate")).toBe(true);
     }
     expect(providerServesRole(CLAUDE_PROVIDER_ID, "firstmate")).toBe(true);
+    expect(providerServesRole(ANTIGRAVITY_PROVIDER_ID, "firstmate")).toBe(true);
     // A custom provider from models.json is outside the catalog but rides
     // the base Pi runtime, so it serves both roles; a retired one serves none.
     expect(providerServesRole("fm-mock", "firstmate")).toBe(true);

@@ -1,6 +1,6 @@
 # The Antigravity client
 
-Infinitary runs crewmates on a person's Google AI plan through the Antigravity program they installed (`agy`), in its mode for other apps, `agy acp`.
+Infinitary runs crewmates and the first mate on a person's Google AI plan through the Antigravity program they installed (`agy`), in its mode for other apps, `agy acp`.
 The captain granted this exception to the rule that every supported subscription runs through Pi (`docs/principles.md`); Claude is the other exception (`docs/claude-client.md`).
 Every Antigravity touchpoint stays behind `src/core/antigravity/`.
 
@@ -29,7 +29,7 @@ Tests use scripted stand-ins for the program (`tests/helpers/agyStandIn.ts` for 
 The app ships and downloads no program.
 `resolveAgyExecutable` looks in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, then the search path of the host's environment, and never runs a path inside the app's own archive.
 The program's documentation does not name where its installer puts `agy`, so those folders are the usual install homes, not a documented promise.
-A session starts `agy acp` in the task's working copy with the task's shell environment (`withTaskShell`).
+A crewmate's session starts `agy acp` in the task's working copy with the task's shell environment (`withTaskShell`); the first mate's starts it in the seat's neutral folder as the seat's custom agent ("The first mate's seat").
 The program must be 1.5.1 or later, the release that fixed cancel and resume after 1.5.0 added `agy acp`, and must reach MCP servers over HTTP.
 The installed program (1.5.6) names no MCP capability in its `initialize` answer, yet lists an HTTP tool server's tools before it answers `session/new`; so a program that says it serves HTTP is trusted, and any other must list the tools when the conversation opens (`AcpToolServer.takeListed`).
 A missing program, an older one, one that says it has no MCP over HTTP or never lists the app's tools, and a signed-out one (the protocol's `auth_required`) each refuse the session with plain words (`ANTIGRAVITY_WORDS`).
@@ -48,7 +48,7 @@ A stop is `session/cancel`; a program that does not end the turn within ten seco
 ## The app's tools
 
 The app's tools reach the program as an MCP server on this computer's loopback (`acpToolServer.ts`), named `infinitary`, with the same names, descriptions and schemas Pi and Claude serve.
-Each session's server has its own 256-bit key, handed to the program only inside `session/new`, `session/resume` or `session/load`, never on a command line.
+Each session's server has its own 256-bit key, handed to a crewmate's program only inside `session/new`, `session/resume` or `session/load`, and to the seat's in its own folder's config ("The first mate's seat"), never on a command line.
 A request without the key, one naming another host, or one carrying an origin is refused before it is read, the task channel's rules (`docs/axi-commands.md`).
 Each call is checked against its tool's schema before it runs.
 
@@ -61,7 +61,8 @@ The instructions carry the working copy's own instruction file (`AGENTS.md`, els
 With the personal opt-in on, the instructions also carry the person's own instructions and skills, read through `src/core/session/personalResources.ts` as Pi and Claude read them.
 Even then, the crewmate is told not to use the tools of MCP servers the program loads from the person's own Antigravity folder (`ANTIGRAVITY_PERSONAL_MCP`), since Pi and Claude never offer personal MCP servers either.
 With it off, nothing the program documents for `agy acp` stops it loading the rules, skills, hooks and MCP servers in the person's own Antigravity folder (`~/.gemini`): its custom agent settings that leave them out (`inheritCustomizations`) apply only to an agent file in a folder it scans, and hooks load regardless.
-The app writes nothing into that folder or the working copy, and moving the program's home would move its sign-in, so the crewmate is instead told to leave those rules, skills and servers alone (`ANTIGRAVITY_PERSONAL_OFF`); that is an instruction, not a block.
+The app writes nothing into that folder or the working copy, so the crewmate is instead told to leave those rules, skills and servers alone (`ANTIGRAVITY_PERSONAL_OFF`); that is an instruction, not a block.
+The first mate's seat leaves them out in fact, by running in a folder of its own ("The first mate's seat").
 Runbook skills are written beside the record and listed in the instructions with where each one's `SKILL.md` is, after the project and personal skills, leaving out any a skill before them names.
 
 ## The record
@@ -74,13 +75,29 @@ The record file is named by the id without its prefix, `<id>.jsonl` in the task'
 ## What it can deliver
 
 `ANTIGRAVITY_CONTROL_PROFILE` says what the session honestly delivers.
-A steer waits for the next turn, since steering a running turn is not proven on the program.
+A steer is native: it is another `session/prompt` sent while the turn runs.
+The program answers the earlier prompt at once with `end_turn` and no usage, takes the steer into the running turn, and answers the steer's prompt when the turn ends; the session reads the steer as taken in when the earlier prompt is answered so (`input_read`), and the last prompt's answer ends the turn.
+A steer with no turn running, or one the program never took in, goes back to its owner (`takeUndeliveredSteers`).
 The only typed failure is the `refusal` stop, read as a spent plan; every other failure is prose.
 Background work runs inside the program, out of the host's sight.
 
+## The first mate's seat
+
+The seat (`builtins: "none"`, `seatSessionSpec`) runs as a custom agent of the program's own, `infinitary-firstmate`, in a folder the app owns, `firstmate/antigravity` in the app's data folder, which the program reads as its home (`agy acp --gemini-dir <folder> --agent infinitary-firstmate`).
+Its sign-in is the same: the program keeps it in the system keychain, not in its home folder.
+The agent's file (`config/agents/infinitary-firstmate/agent.md`) leaves out the program's own tools (`excludeDefaultComponents`) and the person's own rules, skills and hooks (`inheritCustomizations: false`), and its body is the seat's base prompt, the agent's whole system prompt.
+The app's tool server is named in the folder's `config/mcp_config.json`, with every tool loaded up front (`tools: {<name>: {eager: true}}`); a server named in `session/new` stays hidden from such an agent, and without loading up front the model sees one generic MCP caller instead of the app's tools.
+The program reads that file's headers literally, so the key is written into it, in a folder and file only this user can read, rewritten each time the program starts.
+The program offers the agent the app's tools and its own resource readers and background-task manager, which nothing can start a task from; no shell, file or web tool.
+The prompt carries only the captain's served text, at the head of the first prompt and again after it changes.
+The seat resumes its conversation by the program's id (`firstmate-antigravity-session`), and Forget removes the folder with the seat's other transcripts.
+The program has no setting for a model request's output or the number of requests in a turn, so the session counts them: a turn stops at `maxModelTurns` model requests, counted from the first words after each round of tool answers, and at `maxOutputTokens` times four characters of words and thinking in one request.
+A thinking level the owner asks for a turn is set before its prompt (`thinking.perTurn`).
+A turn the program ends with no usage ended on a failure it said in words, such as a quota error; on the seat that turn fails with those words.
+
 ## Signing in
 
-Antigravity is a crew-only provider in the catalog (`google-antigravity`, `src/shared/providers.ts`), backed by `AntigravityAuthBackend` (`antigravityAuth.ts`).
+Antigravity serves crewmates and the first mate in the catalog (`google-antigravity`, `src/shared/providers.ts`), backed by `AntigravityAuthBackend` (`antigravityAuth.ts`), and the seat stands on its `antigravity-login` binding (`SEAT_BINDINGS`).
 Its chip is off, with "install Antigravity first", on a computer without the program.
 Pressing it shows Google's terms before anything starts, in the catalog entry's own words (`signInWarning`, `ANTIGRAVITY_SIGN_IN_WORDS` in `src/shared/antigravity.ts`): five sentences (what runs where, who holds the sign-in, what the terms allow, what a breach costs, and that the FAQ lags the terms), links to Google's terms and FAQ, and "Sign in with Google" beside "Not now" (design skill `components/core/ConnectChips`).
 Only "Sign in with Google" runs the program's own sign-in, `agy acp --login`.
@@ -100,7 +117,7 @@ Nothing starts the program just to ask for its models.
 ## The allowance
 
 The program's print-mode usage report, `agy -p /usage --output-format json --print-timeout 20s`, answers without starting a turn, spending any of the plan or leaving a conversation behind (`antigravityUsage.ts`).
-It runs every five minutes while any crewmate turn runs on the program, and once when a turn starts more than five minutes after the last reading (`AntigravityAllowance.onTurn`, fed by the session's `onTurn`).
+It runs every five minutes while any turn runs on the program, and once when a turn starts more than five minutes after the last reading (`AntigravityAllowance.onTurn`, fed by the session's `onTurn`).
 It also runs on the person's press: opening Settings → Intelligence (`inf:quota:opened`), pressing Recheck allowance (the first mate's recheck) or finishing a sign-in, which asks for the same recheck.
 It never runs while no turn runs and nobody pressed, and never while the account is signed out, since a signed-out program opens a browser to sign in.
 It never reads the program's saved sign-in.
@@ -113,4 +130,5 @@ A spent plan stops work through the typed `refusal` stop, above.
 
 ## What is not here yet
 
-Antigravity runs crewmates only: the first mate's seat and the one-shot roles are refused, and a computer that runs work for another neither signs in to Antigravity nor runs an Antigravity conversation.
+The one-shot roles are refused, so they stay on the backends that serve them, and a computer that runs work for another neither signs in to Antigravity nor runs an Antigravity conversation.
+A crewmate still runs in the person's own Antigravity home; the seat's own-folder shape could keep their rules, hooks and servers out of a crewmate too.

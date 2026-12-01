@@ -579,10 +579,10 @@ describe("an Antigravity crewmate", () => {
     expect(reopened?.[1]).toBe("Continue.");
   });
 
-  it("refuses the first mate's seat and the one-shot roles", async () => {
+  it("refuses the one-shot roles, and a session of another backend", async () => {
     const run = setUp({ turns: [] });
-    await expect(run.factory.open({ ...run.spec, builtins: "none" })).rejects.toThrow(
-      ANTIGRAVITY_WORDS.onlyCrew,
+    await expect(run.factory.open({ ...run.spec, shape: { turns: "one" } })).rejects.toThrow(
+      ANTIGRAVITY_WORDS.noOneShot,
     );
     await expect(
       run.factory.open({ ...run.spec, binding: { backend: "claude", accountId: "a" } }),

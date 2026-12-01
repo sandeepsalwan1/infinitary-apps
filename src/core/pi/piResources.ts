@@ -64,6 +64,13 @@ const ANTIGRAVITY_TOOL_NAMES = [
   "tasks",
 ].join(", ");
 
+/**
+ * How the first mate on Antigravity matches a short tool name it reads to
+ * the name the program offers it under.
+ */
+// i18n-exempt: served to the first mate's model, never shown
+const ANTIGRAVITY_SEAT_TOOL_RULE = `Your tools are served by the app's tool server named ${CLAUDE_SEAT_TOOL_SERVER}, and your tool list shows each under a longer name that ends in its short name. Wherever these instructions name an app tool by a short name, call the tool whose listed name ends in that short name.`;
+
 /** The backends a crewmate runs on; each placement renders its own note. */
 export type CrewmateBackend = "pi" | "claude" | "antigravity";
 
@@ -535,8 +542,12 @@ export function buildFirstmateSystemPrompt(backend: CrewmateBackend = "pi"): str
   const prompt = `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`;
   // INF-3718: on Claude the first mate's tools exist only by their full
   // names, while everything it reads names them short; the crewmates'
-  // sentence says how the two match.
-  return backend === "claude" ? `${prompt}\n\n${CLAUDE_TOOL_NAMES.rule}` : prompt;
+  // sentence says how the two match. Antigravity names them its own way
+  // (`mcp_infinitary_<name>` on the program served now), so its sentence
+  // points at the tool list rather than a spelling the program may change.
+  if (backend === "claude") return `${prompt}\n\n${CLAUDE_TOOL_NAMES.rule}`;
+  if (backend === "antigravity") return `${prompt}\n\n${ANTIGRAVITY_SEAT_TOOL_RULE}`;
+  return prompt;
 }
 
 /**

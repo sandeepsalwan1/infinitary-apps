@@ -30,10 +30,12 @@ import {
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { SDKUserMessage } from "../../../tests/helpers/scriptedClaudeQuery";
+import type { ModelRuntime } from "../pi/types";
 import { parseCodexUsage } from "../quota/providers/codex";
 import type { SessionSpec } from "../session/session";
 import { DELIVERY_COMPLETE } from "./contextDelivery";
 import { formatFlagshipError } from "./firstmateSeat";
+import { Flagship } from "./flagship";
 import { idleStallWays } from "./holds";
 import { renderWake, type TypedWake } from "./wakes";
 
@@ -662,6 +664,64 @@ describe("the seat seam: the factory comes from the binding (W1 S4)", () => {
     expect(settings.getFirstmateModel()).toEqual({ provider: "fm-mock", id: "mock-1" });
     expect(specs[0]?.model).toEqual({ provider: "fm-mock", id: "mock-1" });
     expect(claudeSpecs).toEqual([]);
+  });
+
+  it("serves an Antigravity binding on the Antigravity seat, resuming its own conversation only", async () => {
+    // Intent: the captain's ask to fully support a Google AI plan through
+    // Antigravity, the first mate's seat included.
+    const model = { provider: "google-antigravity", id: "gemini-3-pro" };
+    const account = {
+      id: "acct_google",
+      providerId: "google-antigravity",
+      label: "Google AI Pro",
+      enabled: true,
+    };
+    const opened: SessionSpec[] = [];
+    const seatSession = fakeSession(model);
+    const { agent, specs, settings } = setup({
+      flagship: (store) =>
+        new Flagship({
+          vault: {
+            list: (providerId) =>
+              !providerId || providerId === account.providerId ? [account] : [],
+            get: (accountId) => (accountId === account.id ? account : undefined),
+            connectedSync: () => true,
+            servesSync: () => true,
+            withheldReason: () => undefined,
+            withheldDetail: () => undefined,
+            cutOff: () => undefined,
+            tryAgain: () => false,
+            runtimeFor: async () => {
+              throw new Error("the installed program's sign-in has no Pi runtime");
+            },
+            binding: () => ({ via: "antigravity-login" }),
+          },
+          settings: store,
+          quota: { latest: () => undefined },
+          baseRuntime: {} as ModelRuntime,
+        }),
+      availableModels: () => [model],
+      antigravitySeat: async (spec) => {
+        opened.push(spec);
+        return seatSession;
+      },
+    });
+    settings.setFirstmateSessionFile("/tmp/fm/sessions/pi.jsonl");
+    settings.setFirstmateClaudeSession("claude-previous");
+    settings.setFirstmateAntigravitySession("antigravity-previous");
+    await agent.converse("hello");
+    expect(specs).toEqual([]);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]?.binding).toEqual({ backend: "antigravity", accountId: "acct_google" });
+    expect(opened[0]?.needs).toEqual({ steer: "native" });
+    expect(resumeOf(opened[0])).toEqual({
+      backend: "antigravity",
+      sessionId: "antigravity-previous",
+    });
+    // The attached conversation is now the pointer; the other backends' stay as they were.
+    expect(settings.getFirstmateAntigravitySession()).toBe("fm-session");
+    expect(settings.getFirstmateClaudeSession()).toBe("claude-previous");
+    expect(settings.getFirstmateSessionFile()).toBe("/tmp/fm/sessions/pi.jsonl");
   });
 
   it("serves a Claude binding on the Claude seat, resuming the Claude session only", async () => {

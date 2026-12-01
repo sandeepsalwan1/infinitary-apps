@@ -582,6 +582,50 @@ describe("a Claude account seats the Firstmate on the machine's login (W1 S12)",
 });
 
 // INF-4104 piece 2: Keep going on credits, as the first mate's seat reads it.
+describe("an Antigravity account seats the Firstmate through the installed program", () => {
+  // Intent: the captain's ask to fully support a Google AI plan through
+  // Antigravity, the first mate's seat included.
+  const antigravity = (overrides: Partial<FakeAccount> = {}): FakeAccount => ({
+    id: "acct_google",
+    providerId: "google-antigravity",
+    label: "Google AI Pro",
+    enabled: true,
+    connected: true,
+    via: "antigravity-login",
+    ...overrides,
+  });
+
+  function flagshipOver(pool: FakeAccount[]) {
+    const settings = settingsOf();
+    const vault = vaultOf(pool);
+    return {
+      settings,
+      vault,
+      flagship: new Flagship({ vault, settings, quota: { latest: () => undefined }, baseRuntime }),
+    };
+  }
+
+  it("is eligible on the program's own sign-in alone, and binds the seat without a runtime", async () => {
+    const { flagship, settings, vault } = flagshipOver([antigravity()]);
+    expect(flagship.isEligible("acct_google")).toBe(true);
+    expect(await flagship.resolveBinding("google-antigravity")).toEqual({
+      backend: "antigravity",
+      accountId: "acct_google",
+    });
+    expect(settings.getFirstmateAccount()).toBe("acct_google");
+    expect(vault.runtimes).toEqual([]);
+    // Another binding than the program's sign-in is not the one its seat stands on.
+    expect(
+      flagshipOver([antigravity({ via: "pi-runtime" })]).flagship.isEligible("acct_google"),
+    ).toBe(false);
+    expect(
+      flagshipOver([antigravity({ withheld: "client_missing" })]).flagship.isEligible(
+        "acct_google",
+      ),
+    ).toBe(false);
+  });
+});
+
 describe("a seat whose allowance is spent but whose provider has credits", () => {
   const credited = (keepGoingOnCredits: boolean, cutOff?: FakeAccount["cutOff"]) =>
     new Flagship({

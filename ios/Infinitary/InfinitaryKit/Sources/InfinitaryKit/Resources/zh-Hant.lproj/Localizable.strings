@@ -16,11 +16,11 @@
 "accountsAntigravityModelUnconfirmed" = "Antigravity 沒有確認 Gemini 模型，所以 Infinitary 沒有傳送任何工作給它。";
 "accountsAntigravityNoGemini" = "此登入下 Antigravity 不提供任何 Gemini 模型。";
 "accountsAntigravityNoModel" = "Antigravity 沒有提供可選的模型。";
+"accountsAntigravityNoOneShot" = "Antigravity 執行船員和大副，不執行 App 的單次提問。";
 "accountsAntigravityNoReader" = "Antigravity 無法執行讀取外部資料的船員，因為它的工具無法限制為唯讀。";
 "accountsAntigravityNoTools" = "%1$@ 上的 Antigravity 無法存取 Infinitary 的工具。請更新 Antigravity，然後重新開始任務。";
 "accountsAntigravityNotGemini" = "Infinitary 只用 Gemini 模型執行 Antigravity，而 %1$@ 不是 Gemini 模型。";
 "accountsAntigravityNotNow" = "暫不";
-"accountsAntigravityOnlyCrew" = "目前 Antigravity 只執行船員。";
 "accountsAntigravitySignInGo" = "使用 Google 登入";
 "accountsAntigravitySignedOut" = "%1$@ 上尚未登入 Antigravity。請登入 Antigravity，然後重新開始任務。";
 "accountsAntigravitySpent" = "你的方案中 Antigravity 的額度已用完，Google 結束了這一輪。";

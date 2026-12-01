@@ -1,0 +1,249 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Type } from "typebox";
+import { afterEach, describe, expect, it } from "vitest";
+import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seatSessionSpec } from "../orchestrator/seat";
+import { appPathsFor } from "../paths";
+import { buildFirstmateSystemPrompt } from "../pi/piResources";
+import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
+import type { ModelSession, SessionEvent, SessionSpec } from "../session/session";
+import { boundTool } from "../session/tools";
+import { ANTIGRAVITY_PERSONAL_OFF, ANTIGRAVITY_SEAT_AGENT } from "./antigravitySession";
+import { createAntigravitySessionFactory } from "./session";
+
+/**
+ * Intent: the captain's ask to fully support a Google AI plan through
+ * Antigravity, built as the approved plan's first mate seat: an Antigravity
+ * custom agent with Infinitary's tools over MCP, on the program's own
+ * runtime, checked for only Infinitary's tools, Infinitary's instructions,
+ * the person's own Antigravity extras kept out, typed failures, and output
+ * and turn caps. The stand-in (`tests/helpers/agyStandIn.ts`) plays the
+ * program over a real child process, reading the seat's folder as the
+ * program does; no Google sign-in is used.
+ */
+
+const STAND_IN = join(import.meta.dirname, "../../../tests/helpers/agyStandIn.ts");
+const GEMINI = { provider: "google-antigravity", id: "gemini-3-pro" };
+const SERVED = { text: "The captain prefers short replies.", sha: "served-1" };
+const USAGE = { inputTokens: 1200, outputTokens: 40 };
+
+const open: ModelSession[] = [];
+afterEach(async () => {
+  for (const session of open.splice(0)) {
+    session.dispose();
+    await session.closed();
+  }
+});
+
+/** One of the first mate's tools, as the app binds it: it answers with what it was given. */
+const noteTool = boundTool({
+  name: "note_progress",
+  label: "Note progress",
+  description: "Put one line on the task's timeline.",
+  parameters: Type.Object({ text: Type.String() }),
+  run: ({ text }) => ({ text: `Noted: ${text}` }),
+});
+
+function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
+  const home = scratchDir("infinitary-antigravity-seat-");
+  const paths = appPathsFor(home);
+  // The seat's neutral folder, which the app makes before the seat opens.
+  mkdirSync(paths.firstmateHomeDir, { recursive: true });
+  const scenarioPath = join(home, "scenario.json");
+  const logPath = join(home, "agy-log.jsonl");
+  writeFileSync(scenarioPath, JSON.stringify(scenario));
+  const factory = createAntigravitySessionFactory({
+    clientVersion: "9.9.9-test",
+    cancelGraceMs: 2_000,
+    seatHome: paths.firstmateAntigravityDir,
+    launch: () => ({ command: process.execPath, args: [STAND_IN, scenarioPath, logPath] }),
+  });
+  const seat = seatSessionSpec({
+    paths,
+    binding: { backend: "antigravity", accountId: "antigravity" },
+    model: GEMINI,
+    tools: [noteTool],
+    instructions: SERVED,
+  });
+  const spec: SessionSpec = bounds ? { ...seat, bounds } : seat;
+  const events: SessionEvent[] = [];
+  const start = async () => {
+    const session = await factory.open(spec);
+    open.push(session);
+    session.subscribe((event) => events.push(event));
+    return session;
+  };
+  const log = () =>
+    readFileSync(logPath, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+  const prompts = () =>
+    log()
+      .filter((entry) => entry.method === "session/prompt")
+      .map((entry) => (entry.params as { prompt: { text: string }[] }).prompt.map((b) => b.text));
+  return { start, events, log, prompts, paths };
+}
+
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+describe("the first mate's seat on Antigravity", () => {
+  it("runs as the program's own custom agent in the app's folder, with the app's tools alone", async () => {
+    const run = setUp({
+      turns: [
+        [
+          { tool: { name: "note_progress", args: { text: "Seat opened." } } },
+          { say: "Done." },
+          { usage: USAGE },
+        ],
+      ],
+    });
+    const session = await run.start();
+    await session.prompt("Begin.");
+
+    const seatHome = run.paths.firstmateAntigravityDir;
+    const started = run.log().find((entry) => entry.started) as {
+      started: { geminiDir: string; agent: string };
+      agentFile: string;
+      mcpConfig: Record<string, { headers: string[]; tools: unknown }>;
+      configMode: string;
+    };
+    expect(started.started).toEqual({ geminiDir: seatHome, agent: ANTIGRAVITY_SEAT_AGENT });
+    // The agent leaves out the program's own tools and the person's own
+    // rules, hooks and servers, and its system prompt is the seat's prompt.
+    expect(started.agentFile).toContain("excludeDefaultComponents: true\n");
+    expect(started.agentFile).toContain("inheritCustomizations: false\n");
+    expect(started.agentFile).toContain(buildFirstmateSystemPrompt("antigravity"));
+    // The app's tool server alone, each tool loaded up front, its key readable by this user alone.
+    expect(started.mcpConfig).toEqual({
+      infinitary: { headers: ["Authorization"], tools: { note_progress: { eager: true } } },
+    });
+    expect(started.configMode).toBe("600");
+    expect(run.log()).toContainEqual({
+      method: "session/new",
+      params: { cwd: run.paths.firstmateHomeDir, mcpServers: [] },
+    });
+    expect(run.log()).toContainEqual({
+      toolResult: { content: [{ type: "text", text: "Noted: Seat opened." }] },
+    });
+    // The prompt carries the captain's served text, never the base prompt
+    // again nor what a crewmate is told about the person's own folder.
+    const [first] = run.prompts();
+    expect(first).toEqual([`<instructions>\n${SERVED.text}\n</instructions>`, "Begin."]);
+    expect(first?.join("\n")).not.toContain(ANTIGRAVITY_PERSONAL_OFF);
+    expect(run.events).toContainEqual({
+      type: "turn_end",
+      taskId: "firstmate",
+      usage: { input: 1200, output: 40 },
+    });
+    expect(run.events.some((event) => event.type === "turn_failed")).toBe(false);
+  });
+
+  it("takes a steer into the running turn and says it was read", async () => {
+    const run = setUp({
+      turns: [
+        [{ say: "Counting: one, " }, { wait: "steer" }, { say: "two." }],
+        [{ say: " STEERED" }, { usage: USAGE }],
+      ],
+    });
+    const session = await run.start();
+    const turn = session.prompt("Count to three hundred.");
+    await until(() => run.events.some((event) => event.type === "assistant_delta"));
+    await session.steer("Stop and say STEERED.");
+    await turn;
+
+    expect(run.prompts()[1]).toEqual(["Stop and say STEERED."]);
+    expect(run.events).toContainEqual({
+      type: "input_read",
+      textSha256: sha("Stop and say STEERED."),
+    });
+    expect(run.events.filter((event) => event.type === "turn_end")).toHaveLength(1);
+    expect(run.events).toContainEqual({
+      type: "turn_closed",
+      // The record's closing words are those after the last words it was given.
+      text: "two. STEERED",
+    });
+    expect(session.takeUndeliveredSteers()).toEqual([]);
+
+    // With no turn running a steer is given back to its owner.
+    await session.steer("Late words.");
+    expect(session.takeUndeliveredSteers()).toEqual(["Late words."]);
+  });
+
+  it("sets the thinking level each turn asks for before its prompt", async () => {
+    const run = setUp({
+      thoughtLevels: ["low", "medium", "high"],
+      turns: [
+        [{ say: "One." }, { usage: USAGE }],
+        [{ say: "Two." }, { usage: USAGE }],
+      ],
+    });
+    const session = await run.start();
+    await session.prompt("Operate.");
+    session.setThinkingLevel("high");
+    await session.prompt("The captain asks.");
+
+    const sent = run
+      .log()
+      .filter(
+        (entry) =>
+          entry.method === "session/prompt" ||
+          (entry.method === "session/set_config_option" &&
+            (entry.params as { configId: string }).configId === "thinking"),
+      )
+      .map((entry) =>
+        entry.method === "session/prompt" ? "prompt" : (entry.params as { value: string }).value,
+      );
+    expect(sent).toEqual(["low", "prompt", "high", "prompt"]);
+  });
+
+  it("reports a turn the program ended on a failure in words as failed, with those words", async () => {
+    const run = setUp({ turns: [[{ say: "⚠ Quota exceeded for this model." }]] });
+    const session = await run.start();
+    await session.prompt("Begin.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: "⚠ Quota exceeded for this model.",
+    });
+    expect(run.events).toContainEqual({ type: "turn_closed" });
+  });
+
+  it("stops a turn at the seat's model request cap", async () => {
+    const tool = { tool: { name: "note_progress", args: { text: "again" } } };
+    const run = setUp(
+      { turns: [[tool, tool, { say: "And again." }, { wait: "cancel" }]] },
+      { request: { maxModelTurns: 2 } },
+    );
+    const session = await run.start();
+    await session.prompt("Loop.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: modelTurnsErrorMessage(2),
+    });
+    expect(run.log()).toContainEqual({ method: "session/cancel", params: expect.anything() });
+  });
+
+  it("stops a turn whose answer runs past the seat's output cap", async () => {
+    const run = setUp(
+      { turns: [[{ say: "word ".repeat(30) }, { wait: "cancel" }]] },
+      { request: { maxOutputTokens: 20 } },
+    );
+    const session = await run.start();
+    await session.prompt("Ramble.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: outputCapErrorMessage(20),
+    });
+  });
+});
+
+/** Waits for a condition the stand-in's stream makes true; the test's own time limit bounds it. */
+async function until(condition: () => boolean): Promise<void> {
+  while (!condition()) await new Promise((resolve) => setImmediate(resolve));
+}

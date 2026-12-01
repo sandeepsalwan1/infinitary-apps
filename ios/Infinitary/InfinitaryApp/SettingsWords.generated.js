@@ -14931,15 +14931,15 @@ ${events}` : prompt;
     },
     {
       // Google's own installed Antigravity program, in its mode for other
-      // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates
-      // only, and the sign-in says what Google's terms and FAQ say before it
-      // starts.
+      // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates and
+      // the first mate's seat, and the sign-in says what Google's terms and
+      // FAQ say before it starts.
       id: ANTIGRAVITY_PROVIDER_ID,
       name: "Antigravity",
       // i18n-exempt: a product's own name
       tier: "subscription",
       backend: "antigravity",
-      roles: ["crewmate"],
+      roles: ["firstmate", "crewmate"],
       signInWarning: ANTIGRAVITY_SIGN_IN_WARNING
     },
     {

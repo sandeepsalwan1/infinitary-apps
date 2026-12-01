@@ -43,7 +43,8 @@ import {
  * quietly widen it: the provider's catalog entry must list the firstmate
  * role, its backend must have a seat (`SEAT_BINDINGS`), and the vault
  * binding it produces must be the one that seat stands on - `pi-runtime`
- * for Pi, the machine's `default-login` for Claude (W1, 2026-09-26). A
+ * for Pi, the machine's `default-login` for Claude (W1, 2026-09-26), the
+ * installed program's `antigravity-login` for Antigravity. A
  * single vendor cutting the seat off is a designed path, not a reason to
  * refuse it: a typed cut-off pauses the seat and asks (`pause`, and the
  * agent's ladder).
@@ -52,12 +53,12 @@ import {
 /**
  * The backends that seat the Firstmate, each with the vault binding its
  * seat stands on. A backend absent here has no seat factory, so none of its
- * accounts is eligible whatever the catalog says. Antigravity has none yet
- * (docs/antigravity-client.md).
+ * accounts is eligible whatever the catalog says.
  */
 export const SEAT_BINDINGS: Readonly<Partial<Record<BackendId, string>>> = {
   pi: "pi-runtime",
   claude: "default-login",
+  antigravity: "antigravity-login",
 };
 
 export type FlagshipVaultView = {
