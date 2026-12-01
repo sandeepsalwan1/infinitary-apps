@@ -55,23 +55,24 @@ export class SourceConfirmations {
 
   /**
    * Cancels a waiting `move` as `by` asked, and answers where the cancel
-   * stands. Off a computer out of reach, or with no line to tell, it
-   * counts at once; otherwise the task keeps it as its `move_cancel` until
-   * that computer confirms it.
+   * stands. A move that left its computer as it is (`away`), replacing no
+   * move or cancel that computer may still list, or with no line to tell,
+   * it counts at once; otherwise the task keeps it as its `move_cancel`
+   * until that computer confirms it, even while it is out of reach.
    */
   async cancelMove(
     taskId: string,
     handle: string,
     move: ComputerMove,
     by: "captain" | "firstmate",
-    away: boolean,
   ): Promise<string> {
     const [fromName, toName] = [
       this.names.computerName(move.from),
       this.names.computerName(move.to),
     ];
+    // Only a move that left its computer as it is, replacing nothing it lists, is on no list there.
     const cancel =
-      away || !this.options.moveChangedLine
+      (move.away && !move.listed) || !this.options.moveChangedLine
         ? undefined
         : { from: move.from, to: move.to, at: this.host.now() };
     const fact = said(cancel ? "crewmateMoveCancelAsked" : "crewmateMoveCancelled", {
@@ -147,6 +148,18 @@ export class SourceConfirmations {
     this.confirmedCancels.add(`${taskId}:${cancel.at}`);
     this.host.broadcastCrewCounts();
     this.host.deliverLane(taskId);
+  }
+
+  /**
+   * Whether `from`'s line may still list `record` as moving: an ordinary
+   * waiting move off it, or a cancel it has not confirmed. A leave-behind
+   * move replacing one keeps it (`ComputerMove.listed`); only an ordinary
+   * move is replaced by one.
+   */
+  static mayList(record: TaskRecord | undefined, from: string): boolean {
+    const move = record?.shape?.computer_move;
+    const waits = move?.phase === "waiting" && move.from === from && !move.away;
+    return Boolean(waits) || record?.shape?.move_cancel?.from === from;
   }
 
   /** The answer to a move asked of a computer whose line has not confirmed it yet; served to the first mate. */

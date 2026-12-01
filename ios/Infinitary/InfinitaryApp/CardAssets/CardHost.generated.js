@@ -151391,7 +151391,8 @@ ${startersHtml()}`;
     keep: array(string().min(1).max(4096)).max(256).optional(),
     away: object({ head: string().min(1), at: number().optional() }).optional(),
     problem: string().optional(),
-    unconfirmed: literal(true).optional()
+    unconfirmed: literal(true).optional(),
+    listed: literal(true).optional()
   });
   const moveCancelSchema = object({
     from: string().min(1),

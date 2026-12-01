@@ -531,6 +531,9 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * behind what `from` holds (docs/helper.md, "Moving a task off a computer
  * that is out of reach"): it continues on `to` from `head`, the commit this
  * Mac held of its branch, brought home at `at` when that is known.
+ * `listed`: an `away` move that replaced a move or cancel `from`'s line
+ * may still list the task by, so its cancel still waits for that line's
+ * answer (docs/heavy-runs.md, "A task that moves").
  * `unconfirmed`: `from`'s heavy-run line has not yet answered an order that
  * lists the task as moving, so the move does not look for its safe pause
  * (docs/heavy-runs.md, "A task that moves").
@@ -548,6 +551,7 @@ export const computerMoveSchema = z.object({
   away: z.object({ head: z.string().min(1), at: z.number().optional() }).optional(),
   problem: z.string().optional(),
   unconfirmed: z.literal(true).optional(),
+  listed: z.literal(true).optional(),
 });
 export type ComputerMove = z.infer<typeof computerMoveSchema>;
 

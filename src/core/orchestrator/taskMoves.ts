@@ -1161,6 +1161,7 @@ export class TaskMoves {
         ...(away
           ? { away: { head: away.head, ...(away.at !== undefined ? { at: away.at } : {}) } }
           : {}),
+        ...(away && SourceConfirmations.mayList(now, from) ? { listed: true as const } : {}),
       },
       {
         text: away
@@ -1231,11 +1232,9 @@ export class TaskMoves {
         ok: false,
         text: `${handle} is already moving to ${this.computerName(move.to)}, so the move can no longer be cancelled.`,
       };
-    // Only a move that leaves its computer as it is was never on that computer's list.
-    const away = move.away !== undefined;
     return {
       ok: true,
-      text: await this.confirmations.cancelMove(record.id, handle, move, by, away),
+      text: await this.confirmations.cancelMove(record.id, handle, move, by),
     };
   }
 
@@ -1424,7 +1423,7 @@ export class TaskMoves {
     if (!record || move?.phase !== "waiting") return false;
     if (move.away && !this.eligibility.isAway(move.from, taskId)) {
       // Back in reach, it no longer leaves that computer as it is, so its line confirms it first.
-      const { away: _back, ...whole } = move;
+      const { away: _back, listed: _was, ...whole } = move;
       move = this.options.moveChangedLine ? { ...whole, unconfirmed: true } : whole;
       this.options.tasks.placement.setComputerMove(taskId, move, {
         text: `${this.computerName(whole.from)} is back before it moved, so it moves with everything it holds there`,
