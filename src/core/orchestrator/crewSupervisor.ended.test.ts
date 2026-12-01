@@ -253,4 +253,31 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
     expect(drawn["with-facts"]).toBe(`${why}${facts}`);
     expect(drawn["line-only"]).toBe(why);
   });
+  // INF-7986's plan moves a plan card's steps for the captain into its body;
+  // an ended plan asks nothing, so it no longer lists them, as before the move.
+  it("draws an ended plan card without its steps for the captain", () => {
+    const plan = "<p>Add the sign-in in two parts.</p>";
+    const folds = "<details><summary>Spec</summary><p>Each part follows the pattern.</p></details>";
+    const steps =
+      '<section class="inf-plan-steps" data-inf-plan-steps><p class="inf-plan-steps-k">Steps only you can do</p><ul><li><strong>Ask Google to verify the app</strong></li></ul></section>';
+    const ended = new EndedCards(
+      { markEnded: () => {}, listEnded: () => [] },
+      { snapshot: () => [], scheduleBroadcast: () => {} },
+    );
+    const shown: Card = {
+      id: "plan",
+      taskId: "gemini-plan",
+      author: "crewmate",
+      priority: 30,
+      title: "Plan: add the Gemini sign-in",
+      meta: "crewmate",
+      body: `${plan}${steps}${folds}`,
+      actions: [{ id: "build", label: "Approve and build", default: true }],
+      status: "ready",
+      createdAt: 1,
+      seen: true,
+    };
+    ended.hold("plan", ended.end(shown, "crewmate", "Replaced by a new plan.", 2));
+    expect(ended.stack().find((entry) => entry.id === "plan")?.body).toBe(`${plan}${folds}`);
+  });
 });

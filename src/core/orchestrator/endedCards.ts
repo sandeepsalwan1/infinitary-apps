@@ -1,4 +1,10 @@
-import { type Card, compareStack, onStage, withoutMergeClosesLine } from "@shared/cards";
+import {
+  type Card,
+  compareStack,
+  onStage,
+  withoutMergeClosesLine,
+  withoutPlanStepsPanel,
+} from "@shared/cards";
 import { ENDED_CLOSE, ENDED_CORNER, endedLineWords } from "@shared/endedCard";
 import type { CardStore } from "../storage/cardStore";
 
@@ -112,7 +118,8 @@ export class EndedCards {
 /**
  * An ended card as the stack draws it: as the captain last saw it, with no
  * actions, no hold, update or merge parts to act on, no line saying what a
- * merge would do, and one Close, as a note's button and in the corner.
+ * merge would do, no steps of a plan to do, and one Close, as a note's button
+ * and in the corner.
  */
 function endedView(card: Card): Card {
   const {
@@ -129,7 +136,7 @@ function endedView(card: Card): Card {
   } = card;
   return {
     ...rest,
-    body: withoutMergeClosesLine(rest.body),
+    body: withoutPlanStepsPanel(withoutMergeClosesLine(rest.body)),
     actions: [],
     corner: ENDED_CORNER,
     noteDone: ENDED_CLOSE,

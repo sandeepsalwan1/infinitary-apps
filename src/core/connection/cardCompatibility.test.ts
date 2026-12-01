@@ -555,4 +555,15 @@ describe("plan steps compatibility", () => {
   it("sends a view that lists the change the card as it is", () => {
     expect(sent(true)).toEqual([card]);
   });
+
+  it("sends an older view a shown or past plan card without the host's steps", () => {
+    const every = ["choice-attachments", "sent-pictures", "past-card-task-key"];
+    for (const channel of ["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]) {
+      const older = pastCardFor(channel, card, every) as { body: string };
+      expect(older.body).toBe(
+        "<p>Two parts, then the release.</p><details><summary>Why</summary></details>",
+      );
+      expect(pastCardFor(channel, card, [...every, "plan-steps-in-body"])).toEqual(card);
+    }
+  });
 });
