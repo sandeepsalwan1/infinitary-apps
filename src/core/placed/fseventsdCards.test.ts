@@ -51,13 +51,15 @@ describe("file change service restart card", () => {
     const cards: Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0][] = [];
     const requested: string[] = [];
     let inFrontOfMac = false;
+    let now = 0;
     const notices = new FseventsdCards({
       raise: (card) => cards.push(card),
       chosen: () => undefined,
+      now: () => now,
       inFrontOf: (computerId) => inFrontOfMac && computerId === "work-mac",
       restart: async (computerId) => {
         if (computerId) requested.push(computerId);
-        return "requested";
+        return { status: "requested", footprintBytes: 80 * 1024 ** 3 };
       },
     });
     notices.observe(view(before));
@@ -68,17 +70,24 @@ describe("file change service restart card", () => {
     expect(offer?.body).toContain("open Terminal on that Mac");
     await expect(notices.start(offer?.id)).rejects.toThrow("Work Mac");
     expect(requested).toEqual([]);
+    notices.observe(view({ ...before, footprintBytes: 79 * 1024 ** 3 }));
+    expect(cards.at(-1)).toMatchObject({ id: offer?.id });
+    expect(cards.at(-1)?.body).toContain("79 GB");
     inFrontOfMac = true;
     await notices.start(offer?.id);
     expect(requested).toEqual(["work-mac"]);
     notices.observe(view(before));
     expect(cards.at(-1)?.title).toBe(offer?.title);
+    now += 180_000;
+    notices.observe({ computers: [] });
+    expect(cards.at(-1)?.body).toContain("couldn’t confirm the restart");
+    expect(cards.at(-1)?.actions).toEqual([]);
     notices.observe(view(after));
     expect(cards.at(-1)).toMatchObject({
       id: offer?.id,
-      title: "75 GB reclaimed on Work Mac",
+      title: "80 GB reclaimed on Work Mac",
       actions: [],
     });
-    expect(cards.at(-1)?.body).toContain("from 75 GB to 3.4 MB");
+    expect(cards.at(-1)?.body).toContain("from 80 GB to 3.4 MB");
   });
 });

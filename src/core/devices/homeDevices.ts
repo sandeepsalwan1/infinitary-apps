@@ -798,11 +798,9 @@ export async function startHomeDevices(options: {
             );
           const ids: (string | null)[] = macs.map((mac) => mac.id);
           if (hostPlatform() === "darwin") ids.push(null);
-          if (ids.length) {
-            void Promise.all(ids.map((id) => computerResources.refresh(id))).then(() =>
-              observePressure(computerResourceFeed.snapshot()),
-            );
-          }
+          void Promise.all(ids.map((id) => computerResources.refresh(id))).then(() =>
+            observePressure(computerResourceFeed.snapshot()),
+          );
         });
       }
       ticker.register("device-reach", TICK_PERIOD_MS, () => {

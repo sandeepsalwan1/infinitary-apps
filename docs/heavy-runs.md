@@ -102,7 +102,7 @@ Its end queues one first-mate wake that asks for no card (`memory-warning-ended`
 A line is written only when its wake was queued, so a restart cannot repeat one.
 Open warnings and their ends are read back from the inbox's once-names after a restart, and an open warning's quiet stretch starts again at the restart, since not knowing is not recovery.
 The line names unresolved leftovers recorded at finished tasks' closes on that computer, when present, with current use explicitly unknown; otherwise it names the largest measured open-task share or the programs not linked to open tasks.
-If macOS reports that fseventsd exceeds 1 GB, the line names that measured footprint rather than implying that the unlinked resident-memory total is one process.
+If macOS reports that fseventsd exceeds 1 GB, the line names that measured footprint in place of the generic unlinked-program attribution, while retaining any recorded leftovers or measured open-task share.
 The wake keeps every measured task share separate from the recorded close outcomes.
 It also carries what finished tasks left on that computer, when the list names anything (`docs/leftover-programs.md`, "What a close leaves").
 When a finished task's run still counts as running in a computer's line while another run waits there, the first mate hears it once for that run (`line-blocked`, `LineBlocked` in `src/core/placed/leftBehindNotices.ts`), with the same list; this reads the line facts the resource feed already carries and stops nothing.

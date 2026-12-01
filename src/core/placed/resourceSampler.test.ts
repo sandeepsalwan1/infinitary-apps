@@ -23,16 +23,25 @@ describe("ResourceSampler awaits the memory read", () => {
         times: { user: 1, nice: 0, sys: 1, idle: idle++, irq: 0 },
       },
     ];
-    const observation = await new ResourceSampler({
+    let completeProbe: () => void = () => {};
+    const pendingProbe = new Promise<undefined>((resolve) => {
+      completeProbe = () => resolve(undefined);
+    });
+    const sampler = new ResourceSampler({
       memory: async () => memory,
+      fseventsd: () => pendingProbe,
       cpus: cpu,
       now: () => clock,
       wait: async (ms) => {
         clock += ms;
       },
-    }).read();
-    expect(observation.status).toBe("sampled");
-    if (observation.status === "sampled") expect(observation.memory).toEqual(memory);
+    });
+    try {
+      // INF-8106's daemon sensor is optional: a blocked probe must not hold the resource sample.
+      expect(await sampler.read()).toMatchObject({ status: "sampled", memory });
+    } finally {
+      completeProbe();
+    }
   });
 });
 

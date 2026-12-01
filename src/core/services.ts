@@ -1353,8 +1353,13 @@ export async function createServices(
     homeName: sourceComputer,
     raise: (card, options) => supervisor.cards.hostCards.raiseHostCard(card, options),
     chosen: (id) => supervisor.cards.chosenAction(id),
+    withdraw: (id) =>
+      supervisor.cards.hostCards.withdrawHostCard(id, "file change service reading ended"),
     inFrontOf: (computerId) => {
-      if (askedFromTheCommand() || (standIns.isolatedResources && !standIns.fseventsdFixture))
+      if (
+        askedFromTheCommand() ||
+        (computerId === null && standIns.isolatedResources && !standIns.fseventsdFixture)
+      )
         return false;
       const view = askingView();
       const device = view
@@ -1366,13 +1371,14 @@ export async function createServices(
     },
     restart: async (computerId, { pid, started }) => {
       if (computerId === null) {
-        if (standIns.isolatedResources) return standIns.fseventsdFixture ? "requested" : "failed";
-        return requestFseventsdRestart({ pid, started });
+        if (standIns.isolatedResources && !standIns.fseventsdFixture) return "failed";
+        return requestFseventsdRestart({ pid, started }, standIns.fseventsdFixture);
       }
       const raw = await workDevices.ask(computerId, FSEVENTSD_RESTART_ORDER, [{ pid, started }]);
       return fseventsdRestartResultSchema.parse(raw);
     },
   });
+  fileEvents.restore(supervisor.cards.values());
   supervisor.hostOps.setFseventsd(fileEvents);
   attachComputerNotices(homeDevices, {
     tasks,
@@ -1381,6 +1387,7 @@ export async function createServices(
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
     inbox,
     observeDaemon: (view) => fileEvents.observe(view),
+    onHomeMac: (id) => homeDevices.pairing.onThisMac(id),
     broadcast: broadcastEvent,
   });
   // The freeze recorder, in alpha builds only (docs/freeze-recorder.md).

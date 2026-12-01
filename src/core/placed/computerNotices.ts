@@ -33,6 +33,7 @@ export function attachComputerNotices(
     inbox: Pick<InboxStore, "wokenNames" | "recordOnce">;
     broadcast: (event: FmEvent) => void;
     observeDaemon?: (view: ComputerResourcesView) => void;
+    onHomeMac?: (computerId: string) => boolean;
   },
 ): void {
   const { tasks, inbox } = options;
@@ -78,8 +79,11 @@ export function attachComputerNotices(
   const heardDaemon = new Set(heard(fseventsdPrefix));
   const lineBlocked = new LineBlocked({ finished, leftBehind, notify: options.notify });
   const observe = (view: ComputerResourcesView): void => {
-    options.observeDaemon?.(view);
-    for (const { computerId, label, reading } of view.computers) {
+    const computers = view.computers.filter(
+      ({ computerId }) => computerId === null || !options.onHomeMac?.(computerId),
+    );
+    options.observeDaemon?.({ computers });
+    for (const { computerId, label, reading } of computers) {
       if (reading.status !== "fresh") continue;
       const {
         fseventsd: daemon,

@@ -1101,9 +1101,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         return resources.readDisk(receipt);
       }
       if (channel === FSEVENTSD_RESTART_ORDER) {
-        if (isolatedResources) return fileEventsFixture ? "requested" : "failed";
+        if (isolatedResources && !fileEventsFixture) return "failed";
         const [expected] = resourceOrders[FSEVENTSD_RESTART_ORDER].request.parse(args);
-        return requestFseventsdRestart(expected);
+        return requestFseventsdRestart(expected, fileEventsFixture);
       }
       if (channel === RESOURCE_ORDER) {
         const [receipt] = resourceOrders[RESOURCE_ORDER].request.parse(args);

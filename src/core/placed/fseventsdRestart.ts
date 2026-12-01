@@ -1,9 +1,13 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { FSEVENTSD_NOTICE_BYTES, type FseventsdReading } from "@shared/resources";
+import {
+  FSEVENTSD_NOTICE_BYTES,
+  type FseventsdReading,
+  type FseventsdRestartResult,
+} from "@shared/resources";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
-import { FSEVENTSD_PATH, readFseventsd } from "./fseventsdReading";
+import { FSEVENTSD_PATH, fseventsdFixture, readFseventsd } from "./fseventsdReading";
 
 const exec = promisify(execFile);
 // i18n-exempt: AppleScript calls the system-owned prompt.
@@ -24,6 +28,7 @@ export function sameFseventsd(
 
 const macRestartTools = {
   ps: "/bin/ps",
+  top: "/usr/bin/top",
   sample: "/usr/bin/sample",
   signal: "/bin/kill",
   sampleDirectory: "/private/var/tmp/infinitary-fseventsd.XXXXXXXX",
@@ -51,21 +56,23 @@ export function fseventsdRestartCommand(
   const script = [
     "export LC_ALL=C TZ=UTC",
     `check() { [ "$(${quote(tools.ps)} -ww -p ${pid} -o lstart=,ppid=,uid=,comm= | /usr/bin/awk '{$1=$1; print}')" = ${quote(stamp)} ]; }`,
-    "check || exit 2",
+    `footprint() { ${quote(tools.top)} -l 1 -pid ${pid} -stats pid,command,mem | /usr/bin/awk -v pid=${pid} '$1 == pid && $2 == "fseventsd" && $3 ~ /^[0-9]+([.][0-9]+)?[BKMGT][+-]?$/ { unit = $3; sub(/[+-]$/, "", unit); unit = substr(unit, length(unit)); bytes = ($3 + 0) * (1024 ^ (index("BKMGT", unit) - 1)); count++ } END { if (count == 1 && bytes > ${FSEVENTSD_NOTICE_BYTES}) printf "%.0f", bytes; else exit 1 }'; }`,
+    "check && footprint >/dev/null || exit 2",
     "umask 077",
     `dir=$(/usr/bin/mktemp -d ${quote(tools.sampleDirectory)}) || exit 3`,
     `${quote(tools.sample)} ${pid} 10 10 -file "$dir/fseventsd.sample.txt" >/dev/null 2>&1 && [ -s "$dir/fseventsd.sample.txt" ] || exit 3`,
-    "check || exit 2",
-    `${quote(tools.signal)} -TERM ${pid}`,
+    "bytes=$(footprint) && check || exit 2",
+    `${quote(tools.signal)} -TERM ${pid} && printf '%s' "$bytes"`,
   ].join("; ");
   return `/bin/sh -c ${quote(script)}`;
 }
 
 export async function requestFseventsdRestart(
   expected: Pick<FseventsdReading, "pid" | "started">,
-): Promise<"requested" | "changed" | "cancelled" | "failed"> {
+  fixture?: string,
+): Promise<FseventsdRestartResult> {
   if (hostPlatform() !== "darwin") return "failed";
-  const current = await readFseventsd();
+  const current = await (fixture ? fseventsdFixture(fixture)() : readFseventsd());
   if (
     !current ||
     !sameFseventsd(current, expected) ||
@@ -73,11 +80,21 @@ export async function requestFseventsdRestart(
   )
     return "changed";
   try {
-    await exec("/usr/bin/osascript", ["-e", OS_AUTHORIZATION, fseventsdRestartCommand(current)], {
+    // Isolated builds exercise the native script handoff with no administrator prompt or daemon signal.
+    const script = fixture
+      ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
+      : OS_AUTHORIZATION;
+    const command = fixture
+      ? `/usr/bin/printf %s ${current.footprintBytes}`
+      : fseventsdRestartCommand(current);
+    const { stdout } = await exec("/usr/bin/osascript", ["-e", script, command], {
       env: hostEnv(),
       maxBuffer: 32_768,
     });
-    return "requested";
+    const footprintBytes = Number(stdout.trim());
+    return Number.isSafeInteger(footprintBytes) && footprintBytes > FSEVENTSD_NOTICE_BYTES
+      ? { status: "requested", footprintBytes }
+      : "failed";
   } catch (error) {
     return error &&
       typeof error === "object" &&

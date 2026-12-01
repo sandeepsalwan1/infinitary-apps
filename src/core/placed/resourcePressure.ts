@@ -244,11 +244,14 @@ export function pressureLine(
   recordedLeftovers: PressureLeftover[] = [],
   daemon?: FseventsdReading,
 ): string {
-  const heading = `${label} · Memory pressure ${pressure}`;
-  if (daemon && daemon.footprintBytes > FSEVENTSD_NOTICE_BYTES) {
-    const size = formatNumber(daemon.footprintBytes / 1024 ** 3, { maximumFractionDigits: 2 });
-    return m.fseventsdPressureLine({ heading, size });
-  }
+  const pressureHeading = `${label} · Memory pressure ${pressure}`;
+  const runaway = daemon && daemon.footprintBytes > FSEVENTSD_NOTICE_BYTES;
+  const heading = runaway
+    ? m.fseventsdPressureLine({
+        heading: pressureHeading,
+        size: formatNumber(daemon.footprintBytes / 1024 ** 3, { maximumFractionDigits: 2 }),
+      })
+    : pressureHeading;
   if (recordedLeftovers.length) {
     const names = recordedLeftovers.map((leftover) => {
       const kept = leftoversKept(leftover.report);
@@ -268,7 +271,7 @@ export function pressureLine(
     undefined,
   );
   if (!other) return `${heading} · Task use unavailable`;
-  if (other.residentBytes > (top?.residentBytes ?? 0))
+  if (!runaway && other.residentBytes > (top?.residentBytes ?? 0))
     return `${heading} · Programs not linked to open tasks use the most: ${taskResourceWords(other)}`;
   if (!top) return heading;
   const who = tasks.length === 1 ? top.key : `${top.key} uses the most of ${tasks.length} tasks`;

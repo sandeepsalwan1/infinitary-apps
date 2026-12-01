@@ -2061,7 +2061,7 @@
         {
           "from": "checking",
           "to": "unconfirmed",
-          "why": "the reading still shows the same copy after the confirmation window",
+          "why": "no replacement is measured during the confirmation window",
           "by": "placed"
         },
         {

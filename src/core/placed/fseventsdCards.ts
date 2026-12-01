@@ -19,7 +19,10 @@ type Incident = {
   name: string;
   before: FseventsdReading;
   swap?: number;
-  state: "ready" | "asking" | FseventsdRestartResult;
+  state: "ready" | "asking" | "requested" | Exclude<FseventsdRestartResult, object>;
+  available: boolean;
+  replacement?: FseventsdReading;
+  restartFootprint?: number;
   deadline?: number;
 };
 
@@ -37,6 +40,8 @@ export class FseventsdCards {
     private readonly options: {
       raise: (card: CardInput, options?: { note?: boolean }) => void;
       chosen: (id: string) => string | undefined;
+      withdraw?: (id: string) => void;
+      now?: () => number;
       restart: (
         computerId: ComputerId,
         expected: FseventsdReading,
@@ -46,27 +51,65 @@ export class FseventsdCards {
     },
   ) {}
 
+  restore(cards: Iterable<Card>): void {
+    for (const card of cards) {
+      if (
+        card.author === "host" &&
+        card.id.startsWith("file-events:") &&
+        (card.actions.some(
+          (action) => action.effect?.kind === "host" && action.effect.op === FSEVENTSD_RESTART_OP,
+        ) ||
+          card.body.includes('role="status"'))
+      )
+        this.options.withdraw?.(card.id);
+    }
+  }
+
+  private now(): number {
+    return (this.options.now ?? (() => performance.now()))();
+  }
+
   observe({ computers }: ComputerResourcesView): void {
+    const fresh = new Set<ComputerId>();
     for (const { computerId, label, reading } of computers) {
       if (reading.status !== "fresh") continue;
       const { fseventsd, memory } = reading.observation;
       if (!fseventsd) continue;
+      fresh.add(computerId);
       const old = this.incidents.get(computerId);
       if (old && !sameFseventsd(old.before, fseventsd)) {
-        this.incidents.delete(computerId);
-        if (this.options.chosen(old.id) !== "later") this.recovered(old, fseventsd);
-      }
-      if (
-        old?.state === "requested" &&
-        sameFseventsd(old.before, fseventsd) &&
-        old.deadline !== undefined &&
-        performance.now() >= old.deadline
-      ) {
-        old.state = "failed";
-        this.offer(old);
-      }
-      if (this.incidents.has(computerId) || fseventsd.footprintBytes <= FSEVENTSD_NOTICE_BYTES)
+        if (old.state === "asking") {
+          old.replacement = fseventsd;
+          continue;
+        }
+        this.finish(old, fseventsd);
+      } else if (old) {
+        if (old.state === "requested") continue;
+        if (old.state === "asking") continue;
+        if (fseventsd.footprintBytes <= FSEVENTSD_NOTICE_BYTES) {
+          if (old.state === "ready" || old.state === "changed" || old.state === "cancelled") {
+            this.incidents.delete(computerId);
+            this.options.withdraw?.(old.id);
+          } else if (old.available) {
+            old.available = false;
+            this.offer(old);
+          }
+          continue;
+        }
+        const swap = memory.swapUsedBytes;
+        const updated =
+          !old.available ||
+          old.before.footprintBytes !== fseventsd.footprintBytes ||
+          old.before.compressedBytes !== fseventsd.compressedBytes ||
+          old.before.cpuPercent !== fseventsd.cpuPercent ||
+          old.swap !== swap;
+        old.available = true;
+        old.before = fseventsd;
+        old.swap = swap;
+        if (updated && this.options.chosen(old.id) !== "later") this.offer(old);
         continue;
+      }
+      if (fseventsd.footprintBytes <= FSEVENTSD_NOTICE_BYTES) continue;
       const id = `file-events:${computerId ?? "home"}:${fseventsd.pid}:${fseventsd.started}`;
       if (this.options.chosen(id) === "later") continue;
       const incident: Incident = {
@@ -76,16 +119,41 @@ export class FseventsdCards {
         before: fseventsd,
         swap: memory.swapUsedBytes,
         state: "ready",
+        available: true,
       };
       this.incidents.set(computerId, incident);
       this.offer(incident);
     }
+    for (const incident of this.incidents.values()) {
+      if (
+        incident.state === "requested" &&
+        incident.deadline !== undefined &&
+        this.now() >= incident.deadline
+      ) {
+        incident.state = "failed";
+        incident.available = false;
+        this.offer(incident);
+      } else if (
+        !fresh.has(incident.computerId) &&
+        incident.available &&
+        incident.state !== "asking" &&
+        incident.state !== "requested"
+      ) {
+        incident.available = false;
+        this.offer(incident);
+      }
+    }
+  }
+
+  private finish(incident: Incident, next: FseventsdReading): void {
+    this.incidents.delete(incident.computerId);
+    if (this.options.chosen(incident.id) !== "later") this.recovered(incident, next);
   }
 
   /** Refuse before the card closes if its button cannot show the prompt where it was pressed. */
   check(id: string | undefined): void {
     const incident = this.lookup(id);
-    if (!incident || incident.state === "asking" || incident.state === "requested")
+    if (!incident?.available || incident.state === "asking" || incident.state === "requested")
       throw new Error(m.fseventsdReadingChanged());
     if (!this.options.inFrontOf(incident.computerId))
       throw new Error(m.fseventsdTerminal({ computer: incident.name }));
@@ -101,8 +169,18 @@ export class FseventsdCards {
       .restart(incident.computerId, incident.before)
       .catch((): FseventsdRestartResult => "failed");
     if (this.incidents.get(incident.computerId) !== incident) return;
-    incident.state = state;
-    if (state === "requested") incident.deadline = performance.now() + 3 * 60_000;
+    if (typeof state === "object") {
+      incident.restartFootprint = state.footprintBytes;
+      incident.state = state.status;
+      incident.deadline = this.now() + 3 * 60_000;
+    } else {
+      incident.state = state;
+      if (state === "changed") incident.available = false;
+    }
+    if (incident.replacement) {
+      this.finish(incident, incident.replacement);
+      return;
+    }
     this.offer(incident);
   }
 
@@ -111,7 +189,7 @@ export class FseventsdCards {
   }
 
   private offer(incident: Incident): void {
-    const { id, name, before, swap, state } = incident;
+    const { id, name, before, swap, state, available } = incident;
     const text = escapeHtml;
     const title = m.fseventsdTitle({ computer: name });
     const size = footprint(before.footprintBytes);
@@ -131,40 +209,48 @@ export class FseventsdCards {
               ? m.fseventsdReadingChanged()
               : state === "failed"
                 ? m.fseventsdUnconfirmed()
-                : undefined;
+                : !available
+                  ? m.fseventsdReadingChanged()
+                  : undefined;
     const pending = state === "asking" || state === "requested";
-    const body = `<section class="inf-panel" style="margin-block-end:var(--space-3)"><p><strong><mark class="inf-mono" style="font-size:var(--text-xl)">${text(size)}</mark></strong> ${text(m.fseventsdHeld())}</p><p class="inf-muted">${facts.map(text).join(" · ")}</p></section><p>${text(m.fseventsdOffer())}</p>${status ? `<p role="status">${text(status)}</p>` : ""}<details><summary>${text(m.fseventsdTerminalTitle())}</summary><p>${text(m.fseventsdTerminal({ computer: name }))}</p><p style="overflow-wrap:anywhere"><code>/usr/bin/sudo ${text(fseventsdRestartCommand(before))}</code></p></details>`;
+    const terminal =
+      available && !pending
+        ? `<details><summary>${text(m.fseventsdTerminalTitle())}</summary><p>${text(m.fseventsdTerminal({ computer: name }))}</p><p style="overflow-wrap:anywhere"><code>/usr/bin/sudo ${text(fseventsdRestartCommand(before))}</code></p></details>`
+        : "";
+    const body = `<section class="inf-panel" style="margin-block-end:var(--space-3)"><p><strong><mark class="inf-mono" style="font-size:var(--text-xl)">${text(size)}</mark></strong> ${text(m.fseventsdHeld())}</p><p class="inf-muted">${facts.map(text).join(" · ")}</p></section><p>${text(m.fseventsdOffer())}</p>${status ? `<p role="status">${text(status)}</p>` : ""}${terminal}`;
     this.options.raise(
       {
         id,
         meta: "Infinitary",
         title,
         body,
-        actions: pending
-          ? []
-          : [
-              {
-                id: "restart",
-                label: m.fseventsdRestart(),
-                default: true,
-                effect: { kind: "host", op: FSEVENTSD_RESTART_OP, arg: id },
-              },
-              { id: "later", label: m.fseventsdLater() },
-            ],
+        actions:
+          pending || !available
+            ? []
+            : [
+                {
+                  id: "restart",
+                  label: m.fseventsdRestart(),
+                  default: true,
+                  effect: { kind: "host", op: FSEVENTSD_RESTART_OP, arg: id },
+                },
+                { id: "later", label: m.fseventsdLater() },
+              ],
       },
-      { note: pending },
+      { note: pending || !available },
     );
   }
 
   private recovered(incident: Incident, next: FseventsdReading): void {
     const { id, name, before } = incident;
-    const reclaimed = before.footprintBytes - next.footprintBytes;
+    const previous = incident.restartFootprint ?? before.footprintBytes;
+    const reclaimed = previous - next.footprintBytes;
     const title =
       reclaimed > 0
         ? m.fseventsdRecovered({ size: footprint(reclaimed), computer: name })
         : m.fseventsdReplaced({ computer: name });
     const result = m.fseventsdAfter({
-      before: footprint(before.footprintBytes),
+      before: footprint(previous),
       after: footprint(next.footprintBytes),
     });
     // Keep the incident ID so choices after recovery still belong to the affected Mac.
