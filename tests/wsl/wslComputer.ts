@@ -18,6 +18,9 @@ import { scratchDir } from "../helpers/scratchDirs";
 /** The computer's standard user, who runs the package's work. */
 export const WORKER = "worker";
 
+/** Ubuntu's PATH for a user's login, as /etc/environment gives it. */
+const SYSTEM_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+
 /** The packages run's files wsl.yml fetched and checked: the Ubuntu package, the AppImage and SHA256SUMS. */
 export function packagesFolder(): string {
   return fromRun("INF_WSL_PACKAGES");
@@ -38,7 +41,8 @@ function fromRun(name: string): string {
  * One phase of scripts/wsl-computer.sh as the worker, as wsl.yml runs it,
  * with `env` added: `join` with INF_WSL_LINK, or `sample`, which exits 3 once
  * the home removed the computer. runuser gives the worker its own HOME and
- * USER; the phase finds the user's systemd itself.
+ * USER; the phase finds the user's systemd itself. The worker gets the
+ * system's own PATH, never the one reaching the stand-in home's Node.
  */
 export function asWorker(
   phase: "join" | "sample",
@@ -48,7 +52,7 @@ export function asWorker(
     "runuser",
     ["-u", WORKER, "--", "bash", fromRun("INF_WSL_SCRIPT"), phase],
     {
-      env: { ...process.env, ...env },
+      env: { ...process.env, PATH: SYSTEM_PATH, ...env },
       encoding: "utf8",
       timeout: 5 * 60_000,
     },

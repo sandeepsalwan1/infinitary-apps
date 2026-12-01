@@ -167,8 +167,11 @@ case "$PHASE" in
     mkdir -p "$STAND_IN"
     # A clone made here has Linux line ends whatever the Windows checkout has.
     # The checkout's files belong to Windows' user, which git refuses to read
-    # as another unless told it is safe.
-    git -c safe.directory='*' clone --quiet --depth 1 "file://$source" "$STAND_IN/source"
+    # as another unless told it is safe. A clone's own `-c` never reaches the
+    # upload-pack it starts for the source, so the setting goes in a config of
+    # the clone's own that both read.
+    printf '[safe]\n\tdirectory = *\n' > "$STAND_IN/clone.gitconfig"
+    GIT_CONFIG_GLOBAL="$STAND_IN/clone.gitconfig" git clone --quiet --depth 1 "file://$source" "$STAND_IN/source"
     cd "$STAND_IN/source"
     export FETCH_PATIENCE_SECONDS=600
     bash scripts/fetch-without-credential.sh "${INF_WSL_NODE_URL:?}" "$STAND_IN/node.tar.xz"
