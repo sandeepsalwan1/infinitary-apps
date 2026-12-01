@@ -29,6 +29,7 @@ import {
   showCard,
   shownCard,
   shownEntry,
+  stageAtRest,
   stagePrepared,
 } from "./stack";
 import { browserView, clickOnPage, closeSite, pageSays, stopTaskBrowsers } from "./taskBrowser";
@@ -490,13 +491,14 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     await expect(shownCard(page, cardTitle)).toBeVisible();
 
     await runFromSearch(app, page, "cards.maximize");
-    await stagePrepared(page);
+    await stageAtRest(page);
     const reply = cardReply(page);
     await reply.field.fill(draft);
     await pressWindowKey(app, "Escape");
     await expect(reply.row.locator(selector)).toBeVisible();
     const body = cardBody(page, cardTitle);
-    await focusFrameAfterStage(page, cardBodyElement(page, cardTitle));
+    await focusOn(prompt);
+    await focusOn(cardBodyElement(page, cardTitle));
     const radio = body.getByRole("radio", { name: "Ready for review" });
     await focusOn(radio);
     await frameHoldsWindowFocus(radio);
