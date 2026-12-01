@@ -300,12 +300,18 @@ export const FRAME_BASE_STYLE = `
      touch with no gap and every line's place is the row's own: --inf-gantt-y is the middle of a row's first line. */
   .inf-plan-parts { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); }
   .inf-plan-parts-k { font-size: var(--text-xs); color: var(--fg-3); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: var(--space-1); }
-  .inf-plan-parts ol { list-style: none; max-width: none; margin: 0; padding: calc(var(--text-xs) * 1.8) 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr); column-gap: var(--space-2); }
-  .inf-plan-parts ol > li { --inf-gantt-y: calc(var(--space-1) + 0.75em); grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding: var(--space-1) 0; line-height: 1.5; }
-  .inf-plan-parts ol > li + li { border-top: 1px solid var(--line-1); }
-  .inf-plan-part-n { min-width: 2ch; text-align: end; font-family: var(--font-mono); font-size: var(--text-xs); line-height: calc(1.5 * var(--text-base)); color: var(--fg-3); }
+  /* A list saved before the chart, on a past card, keeps its two columns. */
+  .inf-plan-parts ol:not(.inf-gantt-rows) { list-style: none; margin: 0; padding: 0; }
+  .inf-plan-parts ol:not(.inf-gantt-rows) > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
+  .inf-plan-parts ol:not(.inf-gantt-rows) > li + li { margin-top: var(--space-2); }
+  .inf-plan-part-n { min-width: 2ch; text-align: end; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-gantt-rows { list-style: none; max-width: none; margin: 0; padding: calc(var(--text-xs) * 1.8) 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr); column-gap: var(--space-2); }
+  .inf-gantt-rows > li { --inf-gantt-y: calc(var(--space-1) + 0.75em); grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding: var(--space-1) 0; line-height: 1.5; }
+  .inf-gantt-rows > li + li { border-top: 1px solid var(--line-1); }
+  .inf-gantt-rows .inf-plan-part-n { line-height: calc(1.5 * var(--text-base)); }
   [data-inf-plan-step] > .inf-plan-part-n { color: var(--captain); text-transform: uppercase; }
-  .inf-plan-parts strong { display: block; color: var(--fg-1); font-weight: 500; }
+  .inf-plan-parts strong { color: var(--fg-1); font-weight: 500; }
+  .inf-gantt-rows > li > div > strong { display: block; }
   .inf-plan-parts p { margin: 0; font-size: var(--text-sm); color: var(--fg-2); }
   .inf-plan-parts ul { margin: 0; padding-inline-start: var(--space-4); font-size: var(--text-sm); color: var(--fg-2); }
   .inf-plan-parts ul > li { margin: 0; }

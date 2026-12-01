@@ -764,6 +764,21 @@ describe("an approved plan's chain", () => {
         "part 1 is approved to merge",
         "part 4 is approved to merge",
       ]);
+      // The screen's bar starts where one of its needs is approved and the other merged, never at
+      // both approvals, which the graph refuses: store and sync at 0, the screen at 1, the export
+      // at its approval 1.6 and the share at 2.2, on a chart 3.2 long.
+      const bars = [
+        ...shownBody(h).matchAll(
+          /<li data-inf-plan-part="([^"]*)".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: ([^;]*);/g,
+        ),
+      ].map((row) => [row[1], row[2]]);
+      expect(bars).toEqual([
+        ["store", "0%"],
+        ["sync", "0%"],
+        ["screen", "31.25%"],
+        ["export", "50%"],
+        ["share", "68.75%"],
+      ]);
 
       const filed = await fileChain(h);
       const id = (part: string) => filed.get(part) as string;
@@ -799,8 +814,10 @@ describe("an approved plan's chain", () => {
         });
       const api = existing("api", "Add the export API");
       const docs = existing("docs", "Document the export API");
+      const audit = existing("audit", "Audit the export API");
       approveMerge(h, api.id);
       approveMerge(h, docs.id);
+      approveMerge(h, audit.id);
       h.tasks.placement.setBuiltOn(docs.id, {
         task: api.key,
         branch: "inf/api",
@@ -818,6 +835,7 @@ describe("an approved plan's chain", () => {
           part("client", [{ on: api.key }]),
           part("panel", [{ on: api.key }, { on: "client" }]),
           part("guide", [{ on: api.key }, { on: docs.key }]),
+          part("summary", [{ on: api.key }, { on: audit.key }]),
         ],
         required_actions: [],
       });
@@ -829,7 +847,18 @@ describe("an approved plan's chain", () => {
         "Starts after all of these:",
         `${api.key} “Add the export API” is approved to merge`,
         `${docs.key} “Document the export API” is approved to merge`,
+        "Starts after all of these, once all but one of those approved to merge have merged:",
+        `${api.key} “Add the export API” is approved to merge`,
+        `${audit.key} “Audit the export API” is approved to merge`,
       ]);
+      // Nothing carries the audit's work, so the chart draws the summary where the API is approved
+      // and the audit merged, the audit's row saying it merges: at 1 on a chart 2.2 long, the
+      // panel's bar ending it.
+      const body = shownBody(h);
+      expect(body).toContain(`>${audit.key} “Audit the export API” merges</span></div>`);
+      expect(body).toMatch(
+        /<li data-inf-plan-part="summary".*?<i class="inf-gantt-bar[^"]*" style="inset-inline-start: 45.45%;/,
+      );
 
       const filed = await fileChain(h);
       const id = (piece: string) => filed.get(piece) as string;

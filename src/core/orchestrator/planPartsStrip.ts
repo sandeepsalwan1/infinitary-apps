@@ -152,6 +152,10 @@ export function planPartsStrip(
     const batched = policiesOf(part)?.delivery.value === "queue-pr";
     const approvals: Approval[] = [];
     const waits: Wait[] = [];
+    // Each wait drawn at an approval, with where it clears once merged instead.
+    const atApproval: { wait: Wait; merged: number }[] = [];
+    // An existing task's outside row, drawn once where its wait clears is known.
+    const tasksOutside: { ref: string; approved: string; merged: string; wait: Wait }[] = [];
     const waitOn = (wait: Wait | undefined) => {
       if (wait) waits.push(wait);
     };
@@ -168,9 +172,11 @@ export function planPartsStrip(
           return saidPart("planNeedPartDone", named(other.id));
         }
         const approval = batched ? approvalOf(need, part) : undefined;
-        waitOn(after(partKey(other.id), approval !== undefined));
+        const wait = after(partKey(other.id), approval !== undefined);
+        waitOn(wait);
         if (!approval) return saidPart("planNeedPartMerged", named(other.id));
         approvals.push(approval);
+        if (wait) atApproval.push({ wait, merged: wait.at - APPROVED_AT + 1 });
         return saidPart("planNeedPartApproved", named(other.id));
       }
       const { said: done, change } = taskDone(need.on);
@@ -179,12 +185,45 @@ export function planPartsStrip(
         change && approval
           ? saidPart("planNeedTaskApproved", { key: change.key || need.on, title: change.title })
           : done;
-      if (approval) approvals.push(approval);
-      waitOn(
-        outside(`task:${need.on}:${words.m}`, saidMark(words as Said), approval ? APPROVED_AT : 1),
-      );
+      const wait = { from: "", at: approval ? APPROVED_AT : 1 };
+      waits.push(wait);
+      tasksOutside.push({
+        ref: need.on,
+        approved: saidMark(words as Said),
+        merged: saidMark(done as Said),
+        wait,
+      });
+      if (approval) {
+        approvals.push(approval);
+        atApproval.push({ wait, merged: 1 });
+      }
       return words;
     });
+    // The graph starts a part at one approval only, the one whose chain
+    // carries the rest; with none such, all but one must merge first, so
+    // the bar starts where the earliest such one is approved with every
+    // other merged.
+    const carried = approvals.some((base) =>
+      approvals.every((other) => other.key === base.key || carries(base, other.key)),
+    );
+    if (approvals.length > 1 && !carried) {
+      const startWith = (kept: (typeof atApproval)[number]) =>
+        Math.max(kept.wait.at, ...atApproval.map((one) => (one === kept ? 0 : one.merged)));
+      const kept = atApproval.reduce((best, one) =>
+        startWith(one) < startWith(best) ? one : best,
+      );
+      for (const one of atApproval) if (one !== kept) one.wait.at = one.merged;
+    }
+    for (const task of tasksOutside) {
+      const merged = task.wait.at === 1;
+      const words = merged ? task.merged : task.approved;
+      const drawn = outside(
+        `task:${task.ref}:${merged ? "merged" : "approved"}`,
+        words,
+        task.wait.at,
+      );
+      task.wait.from = drawn.from;
+    }
     // startPlan files such a part held until its event comes, whatever its needs.
     if (part.waits_for) {
       needs.push(saidPart("planNeedEvent", { event: part.waits_for.why }));
@@ -196,11 +235,6 @@ export function planPartsStrip(
         ),
       );
     }
-    // The graph starts a part at one approval only, the one whose chain
-    // carries the rest; with none such, all but one must merge first.
-    const carried = approvals.some((base) =>
-      approvals.every((other) => other.key === base.key || carries(base, other.key)),
-    );
     const starts = list(
       said("planPartStartsAtApproval"),
       (need) => said("planPartStartsAfter", { need }),
@@ -371,7 +405,7 @@ function chart(unsorted: ChartRow[]): string {
       return `<li data-inf-plan-outside><span class="inf-plan-part-n"></span><div class="inf-plan-part-out">${row.label}</div>${track}</li>`;
     return `<li data-inf-plan-part="${escapeCardText(row.id)}"${row.step ? " data-inf-plan-step" : ""}><span class="inf-plan-part-n">${row.number}</span><div>${row.label}${row.lines}</div>${track}</li>`;
   });
-  return `<ol>${items.join("")}</ol>${saidMark(said("planPartsBarsNote"), "p", 'class="inf-gantt-note"')}`;
+  return `<ol class="inf-gantt-rows">${items.join("")}</ol>${saidMark(said("planPartsBarsNote"), "p", 'class="inf-gantt-note"')}`;
 }
 
 /**

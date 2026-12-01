@@ -68,7 +68,11 @@ export const FRAME_QUESTION_SCRIPT = `  // Moving between the body's questions (
     var group = list[to];
     form.current = group.name;
     var control = landing(group);
+    // A plan's careful ticks are one group that holds every part's row, so a
+    // step there shows the row it lands in (docs/task-graph.md).
     var box = holderOf(control) || control;
+    var row = control.closest("[data-inf-plan-part]");
+    if (row && box.contains(row)) box = row;
     for (var ancestor = box.parentElement; ancestor; ancestor = ancestor.parentElement) if (ancestor.tagName === "DETAILS") ancestor.open = true;
     if (keyboard) control.focus({ preventScroll: true });
     resize();
