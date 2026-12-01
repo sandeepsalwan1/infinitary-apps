@@ -405,7 +405,23 @@ function chart(unsorted: ChartRow[]): string {
       return `<li data-inf-plan-outside><span class="inf-plan-part-n"></span><div class="inf-plan-part-out">${row.label}</div>${track}</li>`;
     return `<li data-inf-plan-part="${escapeCardText(row.id)}"${row.step ? " data-inf-plan-step" : ""}><span class="inf-plan-part-n">${row.number}</span><div>${row.label}${row.lines}</div>${track}</li>`;
   });
-  return `<ol class="inf-gantt-rows">${items.join("")}</ol>${saidMark(said("planPartsBarsNote"), "p", 'class="inf-gantt-note"')}`;
+  // The key names only the marks this chart draws (INF-7986's plan: the
+  // chart's legend words in every language), each beside a small copy of it.
+  const key = [
+    [sorted.some((row) => row.waits.length), "inf-gantt-key-wait", "planPartsKeyWait"],
+    [sorted.some((row) => row.tick), "inf-gantt-key-tick", "planPartsKeyTick"],
+    [sorted.some((row) => row.onlyIf), "inf-gantt-key-if", "planPartsKeyIf"],
+    [sorted.some((row) => row.id === undefined), "inf-gantt-key-outside", "planPartsKeyOutside"],
+  ] as const;
+  const shown = key
+    .filter(([drawn]) => drawn)
+    .map(
+      ([, mark, words]) =>
+        `<span><i class="${mark}" aria-hidden="true"></i>${saidMark(said(words))}</span>`,
+    )
+    .join("");
+  const legend = shown ? `<p class="inf-gantt-key">${shown}</p>` : "";
+  return `<ol class="inf-gantt-rows">${items.join("")}</ol>${legend}${saidMark(said("planPartsBarsNote"), "p", 'class="inf-gantt-note"')}`;
 }
 
 /**

@@ -2940,6 +2940,10 @@ public enum PhoneMessages {
     public static func `planPartsApproveAxis`() -> String { PhoneWords.format("planPartsApproveAxis", []) }
     public static func `planPartsBarsNote`() -> String { PhoneWords.format("planPartsBarsNote", []) }
     public static func `planPartsCareful`() -> String { PhoneWords.format("planPartsCareful", []) }
+    public static func `planPartsKeyIf`() -> String { PhoneWords.format("planPartsKeyIf", []) }
+    public static func `planPartsKeyOutside`() -> String { PhoneWords.format("planPartsKeyOutside", []) }
+    public static func `planPartsKeyTick`() -> String { PhoneWords.format("planPartsKeyTick", []) }
+    public static func `planPartsKeyWait`() -> String { PhoneWords.format("planPartsKeyWait", []) }
     public static func `planPartsLead`() -> String { PhoneWords.format("planPartsLead", []) }
     public static func `planStepAsksAfter`(`need`: String) -> String { PhoneWords.format("planStepAsksAfter", [`need`]) }
     public static func `planStepAsksAfterAll`() -> String { PhoneWords.format("planStepAsksAfterAll", []) }
@@ -8293,6 +8297,10 @@ extension PhoneWords {
         "planPartsApproveAxis": [],
         "planPartsBarsNote": [],
         "planPartsCareful": [],
+        "planPartsKeyIf": [],
+        "planPartsKeyOutside": [],
+        "planPartsKeyTick": [],
+        "planPartsKeyWait": [],
         "planPartsLead": [],
         "planStepAsksAfter": ["need"],
         "planStepAsksAfterAll": [],

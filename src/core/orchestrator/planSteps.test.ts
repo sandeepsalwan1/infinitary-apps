@@ -81,6 +81,10 @@ const strip = (body: string) => {
   );
 };
 
+/** The chart's key: the words naming each mark it draws, in order. */
+const chartKey = (body: string) =>
+  lines(body.match(/<p class="inf-gantt-key">.*?<\/p>/)?.[0] ?? "");
+
 describe("a plan's steps for the captain", () => {
   const endFirstmateTurn = (h: Awaited<ReturnType<typeof plannerWithPlanCard>>) =>
     h.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
@@ -648,6 +652,8 @@ describe("an approved plan's chain", () => {
       ]);
       expect(strip(body)).toContain(`<strong>${SIGN_IN.title}</strong>`);
       expect(strip(body)).toContain(`<strong>${STEP.title}</strong>`);
+      // INF-7986's plan asks the chart's legend words: this chart draws only waits.
+      expect(chartKey(body)).toEqual(["Waits for"]);
       // The same facts in another language, as the Mac and the phone word them.
       expect(lines(inLanguage("de", () => wordSaidMarks(strip(body)))).slice(3)).toEqual([
         "Startet, sobald all das erledigt ist:",
@@ -779,6 +785,7 @@ describe("an approved plan's chain", () => {
         ["export", "50%"],
         ["share", "68.75%"],
       ]);
+      expect(chartKey(shownBody(h))).toEqual(["Waits for", "Approved to merge"]);
 
       const filed = await fileChain(h);
       const id = (part: string) => filed.get(part) as string;

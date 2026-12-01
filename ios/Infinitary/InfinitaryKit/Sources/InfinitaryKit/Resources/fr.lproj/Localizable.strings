@@ -2817,6 +2817,10 @@
 "planPartsApproveAxis" = "Vous approuvez";
 "planPartsBarsNote" = "Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.";
 "planPartsCareful" = "Revue minutieuse";
+"planPartsKeyIf" = "Seulement si vous le choisissez";
+"planPartsKeyOutside" = "Hors du plan";
+"planPartsKeyTick" = "Approuvé pour la fusion";
+"planPartsKeyWait" = "Attend";
 "planPartsLead" = "Quand chaque partie et chaque étape démarre";
 "planStepAsksAfter" = "Vous sollicite quand %1$@";
 "planStepAsksAfterAll" = "Vous sollicite quand tout ceci est fait :";

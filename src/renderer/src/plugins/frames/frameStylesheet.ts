@@ -329,6 +329,14 @@ export const FRAME_BASE_STYLE = `
   .inf-gantt-to { bottom: auto; height: var(--inf-gantt-y); }
   .inf-gantt-h { top: var(--inf-gantt-y); height: 0; border-top: 1px dashed var(--fg-3); }
   .inf-gantt-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--fg-3); }
+  /* The chart's key: each mark it draws, small, beside its words. */
+  .inf-plan-parts .inf-gantt-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--fg-3); }
+  .inf-gantt-key > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .inf-gantt-key i { display: inline-block; box-sizing: border-box; }
+  .inf-gantt-key-wait { width: 14px; height: 0; border-top: 1px dashed var(--fg-3); }
+  .inf-gantt-key-tick { width: 2px; height: 12px; background: var(--fg-2); }
+  .inf-gantt-key-if { width: 18px; height: 10px; border: 1px dashed var(--line-2); border-radius: var(--radius-s); background: var(--bg-3); }
+  .inf-gantt-key-outside { width: 8px; height: 8px; margin-inline: 1px; background: var(--fg-2); transform: rotate(45deg); }
   /* A plan card's steps only the captain can do, beside its chart (planStepsPanel): the after-merge strip's look. */
   .inf-plan-steps { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-m); color: var(--fg-2); }
   .inf-plan-steps p { margin: 0; }
