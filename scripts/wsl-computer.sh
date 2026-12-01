@@ -352,8 +352,18 @@ case "$PHASE" in
   keep)
     set -e
     kept="${INF_WSL_KEPT:?}"
+    stage="$(mktemp -d)"
+    trap 'rm -rf "$stage"' EXIT
+    cp -r "$EVIDENCE/." "$stage/"
+    # Windows cannot read a Linux link, such as an enabled unit's, and the
+    # upload stops at one: each becomes a file naming where it pointed.
+    find "$stage" -type l -print0 | while IFS= read -r -d '' link; do
+      target="$(readlink "$link")"
+      rm "$link"
+      printf 'link to %s\n' "$target" > "$link"
+    done
     mkdir -p "$kept"
-    cp -r "$EVIDENCE/." "$kept/"
+    cp -r "$stage/." "$kept/"
     say "kept: $(find "$kept" -type f | wc -l | tr -d ' ') files"
     ;;
 
