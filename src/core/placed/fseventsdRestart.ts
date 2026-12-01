@@ -52,11 +52,13 @@ export function fseventsdRestartCommand(
     throw new Error("Invalid fseventsd identity");
   const [weekday, day, month, year, time] = new Date(started).toUTCString().split(" ");
   const stamp = `${weekday?.slice(0, -1)} ${month} ${Number(day)} ${time} ${year} 1 0 ${FSEVENTSD_PATH}`;
+  // Only explicit pre-signal branches can acknowledge that nothing was stopped.
+  // i18n-exempt: shell code emits a typed response token for the native caller.
+  const changed = nativeResult ? "printf %s changed; exit 0" : "exit 2";
+  // i18n-exempt: shell code emits a typed response token for the native caller.
+  const failed = nativeResult ? "printf %s failed; exit 0" : "exit 3";
   // Verify the system executable, owner, parent and birth both before and after the sample.
   // i18n-exempt: a machine-readable command for the system shell, including the Terminal fallback.
-  // Only explicit pre-signal branches can acknowledge that nothing was stopped.
-  const changed = nativeResult ? "printf %s changed; exit 0" : "exit 2";
-  const failed = nativeResult ? "printf %s failed; exit 0" : "exit 3";
   const script = [
     "export LC_ALL=C TZ=UTC",
     `check() { [ "$(${quote(tools.ps)} -ww -p ${pid} -o lstart=,ppid=,uid=,comm= | /usr/bin/awk '{$1=$1; print}')" = ${quote(stamp)} ]; }`,
