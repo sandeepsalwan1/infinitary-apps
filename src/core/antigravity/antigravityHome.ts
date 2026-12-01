@@ -27,6 +27,7 @@ export class AntigravityHome {
   private allowance: AntigravityAllowance | undefined;
   private quota: Pick<QuotaService, "latest" | "refresh"> | undefined;
   private noteCutOff: ((accountId: string, cutOff: CutOff) => void) | undefined;
+  private seatWithheld: () => readonly string[] = () => [];
 
   /** Stand-ins for the program a test plays: its conversations and its usage report. */
   constructor(
@@ -77,7 +78,13 @@ export class AntigravityHome {
       },
       onTurn: (running) => this.allowance?.onTurn(running),
       onCutOff: (accountId, cutOff) => this.noteCutOff?.(accountId, cutOff),
+      seatWithheld: () => this.seatWithheld(),
     });
+  }
+
+  /** The labels of words from outside the first mate's seat never receives (`withoutKeptWords`). */
+  withholdFromSeat(labels: () => readonly string[]): void {
+    this.seatWithheld = labels;
   }
 
   /**

@@ -50,6 +50,7 @@ import {
 import { AcpToolServer } from "./acpToolServer";
 import { resolveAgyExecutable } from "./agyExecutable";
 import { AntigravityRecord } from "./antigravityRecord";
+import { withoutKeptAnswers, withoutKeptWords } from "./seatOutsideWords";
 
 /**
  * One Antigravity crewmate's conversation, run by the Antigravity program
@@ -244,6 +245,11 @@ export type AntigravitySessionDeps = {
    * the account is withheld as a failed turn's cut-off would withhold it.
    */
   onCutOff?: (accountId: string, cutOff: CutOff) => void;
+  /**
+   * The fence labels of words the seat never receives, read at each send:
+   * the kinds the app keeps for a while (`IntegrationsService.kept`).
+   */
+  seatWithheld?: () => readonly string[];
 };
 
 /**
@@ -377,7 +383,11 @@ export class AntigravitySession implements ModelSession {
     private resumeId: string | undefined,
     private readonly deps: AntigravitySessionDeps,
   ) {
-    this.toolServer = new AcpToolServer(spec.tools);
+    this.toolServer = new AcpToolServer(
+      spec.builtins === "none"
+        ? spec.tools.map((tool) => withoutKeptAnswers(tool, this.withheld))
+        : spec.tools,
+    );
     this.own = new Set(spec.tools.map((tool) => tool.name));
     this.instructions = spec.instructions.served;
     let resolve!: () => void;
@@ -419,6 +429,9 @@ export class AntigravitySession implements ModelSession {
   private get seat(): boolean {
     return this.spec.builtins === "none";
   }
+
+  /** The labels the seat never receives now (`AntigravitySessionDeps.seatWithheld`). */
+  private readonly withheld = (): readonly string[] => this.deps.seatWithheld?.() ?? [];
 
   private get openWaitMs(): number {
     return this.deps.openWaitMs ?? OPEN_WAIT_MS;
@@ -1197,7 +1210,7 @@ export class AntigravitySession implements ModelSession {
     try {
       answer = await live.acp.request("session/prompt", {
         sessionId: live.sessionId,
-        prompt: blocks,
+        prompt: this.seat ? blocks.map((block) => seatBlock(block, this.withheld())) : blocks,
       });
     } catch (caught) {
       sent.answered = true;
@@ -1489,6 +1502,16 @@ function promptBlocks(text: string, images?: SessionImage[]): Record<string, unk
       mimeType: image.mimeType,
     })),
   ];
+}
+
+/** A block as the seat may receive it (`withoutKeptWords`). */
+function seatBlock(
+  block: Record<string, unknown>,
+  labels: readonly string[],
+): Record<string, unknown> {
+  return typeof block.text === "string"
+    ? { ...block, text: withoutKeptWords(block.text, labels) }
+    : block;
 }
 
 /** Two answers' usage added up; a prompt cut short by a steer reports none. */

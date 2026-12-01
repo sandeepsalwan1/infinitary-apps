@@ -1,16 +1,19 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fenced, fencedAnswer } from "@shared/outsideData";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { GOOGLE_DATA_FENCE } from "../integrations/providers/google/googleIntegration";
+import { READER_DATA_LABEL, readerDataAnswer } from "../orchestrator/readerData";
 import { seatSessionSpec } from "../orchestrator/seat";
 import { appPathsFor } from "../paths";
 import { buildFirstmateSystemPrompt } from "../pi/piResources";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
 import type { ModelSession, SessionEvent, SessionResume, SessionSpec } from "../session/session";
-import { boundTool } from "../session/tools";
+import { type BoundTool, boundTool } from "../session/tools";
 import {
   ANTIGRAVITY_PERSONAL_OFF,
   ANTIGRAVITY_SEAT_AGENT,
@@ -67,7 +70,12 @@ const noteTool = boundTool({
   run: ({ text }) => ({ text: `Noted: ${text}` }),
 });
 
-function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"], tools = [noteTool]) {
+function setUp(
+  scenario: AgyScenario,
+  bounds?: SessionSpec["bounds"],
+  tools: BoundTool[] = [noteTool],
+  withheld: readonly string[] = [],
+) {
   const home = scratchDir("infinitary-antigravity-seat-");
   const paths = appPathsFor(home);
   // The seat's neutral folder, which the app makes before the seat opens.
@@ -88,6 +96,7 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"], tools = [n
     seatHome: paths.firstmateAntigravityDir,
     launch: () => ({ command: process.execPath, args: [STAND_IN, scenarioPath, logPath] }),
     onCutOff: (accountId, cutOff) => cutOffs.push({ accountId, cutOff }),
+    seatWithheld: () => withheld,
   });
   const cutOffs: { accountId: string; cutOff: unknown }[] = [];
   const seat = seatSessionSpec({
@@ -577,6 +586,62 @@ describe("the first mate's seat on Antigravity", () => {
       params: expect.objectContaining({ sessionId: resume.sessionId }),
     });
     expect(run.sent()).toHaveLength(before);
+  });
+
+  // The captain's decision on this seat: Google content is not read for a
+  // first mate whose model keeps its own copy of the conversation. Words
+  // read on another seat and delivered after a switch - a rule's event
+  // summary, an approved read's answer, a tool's answer quoting them - stop
+  // at the program's door; a web page's fenced words still pass.
+  it("never hands the program words of a kind the app keeps, however they arrive", async () => {
+    const at = Date.parse("2026-11-30T17:00:00.000Z");
+    const google = (words: string, value: string) =>
+      fencedAnswer(words, { label: GOOGLE_DATA_FENCE, value, at });
+    const event = `Rule fired: ${fenced("Invoice from Acme due Friday", {
+      label: GOOGLE_DATA_FENCE,
+      value: "0123456789abcdef",
+      at,
+    })}`;
+    const web = readerDataAnswer("Antigravity 1.5.20 release notes", at);
+    const answerTool = boundTool({
+      name: "use_integration",
+      label: "Use integration",
+      description: "Answers with what a crewmate's report quoted.",
+      parameters: Type.Object({}),
+      run: () => ({ text: `Report: ${google("Dentist on Tuesday at 9", "fedcba9876543210")}` }),
+    });
+    const run = setUp(
+      {
+        turns: [
+          [
+            { tool: { name: "use_integration", args: {} } },
+            { say: "Counting: one, " },
+            { wait: "steer" },
+            { say: "two." },
+          ],
+          [{ say: " Read." }, { usage: USAGE }],
+        ],
+      },
+      undefined,
+      [answerTool],
+      [GOOGLE_DATA_FENCE],
+    );
+    const session = await run.start();
+    const turn = session.prompt(`${event}\n${web}`);
+    await until(() => run.events.some((e) => e.type === "assistant_delta"));
+    const steer = `Approved read: ${google("Flight AB123 lands at 6", "00112233aabbccdd")}`;
+    await session.steer(steer);
+    await turn;
+
+    const received = JSON.stringify([run.prompts(), run.log().filter((e) => e.toolResult)]);
+    for (const words of ["Invoice from Acme", "Dentist on Tuesday", "Flight AB123"]) {
+      expect(received).not.toContain(words);
+    }
+    expect(received.match(/google-data words withheld/g)).toHaveLength(3);
+    expect(received).toContain("Antigravity 1.5.20 release notes");
+    expect(received).toContain(`[[${READER_DATA_LABEL} fence=`);
+    // The app's own copy stays whole: the steer read is the one it sent.
+    expect(run.events).toContainEqual({ type: "input_read", textSha256: sha(steer) });
   });
 
   it("refuses a tool the seat was not given and stops the turn", async () => {
