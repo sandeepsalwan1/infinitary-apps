@@ -714,6 +714,9 @@ export class AntigravitySession implements ModelSession {
     }
     const live: Live = { acp, sessionId };
     await this.chooseModel(live, opened);
+    // A call that reached the held tools while the model was chosen refuses
+    // the seat before it is recorded or attached.
+    if (this.seat && this.toolServer.refused) throw new Error(ANTIGRAVITY_WORDS.notIsolated);
     // No await from here to `this.live`: the model `chooseModel` confirmed is
     // the one the first prompt runs on.
     if (this.id !== sessionId || !this.record) {

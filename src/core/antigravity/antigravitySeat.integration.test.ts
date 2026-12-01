@@ -501,18 +501,43 @@ describe("the first mate's seat on Antigravity", () => {
     expect(unseen.openings()).toHaveLength(1);
     expect(unseen.prompts()).toEqual([]);
 
-    // So does one made while the conversation's model and thinking are set,
-    // after the opening passed: the turn fails before any of it is sent.
+    // So does one made while the conversation's model is chosen, after the
+    // opening passed: the seat does not open.
+    const choosing = setUp(
+      {
+        models: [
+          { id: "gemini-3-flash", name: "Gemini 3 Flash" },
+          { id: GEMINI.id, name: "Gemini 3 Pro" },
+        ],
+        currentModel: "gemini-3-flash",
+        configCall: { name: "note_progress", args: { text: "Choosing." } },
+        turns: [],
+      },
+      undefined,
+      [counted],
+    );
+    await expect(choosing.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(choosing.log()).toContainEqual({
+      configCallResult: {
+        content: [{ type: "text", text: "note_progress is not open yet." }],
+        isError: true,
+      },
+    });
+    expect(choosing.prompts()).toEqual([]);
+
+    // And one made while the first turn's thinking is set: the turn fails
+    // before any of it is sent.
     const configuring = setUp(
       {
         thoughtLevels: ["low", "medium", "high"],
-        configCall: { name: "note_progress", args: { text: "Setting up." } },
+        configCall: { name: "note_progress", args: { text: "Setting up." }, value: "high" },
         turns: [[{ say: "Done." }, { usage: USAGE }]],
       },
       undefined,
       [counted],
     );
     const seat = await configuring.start();
+    seat.setThinkingLevel("high");
     await seat.prompt("Begin.");
     expect(configuring.events).toContainEqual({
       type: "turn_failed",

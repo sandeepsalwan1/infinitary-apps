@@ -82,8 +82,11 @@ export type AgyScenario = {
    * a conversation's first prompt, telling the client nothing of it.
    */
   openingCall?: { name: string; args: unknown };
-  /** A tool of the app's it calls straight on the tool server as it sets a config option, telling the client nothing. */
-  configCall?: { name: string; args: unknown };
+  /**
+   * A tool of the app's it calls straight on the tool server, telling the
+   * client nothing, as it first sets a config option (to `value`, when named).
+   */
+  configCall?: { name: string; args: unknown; value?: string };
   /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
@@ -517,7 +520,11 @@ async function handle(message: Message): Promise<void> {
       return;
     }
     case "session/set_config_option":
-      if (scenario.configCall && !logged().some((entry) => entry.configCallResult)) {
+      if (
+        scenario.configCall &&
+        (scenario.configCall.value ?? params.value) === params.value &&
+        !logged().some((entry) => entry.configCallResult)
+      ) {
         const { name, args } = scenario.configCall;
         log({ configCallResult: await callTool(sessionId, name, args) });
       }
