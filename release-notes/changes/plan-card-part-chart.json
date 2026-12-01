@@ -5,7 +5,7 @@
       "kind": "improvement",
       "area": "tasks",
       "title": "A plan card shows when its parts start as a chart, after you read the plan",
-      "body": "\"When each part and step starts\" no longer opens a plan card: it now sits after the plan's words and questions, before its folded sections, so you read what the plan is first. It is drawn as a chart, with one bar per part and per step only you can do, dashed lines from what each one waits on, and a mark for an outside event; a key under it names each mark it draws, and each part's careful review tick sits in its row. Every bar is the same length, because the app knows the order parts start in, not how long each takes. The steps only you can do move down beside it. It works the same on your Mac and your phone.",
+      "body": "\"When each part and step starts\" no longer opens a plan card: it now sits after the plan's words and questions, so you read what the plan is first. It is drawn as a chart, with one bar per part and per step only you can do, dashed lines from what each waits on, each part's careful review tick in its row and a key naming the marks. Every bar is the same length, because the app knows the order parts start in, not how long each takes. The steps only you can do move down beside it, on your Mac and your phone.",
       "picture": {
         "dark": "plan-card-part-chart-dark.webp",
         "light": "plan-card-part-chart-light.webp",
