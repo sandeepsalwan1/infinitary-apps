@@ -497,7 +497,7 @@ test("the first letter shortcut shows Not typing until writing resumes or the sw
     await pressWindowKey(app, "Escape");
     await expect(reply.row.locator(selector)).toBeVisible();
     const body = cardBody(page, cardTitle);
-    await focusOn(prompt);
+    await focusOn(shownEntry(page));
     await focusOn(cardBodyElement(page, cardTitle));
     const radio = body.getByRole("radio", { name: "Ready for review" });
     await focusOn(radio);
