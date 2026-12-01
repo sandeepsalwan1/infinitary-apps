@@ -301,7 +301,11 @@ case "$PHASE" in
       say "installed.json: $(installed_file)"
     } > "$out/facts.txt"
     installed="$(installed_file)"
-    [[ -n "$installed" ]] && cp "$installed" "$out/installed.json"
+    if [[ -n "$installed" ]]; then
+      cp "$installed" "$out/installed.json"
+      # What the work's service wrote, which its unit appends beside installed.json.
+      cp "$(dirname "$installed")/service.log" "$out/service.log" 2> /dev/null
+    fi
     cp -a "$HOME/.config/systemd/user/." "$out/units/" 2> /dev/null
     "$PROGRAM" work status > "$out/status.txt" 2>&1
     systemctl --user list-units --all --no-pager > "$out/user-units.txt" 2>&1

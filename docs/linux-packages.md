@@ -212,7 +212,7 @@ The wait ends when the home removes the computer (three looks in a row find no w
 Joined by a link, what the computer keeps names the home, its name and addresses among it, and this project's run logs and artifacts are public.
 So a run that joins needs `evidence_key`, the link is masked and read from the event file rather than written into a script, and the evidence leaves the computer only sealed for that key, as the run's `wsl-evidence` artifact, kept three days.
 `scripts/wsl-evidence.sh key <folder>` makes the key on the computer that will open the evidence and prints its public half as the one line `evidence_key` takes; `scripts/wsl-evidence.sh open <private key> <artifact folder> <out folder>` opens the artifact there.
-The evidence holds the join's words, every look at the work, and at the end the work's `installed.json`, the user's units, `work status`, the user's and the system's journals, apt's and dpkg's logs, the processes, and every AppImage and `installed.json` in the user's folder.
+The evidence holds the join's words, every look at the work, and at the end the work's `installed.json` and its service's own `service.log`, the user's units, `work status`, the user's and the system's journals, apt's and dpkg's logs, the processes, and every AppImage and `installed.json` in the user's folder.
 
 A check that needs one:
 
