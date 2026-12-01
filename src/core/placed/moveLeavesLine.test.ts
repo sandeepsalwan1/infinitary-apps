@@ -4,6 +4,7 @@ import type { ResourceObservation } from "@shared/resources";
 import { afterEach, expect, it } from "vitest";
 import { z } from "zod";
 import { freshDatabase } from "../../../tests/helpers/database";
+import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ComputerMoveEligibility } from "../orchestrator/computerMoveEligibility";
 import type { CrewSupervisorOptions } from "../orchestrator/crewSupervisorOptions";
@@ -60,12 +61,20 @@ async function world() {
     groupExists: () => true,
   });
   line.observe(busy, rows);
+  // The connection delivers orders in the order they were sent; `hold` keeps them
+  // on their way, unapplied, until `release`.
+  let delivered: Promise<unknown> = Promise.resolve();
+  let gate: Promise<void> | undefined;
+  let open = () => {};
   const loads = new ComputerLoads({
     local: { snapshot: () => ({ runs: [] }), reconsider: () => {}, taskIds: () => [] },
     work: {
-      ask: async (_computer, channel, args) => {
+      ask: (_computer, channel, args) => {
         expect(channel).toBe(LOAD_ORDER);
-        return answer(args);
+        const held = gate;
+        const applied = delivered.then(() => held).then(() => answer(args));
+        delivered = applied.catch(() => undefined);
+        return applied;
       },
       inReach: () => true,
       takesCurrentWork: () => true,
@@ -110,7 +119,15 @@ async function world() {
   expect((await line.forTask("front").claim(running)).state).toBe("running");
   expect((await line.forTask("leaving").claim(waiting)).state).toBe("waiting");
   await loads.refresh("air");
-  return { tasks, line, loads, eligibility, ask, answer };
+  const hold = () => {
+    const opened = deferred<void>();
+    gate = opened.promise;
+    open = () => {
+      gate = undefined;
+      opened.resolve();
+    };
+  };
+  return { tasks, line, loads, eligibility, ask, answer, hold, release: () => open() };
 }
 
 it("moves a task whose only command waits in line once its next claim is refused", async () => {
@@ -123,6 +140,42 @@ it("moves a task whose only command waits in line once its next claim is refused
   );
   await w.loads.resend("air");
   expect(w.eligibility.pauseBlockers("leaving")).toEqual([]);
+});
+
+it("refuses the next claim once the order naming the move is applied, behind a round already on its way", async () => {
+  const w = await world();
+  w.hold();
+  const before = w.loads.refresh("air");
+  w.ask("leaving");
+  let applied = false;
+  const told = w.loads.resend("air").then((kept) => {
+    applied = kept;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(applied).toBe(false);
+  w.release();
+  await Promise.all([before, told]);
+  expect(applied).toBe(true);
+  await expect(w.line.forTask("leaving").claim(waiting)).rejects.toThrow("moving");
+});
+
+it("lets the next claim in once the order ending the move is applied, behind a round still naming it", async () => {
+  const w = await world();
+  w.ask("leaving");
+  await w.loads.resend("air");
+  w.hold();
+  const before = w.loads.refresh("air");
+  w.tasks.placement.setComputerMove("leaving", null);
+  let applied = false;
+  const told = w.loads.resend("air").then((kept) => {
+    applied = kept;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(applied).toBe(false);
+  w.release();
+  await Promise.all([before, told]);
+  expect(applied).toBe(true);
+  expect(await w.line.forTask("leaving").claim(waiting)).toMatchObject({ state: "waiting" });
 });
 
 it("still waits for a moving task's run that is already running", async () => {
@@ -162,6 +215,7 @@ it("is read by a computer built before the moving list, which keeps its line as 
     local: { snapshot: () => ({ runs: [] }), reconsider: () => {}, taskIds: () => [] },
     work: {
       ask: async (_computer, _channel, args) => {
+        expect(args).toEqual([{ overrides: [], moving: ["leaving"] }]);
         sent = older.parse(args);
         return w.line.snapshot();
       },

@@ -1037,11 +1037,15 @@ describe("a task that moves", () => {
 
   function movingLine(folder = scratchDir("moving-line-"), observed = true) {
     const moving = new Set<string>();
-    const table: { rows: ProcessReading[] | null } = { rows };
+    // `reading` runs while the table is read, as a move asked meanwhile would.
+    const table: { rows: ProcessReading[] | null; reading?: () => void } = { rows };
     const line = new LoadLine({
       stateFile: join(folder, "holds.json"),
       now: () => 0,
-      processes: async () => table.rows,
+      processes: async () => {
+        table.reading?.();
+        return table.rows;
+      },
       groupExists: () => true,
       moving: (taskId) => moving.has(taskId),
     });
@@ -1129,6 +1133,18 @@ describe("a task that moves", () => {
     f.table.rows = null;
     f.moving.add("moving");
     await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    expect(f.line.taskIds()).toEqual(["front"]);
+  });
+
+  it("refuses a claim whose task's move arrives while an unreadable table is read", async () => {
+    const f = movingLine();
+    await held(f.line.forTask("front").claim(run));
+    expect((await f.line.forTask("moving").claim(waits)).state).toBe("waiting");
+    f.table.rows = null;
+    f.table.reading = () => f.moving.add("moving");
+    // The waiting run's own claim, and a new run's first claim.
+    await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    await expect(f.line.forTask("moving").claim(behind)).rejects.toThrow(words);
     expect(f.line.taskIds()).toEqual(["front"]);
   });
 

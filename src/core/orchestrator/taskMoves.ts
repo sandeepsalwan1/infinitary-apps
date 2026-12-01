@@ -1227,8 +1227,9 @@ export class TaskMoves {
       actor: by,
     });
     this.host.broadcastCrewCounts();
-    // What waits for the crewmate goes once the line it stays on lets its runs in
-    // again, so a run it starts again is not refused for a move that is over.
+    // What waits for the crewmate goes once the line it stays on answered the
+    // changed order, or the order failed, so a run it starts on hearing it is
+    // not refused for a move that is over.
     void Promise.resolve(this.options.moveChangedLine?.(move.from))
       .catch(() => undefined)
       .then(() => this.host.deliverLane(record.id));

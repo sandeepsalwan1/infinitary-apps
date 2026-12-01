@@ -41,7 +41,7 @@ export class ComputerResourceFeed {
       /** Crew work keeps observations alive even with no screen subscriber. */
       working?: () => boolean;
       load?: (computerId: string | null) => ComputerLoadReading | undefined;
-      refreshLoad?: (computerId: string | null) => Promise<void>;
+      refreshLoad?: (computerId: string | null) => Promise<unknown>;
       now?: () => number;
     },
   ) {

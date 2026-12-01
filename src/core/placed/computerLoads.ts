@@ -32,6 +32,9 @@ export class ComputerLoads {
   private readonly generations = new Map<string, number>();
   private readonly unsubscribe: () => void;
   private readonly asking = new Map<string, Promise<unknown>>();
+  /** Orders sent and the newest one whose reply was kept, per computer: an older reply never replaces a newer one. */
+  private readonly sent = new Map<string, number>();
+  private readonly kept = new Map<string, number>();
   private stopped = false;
   private localSnapshot: LoadSnapshot | undefined;
 
@@ -107,19 +110,28 @@ export class ComputerLoads {
     return this.options.work.takesCurrentWork(computerId);
   }
 
-  /** Called by the existing two-second resource feed, not a second sampling loop. */
-  async refresh(computerId: string | null): Promise<void> {
-    if (this.stopped) return;
+  /**
+   * Called by the existing two-second resource feed, not a second sampling loop.
+   * Resolves true once this order's reply is kept.
+   */
+  async refresh(computerId: string | null, now = false): Promise<boolean> {
+    if (this.stopped) return false;
     if (computerId === null) {
       this.projection?.delete(null);
       this.localTasks = undefined;
       this.options.local.reconsider();
-      return;
+      return true;
     }
     const { work } = this.options;
-    if (!work.inReach(computerId) || !this.supports(computerId) || this.asking.has(computerId))
-      return;
+    if (
+      !work.inReach(computerId) ||
+      !this.supports(computerId) ||
+      (!now && this.asking.has(computerId))
+    )
+      return false;
     const generation = this.generations.get(computerId) ?? 0;
+    const order = (this.sent.get(computerId) ?? 0) + 1;
+    this.sent.set(computerId, order);
     const at = this.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -148,7 +160,9 @@ export class ComputerLoads {
           timer.unref();
         }),
       ]);
-      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return;
+      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return false;
+      if (order < (this.kept.get(computerId) ?? 0)) return true;
+      this.kept.set(computerId, order);
       const snapshot = loadSnapshotSchema.parse(raw);
       const before = this.held.get(computerId);
       const known = this.now() - at <= RESOURCE_READ_TIMEOUT_MS;
@@ -156,29 +170,28 @@ export class ComputerLoads {
       this.projection?.delete(computerId);
       if (before?.known !== known || JSON.stringify(before.snapshot) !== JSON.stringify(snapshot))
         this.options.changed?.();
+      return true;
     } catch {
-      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return;
+      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return false;
       const held = this.held.get(computerId);
       if (held?.known) {
         held.known = false;
         this.projection?.delete(computerId);
         this.options.changed?.();
       }
+      return false;
     } finally {
       if (timer) clearTimeout(timer);
     }
   }
 
   /**
-   * Asks again now, after any order already on its way, and resolves once a
-   * reply came or the ask ended: a move asked or cancelled reaches that line
-   * before its wrappers' next claims.
+   * Sends the order now, beside any already on its way, and resolves true once
+   * that line answered it: from then its claims follow the changed moving list.
+   * A claim the line answered before this order arrived followed the old one.
    */
-  async resend(computerId: string | null): Promise<void> {
-    if (computerId !== null) await this.asking.get(computerId)?.catch(() => undefined);
-    await this.refresh(computerId);
-    // A round the two-second feed started meanwhile already carries the change.
-    if (computerId !== null) await this.asking.get(computerId)?.catch(() => undefined);
+  resend(computerId: string | null): Promise<boolean> {
+    return this.refresh(computerId, true);
   }
 
   dispose(): void {

@@ -140,26 +140,48 @@ describe("a computer's declared runs at the home", () => {
   // The captain's approved plan for long heavy-run line waits, part 3: a move asked or
   // cancelled reaches that computer's line before its wrappers' next claims, even while
   // a round carrying the old list is still on its way.
-  it("sends a changed moving list again after the round already on its way, and waits for its reply", async () => {
+  it("sends a changed moving list at once beside the round on its way, resolving only on its own reply", async () => {
     const f = fixture();
-    const first = deferred<unknown>();
-    f.ask.mockImplementationOnce(() => first.promise);
+    const old = deferred<unknown>();
+    const changed = deferred<unknown>();
+    f.ask.mockImplementationOnce(() => old.promise).mockImplementationOnce(() => changed.promise);
     const before = f.reader.refresh("mini");
     f.moving([]);
-    let told = false;
-    const resent = f.reader.resend("mini").then(() => {
-      told = true;
+    let answered: boolean | undefined;
+    const resent = f.reader.resend("mini").then((kept) => {
+      answered = kept;
     });
     await Promise.resolve();
-    expect(f.ask).toHaveBeenCalledTimes(1);
-    first.resolve(snapshot);
-    await before;
-    await resent;
-    expect(told).toBe(true);
     expect(f.ask.mock.calls.map((call) => call[2])).toEqual([
       [{ overrides: ["captain-approved"], moving: ["moving-away"] }],
       [{ overrides: ["captain-approved"], moving: [] }],
     ]);
+    const after: LoadSnapshot = { runs: [] };
+    changed.resolve(after);
+    await resent;
+    expect(answered).toBe(true);
+    // The old round's reply comes last and is older than the one kept.
+    old.resolve(snapshot);
+    await before;
+    expect(f.reader.hasTask("first", "mini")).toBe(false);
+  });
+
+  it("keeps the resend pending until the changed order's own reply", async () => {
+    const f = fixture();
+    const old = deferred<unknown>();
+    const changed = deferred<unknown>();
+    f.ask.mockImplementationOnce(() => old.promise).mockImplementationOnce(() => changed.promise);
+    void f.reader.refresh("mini");
+    let answered = false;
+    const resent = f.reader.resend("mini").then(() => {
+      answered = true;
+    });
+    old.resolve(snapshot);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(answered).toBe(false);
+    changed.resolve(snapshot);
+    await resent;
+    expect(answered).toBe(true);
   });
 
   it("does not grant a load command to an older-major computer even when it lists the retired name (INF-1109)", async () => {

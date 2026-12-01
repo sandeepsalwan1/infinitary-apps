@@ -418,6 +418,9 @@ export class LoadLine {
     this.check();
     const row = rows?.find((row) => row.pid === input.pid);
     if (!row) {
+      // The move may have been asked during the read; a claim not yet told to start leaves.
+      if (rows === null && !input.parent && this.leavesForMove(taskId, input.pid))
+        throw this.moveRefusal();
       // An unavailable table does not prove that a previously verified caller
       // ended. Keep its place, but never hand out a saved admission without a
       // fresh identity check, even if observe() admitted it during this read.
