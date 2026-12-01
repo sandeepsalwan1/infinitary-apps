@@ -97,7 +97,8 @@ It opens only on 1.5.20 or later.
 The agent names its slash commands (`available_commands_update`): the custom agent names only `plan`, `grill-me` and `learn`, and the default agent also names its own components and skills, so a command outside those three refuses the seat with plain words (`ANTIGRAVITY_WORDS.notIsolated`).
 The list must name at least one command, each by name; a missing or malformed list refuses the seat too.
 A reopened conversation names its commands as it reopens and keeps the agent it was made with; a new one names them only once a prompt arrives, so the seat sends it a fixed opening prompt with none of the captain's words and cancels it as soon as the commands arrive.
-That opening must end `cancelled` with no words, thinking or tool from the program; any other end refuses the seat.
+That opening must end `cancelled` with no words, thinking, tool, permission question or reported usage from the program; any other end refuses the seat.
+The seat's tool server lists its tools from launch but runs none until the seat sends a turn's own prompt (`AcpToolServer.hold`), and every permission question while the seat starts is refused, so nothing the opening asks for runs.
 The seat also needs the program to have listed the app's tool server by then.
 Inside a turn, a tool that is neither the app's (`mcp_infinitary_<name>`) nor one of those three is refused when the program asks about it and stops the turn; one the program reports without asking also stops the turn, though what the program already ran stays done.
 The prompt carries only the captain's served text, at the head of the first prompt and again after it changes.

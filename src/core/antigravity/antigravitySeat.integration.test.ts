@@ -67,7 +67,7 @@ const noteTool = boundTool({
   run: ({ text }) => ({ text: `Noted: ${text}` }),
 });
 
-function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
+function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"], tools = [noteTool]) {
   const home = scratchDir("infinitary-antigravity-seat-");
   const paths = appPathsFor(home);
   // The seat's neutral folder, which the app makes before the seat opens.
@@ -87,12 +87,14 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
     cancelGraceMs: 2_000,
     seatHome: paths.firstmateAntigravityDir,
     launch: () => ({ command: process.execPath, args: [STAND_IN, scenarioPath, logPath] }),
+    onCutOff: (accountId, cutOff) => cutOffs.push({ accountId, cutOff }),
   });
+  const cutOffs: { accountId: string; cutOff: unknown }[] = [];
   const seat = seatSessionSpec({
     paths,
     binding: { backend: "antigravity", accountId: "antigravity" },
     model: GEMINI,
-    tools: [noteTool],
+    tools,
     instructions: SERVED,
   });
   const spec: SessionSpec = bounds ? { ...seat, bounds } : seat;
@@ -130,7 +132,7 @@ function setUp(scenario: AgyScenario, bounds?: SessionSpec["bounds"]) {
       return at < 0;
     });
   };
-  return { start, events, log, sent, openings, prompts, paths, write };
+  return { start, events, log, sent, openings, prompts, paths, write, cutOffs };
 }
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -317,15 +319,46 @@ describe("the first mate's seat on Antigravity", () => {
     expect(sent).toEqual(["low", "prompt", "high", "prompt"]);
   });
 
-  it("reports a turn the program ended on a failure in words as failed, with those words", async () => {
-    const run = setUp({ turns: [[{ say: "⚠ Quota exceeded for this model." }]] });
+  it("reports a spent plan as the typed no-headroom cutoff", async () => {
+    const run = setUp({ turns: [[{ stop: "refusal" }]] });
     const session = await run.start();
     await session.prompt("Begin.");
     expect(run.events).toContainEqual({
       type: "turn_failed",
       taskId: "firstmate",
-      error: "⚠ Quota exceeded for this model.",
+      error: ANTIGRAVITY_WORDS.spent,
+      cutOff: { class: "no_headroom" },
     });
+  });
+
+  it("reports a sign-in that lapsed mid-turn as the typed signed-out cutoff", async () => {
+    const run = setUp({ turns: [[{ say: "Working." }, { signedOut: true }]] });
+    const session = await run.start();
+    await session.prompt("Begin.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "firstmate",
+      error: ANTIGRAVITY_WORDS.signedOut,
+      cutOff: { class: "signed_out" },
+    });
+  });
+
+  it("refuses to open signed out, telling the account's owner the typed cutoff", async () => {
+    const run = setUp({ authAt: "initialize", turns: [] });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.signedOut);
+    expect(run.cutOffs).toEqual([{ accountId: "antigravity", cutOff: { class: "signed_out" } }]);
+    expect(run.prompts()).toEqual([]);
+  });
+
+  it("reports a turn the program ended on a failure in words as failed, with those words", async () => {
+    const run = setUp({ turns: [[{ say: "⚠ Quota exceeded for this model." }]] });
+    const session = await run.start();
+    await session.prompt("Begin.");
+    // A failure told only in words carries no typed cutoff.
+    const failed = run.events.filter((event) => event.type === "turn_failed");
+    expect(failed).toEqual([
+      { type: "turn_failed", taskId: "firstmate", error: "⚠ Quota exceeded for this model." },
+    ]);
     expect(run.events).toContainEqual({ type: "turn_closed" });
   });
 
@@ -414,6 +447,49 @@ describe("the first mate's seat on Antigravity", () => {
     const sent = run.sent();
     expect(sent).toHaveLength(1);
     expect(sent[0]?.join("\n")).not.toContain(SERVED.text);
+  });
+
+  it("refuses a program whose cancelled opening reports model use", async () => {
+    const run = setUp({ openingUsage: USAGE, turns: [[{ say: "Done." }, { usage: USAGE }]] });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(run.prompts()).toEqual([]);
+  });
+
+  it("runs none of the app's tools for the opening, called outright or asked about", async () => {
+    let ran = 0;
+    const counted = boundTool({
+      name: "note_progress",
+      label: "Note progress",
+      description: "Put one line on the task's timeline.",
+      parameters: Type.Object({ text: Type.String() }),
+      run: ({ text }) => {
+        ran += 1;
+        return { text: `Noted: ${text}` };
+      },
+    });
+    const opening = [
+      { tool: { name: "note_progress", args: { text: "Opening." } } },
+      { usage: USAGE },
+    ];
+    const outright = setUp(
+      { ignoreOpeningCancel: true, askTools: false, turns: [opening] },
+      undefined,
+      [counted],
+    );
+    await expect(outright.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(outright.log()).toContainEqual({
+      toolResult: {
+        content: [{ type: "text", text: "note_progress is not open yet." }],
+        isError: true,
+      },
+    });
+
+    const asked = setUp({ ignoreOpeningCancel: true, turns: [opening] }, undefined, [counted]);
+    await expect(asked.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(asked.log()).toContainEqual({
+      permission: { outcome: { outcome: "selected", optionId: "deny" } },
+    });
+    expect(ran).toBe(0);
   });
 
   it("refuses a reopened conversation the program runs on its own agent, with no prompt at all", async () => {

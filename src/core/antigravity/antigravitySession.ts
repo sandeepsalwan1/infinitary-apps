@@ -770,7 +770,11 @@ export class AntigravitySession implements ModelSession {
         throw new Error(ANTIGRAVITY_WORDS.notIsolated);
       }
       const stop = isRecord(ended.answer) ? ended.answer.stopReason : undefined;
-      if (stop !== "cancelled" || startup.worked.has(sessionId)) {
+      const usage = usageOf(ended.answer);
+      const used = [usage?.input, usage?.output, usage?.reasoning].some(
+        (count) => (count ?? 0) > 0,
+      );
+      if (stop !== "cancelled" || used || startup.worked.has(sessionId)) {
         throw new Error(ANTIGRAVITY_WORDS.notIsolated);
       }
     }
@@ -916,8 +920,17 @@ export class AntigravitySession implements ModelSession {
   private async answerRequest(method: string, params: unknown): Promise<unknown> {
     if (method === "session/request_permission" && isRecord(params)) {
       const options = Array.isArray(params.options) ? params.options.filter(isRecord) : [];
-      if (this.seat && !this.seatAllows(isRecord(params.toolCall) ? params.toolCall : {})) {
-        void this.abort(ANTIGRAVITY_WORDS.notIsolated);
+      // While the seat is starting no tool may run: a question then is work
+      // the opening did, which refuses the seat (`openSeat`).
+      const starting = this.seat && this.startup !== undefined;
+      if (starting && typeof params.sessionId === "string") {
+        this.startup?.worked.add(params.sessionId);
+      }
+      if (
+        starting ||
+        (this.seat && !this.seatAllows(isRecord(params.toolCall) ? params.toolCall : {}))
+      ) {
+        if (!starting) void this.abort(ANTIGRAVITY_WORDS.notIsolated);
         const no = options.find((option) => option.kind === "reject_once");
         return no && typeof no.optionId === "string"
           ? { outcome: { outcome: "selected", optionId: no.optionId } }
@@ -1134,6 +1147,7 @@ export class AntigravitySession implements ModelSession {
     this.emit({ type: "request_started" });
     this.sayModel();
     turn.live = live;
+    this.toolServer.hold(false);
     const own = this.send(turn, live, blocks, { answered: false });
     const queued = turn.queued;
     turn.queued = [];
@@ -1391,6 +1405,8 @@ export class AntigravitySession implements ModelSession {
     if (!home) throw new Error(ANTIGRAVITY_WORDS.noOneShot);
     const address = await this.toolServer.start();
     this.toolServer.takeListed();
+    // The app's tools run only inside a turn of an admitted seat (`prompt`).
+    this.toolServer.hold(true);
     const agentDir = join(home, "config", "agents", ANTIGRAVITY_SEAT_AGENT);
     await mkdir(agentDir, { recursive: true, mode: 0o700 });
     await chmod(home, 0o700);

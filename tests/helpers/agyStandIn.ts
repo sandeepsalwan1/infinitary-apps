@@ -47,6 +47,8 @@ export type AgyStep =
   /** Waits for a steer: a prompt sent while this turn runs. */
   | { wait: "steer" }
   | { exit: number }
+  /** It answers the prompt with the protocol's sign-in error, as when the sign-in lapsed mid-turn. */
+  | { signedOut: true }
   | { stop: string }
   | { usage: Record<string, number> }
   /** The program moves the conversation to another model on its own. */
@@ -73,6 +75,8 @@ export type AgyScenario = {
   malformedCommands?: true;
   /** It plays a conversation's first prompt even when a cancel arrives first. */
   ignoreOpeningCancel?: true;
+  /** The usage it reports for a conversation's first prompt it cancelled unplayed. */
+  openingUsage?: Record<string, number>;
   /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
@@ -404,6 +408,10 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
       });
       stopReason = "cancelled";
       break;
+    } else if ("signedOut" in step) {
+      running = undefined;
+      send({ id: turn.id, error: { code: -32000, message: "Authentication required" } });
+      return;
     } else if ("exit" in step) {
       process.stderr.write("stand-in stopped on purpose\n");
       process.exit(step.exit);
@@ -555,7 +563,13 @@ async function handle(message: Message): Promise<void> {
         if (stopped) {
           const text = (params.prompt as { text?: string }[]).map((block) => block.text);
           log({ cancelledBeforeWork: text });
-          send({ id: message.id, result: { stopReason: "cancelled" } });
+          send({
+            id: message.id,
+            result: {
+              stopReason: "cancelled",
+              ...(scenario.openingUsage ? { usage: scenario.openingUsage } : {}),
+            },
+          });
           return;
         }
       }
