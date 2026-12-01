@@ -188,7 +188,9 @@ export class FseventsdCards {
     const state = await this.options
       .restart(incident.computerId, incident.before)
       .catch((): FseventsdRestartResult => "unknown");
-    if (this.incidents.get(incident.computerId) !== incident || incident.state !== "asking") return;
+    if (this.incidents.get(incident.computerId) !== incident) return;
+    const noSignal = state === "cancelled" || state === "changed" || state === "failed";
+    if (incident.state !== "asking" && !(incident.state === "unknown" && noSignal)) return;
     if (typeof state === "object") {
       incident.restartFootprint = state.footprintBytes;
       incident.state = state.status;
@@ -196,7 +198,7 @@ export class FseventsdCards {
     } else {
       incident.state = state;
       if (state === "changed" || state === "unknown") incident.available = false;
-      if (state !== "unknown") this.options.keepPending?.(incident.computerId);
+      if (noSignal) this.options.keepPending?.(incident.computerId);
     }
     if (incident.replacement) {
       this.finish(incident, incident.replacement);

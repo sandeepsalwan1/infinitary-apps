@@ -179,6 +179,44 @@ describe("file change service restart card", () => {
     }
   });
 
+  it("releases the hold on a late cancellation and requires a fresh click", async () => {
+    const cards: Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0][] = [];
+    let now = 0;
+    let saved: string | undefined;
+    let requests = 0;
+    let complete: () => void = () => {};
+    const reply = new Promise<"cancelled">((resolve) => {
+      complete = () => resolve("cancelled");
+    });
+    const notices = new FseventsdCards({
+      raise: (card) => cards.push(card),
+      chosen: () => undefined,
+      inFrontOf: () => true,
+      now: () => now,
+      pending: () => saved,
+      keepPending: (_mac, id) => {
+        saved = id;
+      },
+      restart: () => {
+        requests++;
+        return reply;
+      },
+    });
+    notices.observe(view(before));
+    const id = cards[0]?.id;
+    const click = notices.start(id);
+    now += 180_000;
+    notices.observe({ computers: [] });
+    complete();
+    await click;
+    notices.observe(view(before));
+    expect(cards.at(-1)?.body).toContain("You cancelled the restart");
+    expect(cards.at(-1)?.actions[0]?.id).toBe("restart");
+    expect(requests).toBe(1);
+    await notices.start(id);
+    expect(requests).toBe(2);
+  });
+
   it("holds an unacknowledged daemon across disconnect and relaunch", async () => {
     const cards: Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0][] = [];
     let saved: string | undefined;

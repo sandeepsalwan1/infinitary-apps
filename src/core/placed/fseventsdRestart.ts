@@ -38,6 +38,7 @@ const macRestartTools = {
 export function fseventsdRestartCommand(
   reading: Pick<FseventsdReading, "pid" | "started">,
   tools = macRestartTools,
+  nativeResult = false,
 ): string {
   const { pid, started } = reading;
   if (
@@ -53,15 +54,18 @@ export function fseventsdRestartCommand(
   const stamp = `${weekday?.slice(0, -1)} ${month} ${Number(day)} ${time} ${year} 1 0 ${FSEVENTSD_PATH}`;
   // Verify the system executable, owner, parent and birth both before and after the sample.
   // i18n-exempt: a machine-readable command for the system shell, including the Terminal fallback.
+  // Only explicit pre-signal branches can acknowledge that nothing was stopped.
+  const changed = nativeResult ? "printf %s changed; exit 0" : "exit 2";
+  const failed = nativeResult ? "printf %s failed; exit 0" : "exit 3";
   const script = [
     "export LC_ALL=C TZ=UTC",
     `check() { [ "$(${quote(tools.ps)} -ww -p ${pid} -o lstart=,ppid=,uid=,comm= | /usr/bin/awk '{$1=$1; print}')" = ${quote(stamp)} ]; }`,
     `footprint() { ${quote(tools.top)} -l 1 -pid ${pid} -stats pid,command,mem | /usr/bin/awk -v pid=${pid} '$1 == pid && $2 == "fseventsd" && $3 ~ /^[0-9]+([.][0-9]+)?[BKMGT][+-]?$/ { unit = $3; sub(/[+-]$/, "", unit); unit = substr(unit, length(unit)); bytes = ($3 + 0) * (1024 ^ (index("BKMGT", unit) - 1)); count++ } END { if (count == 1 && bytes > ${FSEVENTSD_NOTICE_BYTES}) printf "%.0f", bytes; else exit 1 }'; }`,
-    "check && footprint >/dev/null || exit 2",
+    `check && footprint >/dev/null || { ${changed}; }`,
     "umask 077",
-    `dir=$(/usr/bin/mktemp -d ${quote(tools.sampleDirectory)}) || exit 3`,
-    `${quote(tools.sample)} ${pid} 10 10 -file "$dir/fseventsd.sample.txt" >/dev/null 2>&1 && [ -s "$dir/fseventsd.sample.txt" ] || exit 3`,
-    "bytes=$(footprint) && check || exit 2",
+    `dir=$(/usr/bin/mktemp -d ${quote(tools.sampleDirectory)}) || { ${failed}; }`,
+    `${quote(tools.sample)} ${pid} 10 10 -file "$dir/fseventsd.sample.txt" >/dev/null 2>&1 && [ -s "$dir/fseventsd.sample.txt" ] || { ${failed}; }`,
+    `bytes=$(footprint) && check || { ${changed}; }`,
     `${quote(tools.signal)} -TERM ${pid} && printf '%s' "$bytes"`,
   ].join("; ");
   return `/bin/sh -c ${quote(script)}`;
@@ -89,12 +93,14 @@ export async function requestFseventsdRestart(
         : OS_AUTHORIZATION;
     const command = fixture
       ? `/usr/bin/printf %s ${current.footprintBytes}`
-      : fseventsdRestartCommand(current);
+      : fseventsdRestartCommand(current, macRestartTools, true);
     const { stdout } = await exec("/usr/bin/osascript", ["-e", script, command], {
       env: hostEnv(),
       maxBuffer: 32_768,
     });
-    const footprintBytes = Number(stdout.trim());
+    const result = stdout.trim();
+    if (result === "changed" || result === "failed") return result;
+    const footprintBytes = Number(result);
     return Number.isSafeInteger(footprintBytes) && footprintBytes > FSEVENTSD_NOTICE_BYTES
       ? { status: "requested", footprintBytes }
       : "unknown";
@@ -102,7 +108,7 @@ export async function requestFseventsdRestart(
     return error &&
       typeof error === "object" &&
       "stderr" in error &&
-      String(error.stderr).includes("(-128)")
+      /\(-128\)\s*$/.test(String(error.stderr))
       ? "cancelled"
       : "unknown";
   }
