@@ -2,11 +2,13 @@ name: wsl
 
 # A disposable WSL 2 Ubuntu 24.04 computer with systemd, on request
 # (docs/linux-packages.md, "A WSL computer"). GitHub's hosted Windows Server
-# 2025 imports Ubuntu's own WSL image, installs a linux-packages run's Ubuntu
-# package for one standard user, joins a throwaway home by its one-use link,
-# keeps the work running until that home removes it or the minutes run out,
-# and keeps what it saw, sealed for the key the request names, as the run's
-# wsl-evidence artifact. No pull request, push or release starts it.
+# 2025 imports Ubuntu's own WSL image and installs a linux-packages run's
+# Ubuntu package for one standard user. A check under tests/wsl then plays a
+# stand-in home on the same computer from the run's own source; or the
+# package joins a throwaway home by its one-use link and the work runs until
+# that home removes it or the minutes run out. The run keeps what it saw as
+# its wsl-evidence artifact, sealed for the key the request names when one
+# does. No pull request, push or release starts it.
 
 on:
   workflow_dispatch:
@@ -15,13 +17,18 @@ on:
         description: ID of a linux-packages run of this project whose Ubuntu package the computer installs
         required: true
         type: string
+      check:
+        description: A check under tests/wsl, by its file name without .spec.ts (such as wsl-home), run against a stand-in home on the computer from this run's own source; empty runs none
+        required: false
+        type: string
+        default: ''
       home_link:
-        description: One-use link from a throwaway home, read from the event file and masked; empty joins nothing
+        description: One-use link from a throwaway home elsewhere, read from the event file and masked; empty joins nothing
         required: false
         type: string
         default: ''
       evidence_key:
-        description: The line scripts/wsl-evidence.sh key prints, the public key the evidence is sealed for; needed with a link
+        description: The line scripts/wsl-evidence.sh key prints, the public key the evidence is sealed for; needed with a link, and a check's evidence is kept as it is without one
         required: false
         type: string
         default: ''
@@ -32,7 +39,7 @@ on:
         options: [open, blocked]
         default: open
       minutes:
-        description: How long the joined work may run before the computer records what it has and ends (1 to 180)
+        description: How long a check, or the joined work, may run before the computer records what it has and ends (1 to 180)
         required: false
         type: number
         default: 30
@@ -54,6 +61,9 @@ jobs:
         shell: pwsh
     env:
       DISTRO: infinitary-wsl
+      # The stand-in home's Node, pinned by its SHA-256.
+      INF_WSL_NODE_URL: https://nodejs.org/dist/v24.13.1/node-v24.13.1-linux-x64.tar.xz
+      INF_WSL_NODE_SHA256: 30215f90ea3cd04dfbc06e762c021393fa173a1d392974298bbc871a8e461089
       # wsl.exe writes UTF-16 to a pipe unless told otherwise.
       WSL_UTF8: '1'
       INF_WSL_NAMESPACES: ${{ inputs.namespaces }}
@@ -69,6 +79,7 @@ jobs:
         env:
           PACKAGES_RUN: ${{ inputs.packages_run }}
           MINUTES: ${{ inputs.minutes }}
+          CHECK: ${{ inputs.check }}
         run: |
           $request = (Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs
           $link = "$($request.home_link)".Trim()
@@ -76,6 +87,15 @@ jobs:
           $key = "$($request.evidence_key)".Trim()
           if ($link -and -not $key) {
             "::error title=No evidence key::A run that joins a home needs evidence_key: its evidence names the home, and this project's run artifacts are public."
+            exit 1
+          }
+          $check = "$env:CHECK".Trim()
+          if ($check -and $check -cnotmatch '^[a-z0-9][a-z0-9-]*$') {
+            "::error title=Not a check's name::check is a file name under tests/wsl without .spec.ts, such as wsl-home, not $check."
+            exit 1
+          }
+          if ($check -and $link) {
+            "::error title=Two homes::A check plays its own home on the computer; a run takes check or home_link, not both."
             exit 1
           }
           if ($env:PACKAGES_RUN -notmatch '^\d+$') {
@@ -88,14 +108,22 @@ jobs:
             exit 1
           }
           "joins=$(([bool]$link).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "checks=$(([bool]$check).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "check=$check" >> $env:GITHUB_OUTPUT
           "seals=$(([bool]$key).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          # A stand-in home is this computer's own loopback, so a check's
+          # evidence names nothing a public artifact should not.
+          "keeps=$(([bool]($check -and -not $key)).ToString().ToLower())" >> $env:GITHUB_OUTPUT
           "minutes=$minutes" >> $env:GITHUB_OUTPUT
           $sealed = Join-Path $env:RUNNER_TEMP 'wsl-sealed'
           New-Item -ItemType Directory -Force $sealed | Out-Null
           "INF_WSL_SEALED=$sealed" >> $env:GITHUB_ENV
+          $kept = Join-Path $env:RUNNER_TEMP 'wsl-kept'
+          New-Item -ItemType Directory -Force $kept | Out-Null
+          "INF_WSL_KEPT=$kept" >> $env:GITHUB_ENV
           "INF_WSL_PACKAGES=$(Join-Path $env:RUNNER_TEMP 'packages')" >> $env:GITHUB_ENV
           # wsl.exe hands these to the distribution, each folder as its own path there.
-          "WSLENV=INF_WSL_SEALED/p:INF_WSL_PACKAGES/p:INF_WSL_NAMESPACES/u" >> $env:GITHUB_ENV
+          "WSLENV=INF_WSL_SEALED/p:INF_WSL_KEPT/p:INF_WSL_PACKAGES/p:INF_WSL_NAMESPACES/u" >> $env:GITHUB_ENV
       # A pull request from another copy of the project runs its own
       # workflows in this project and could keep an artifact by the same
       # name, so only a package this project's own request or release built
@@ -142,7 +170,8 @@ jobs:
           # SHA256SUMS to this text exactly, and pwsh's >> ends lines with CRLF.
           $end = "LIST_$([guid]::NewGuid().ToString('N'))"
           [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "sums<<$end`n$list`n$end`n")
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - if: steps.request.outputs.checks != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -151,6 +180,12 @@ jobs:
             .github/actions/linux-packages/
             scripts/linux-package-sums.ts
             scripts/wsl-computer.sh
+      # A check's stand-in home runs from the whole source, which the
+      # computer clones from this checkout.
+      - if: steps.request.outputs.checks == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       # The fetch's check runs as plain Node 24 TypeScript.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -183,6 +218,30 @@ jobs:
       - name: Install the Ubuntu package
         run: |
           wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh install
+          exit $LASTEXITCODE
+      # The stand-in home's install downloads Linux's Electron, kept in the
+      # Actions cache as every install's is (docs/testing.md, "Downloads
+      # from GitHub's release server").
+      - if: steps.request.outputs.checks == 'true'
+        uses: ./.github/actions/electron-download
+        with:
+          zips: linux-x64
+      # After the package, so apt installed it on a computer with nothing of the home's.
+      - name: Set up the stand-in home
+        if: steps.request.outputs.checks == 'true'
+        run: |
+          $env:INF_WSL_SOURCE = $env:GITHUB_WORKSPACE
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_SOURCE/p:electron_config_cache/p:INF_WSL_NODE_URL/u:INF_WSL_NODE_SHA256/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh home
+          exit $LASTEXITCODE
+      - name: Run the check
+        if: steps.request.outputs.checks == 'true'
+        env:
+          INF_WSL_CHECK: ${{ steps.request.outputs.check }}
+          INF_WSL_MINUTES: ${{ steps.request.outputs.minutes }}
+        run: |
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_CHECK/u:INF_WSL_MINUTES/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh check
           exit $LASTEXITCODE
       - name: Join the home
         if: steps.request.outputs.joins == 'true'
@@ -225,6 +284,19 @@ jobs:
         with:
           name: wsl-evidence
           path: ${{ runner.temp }}/wsl-sealed/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Copy out the evidence
+        if: ${{ always() && steps.make.outcome != 'skipped' && steps.request.outputs.keeps == 'true' }}
+        run: |
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh keep
+          exit $LASTEXITCODE
+      - name: Keep the evidence
+        if: ${{ always() && steps.request.outputs.keeps == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsl-evidence
+          path: ${{ runner.temp }}/wsl-kept/
           if-no-files-found: error
           retention-days: 3
       - name: Remove the computer

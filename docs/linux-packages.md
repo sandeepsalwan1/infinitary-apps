@@ -197,23 +197,31 @@ The package comes from the `linux-packages` artifact of the run `packages_run` n
 The computer reads that run's `SHA256SUMS` from a download of its own, then fetches the artifact through `.github/actions/linux-packages`, which checks the copy against that list, as a check job's against the build's.
 `scripts/wsl-computer.sh` does each step inside the computer, and the run's log prints only facts that name no home.
 
+With `check`, the run's own source plays the home on the same computer: `check` names a file under `tests/wsl` without `.spec.ts`, which `playwright.wsl.config.ts` runs as root inside the computer, for at most `minutes`.
+Once apt has installed the package, the computer clones the run's checkout into `/opt/infinitary-home` and installs its packages there with its own Node, pinned by its SHA-256, and the pnpm `package.json` names, which the worker's PATH never reaches, so the package meets only what apt installed.
+Linux's Electron for that install comes from the Actions cache through `.github/actions/electron-download`, as every install's does.
+`tests/wsl/wslComputer.ts` gives a check the stand-in home: the real pairing and connection on the computer's loopback, which pair the worker as a computer that runs work, as the Mac app pairs it, and list each contact that reaches it.
+It also runs the script's `join` and `sample` phases as `worker`, and names the packages run's files, the Ubuntu package and the AppImage among them.
+`tests/wsl/wsl-home.spec.ts`, the computer's own check, joins the package to that home by its one-use link, sees its work reach the home through the worker's own systemd with the sandbox on, and sees it leave once the home removes it; a check of the home's own part, such as an update, starts from the same steps.
+The stand-in home is this computer's own loopback, so the run keeps the check's results and the computer's evidence as they are, as its `wsl-evidence` artifact, unless the request gives `evidence_key`.
+
 With `home_link`, the package's own program joins the home that made the one-use link, answering the join's question with yes, and the computer keeps the work running and looks at it every 20 seconds: whether the service runs, whether it starts the package's program or a copy in the user's own folder, whether an AppImage is mounted, whether any process runs with `--no-sandbox`, and the package's version.
 The wait ends when the home removes the computer (three looks in a row find no work after one that found it), when `minutes` run out (30 unless set, at most 180), or when the run is cancelled; the computer is recorded and removed either way.
 `namespaces: blocked` makes a computer where no program can make a user namespace, by setting `user.max_user_namespaces` to 0 before the package installs: WSL's kernel runs no AppArmor, so Ubuntu's restriction is not there to turn on, and no namespace at all is what an unconfined program meets under it.
 
-What the computer keeps names the home, its name and addresses among it, and this project's run logs and artifacts are public.
+Joined by a link, what the computer keeps names the home, its name and addresses among it, and this project's run logs and artifacts are public.
 So a run that joins needs `evidence_key`, the link is masked and read from the event file rather than written into a script, and the evidence leaves the computer only sealed for that key, as the run's `wsl-evidence` artifact, kept three days.
 `scripts/wsl-evidence.sh key <folder>` makes the key on the computer that will open the evidence and prints its public half as the one line `evidence_key` takes; `scripts/wsl-evidence.sh open <private key> <artifact folder> <out folder>` opens the artifact there.
 The evidence holds the join's words, every look at the work, and at the end the work's `installed.json`, the user's units, `work status`, the user's and the system's journals, apt's and dpkg's logs, the processes, and every AppImage and `installed.json` in the user's folder.
 
 A check that needs one:
 
-1. requests `linux-packages.yml` on the branch whose package it checks, and takes that run's ID;
-2. makes a throwaway home and its link for an Ubuntu package computer;
-3. runs `scripts/wsl-evidence.sh key` in a folder of its own evidence;
-4. requests `wsl.yml` with `packages_run`, `home_link` and `evidence_key`, and `namespaces` or `minutes` when it needs them;
-5. does the home's part while the run waits, such as sending an update or removing the computer;
-6. downloads `wsl-evidence` and opens it.
+1. adds its file under `tests/wsl`, playing the home through `tests/wsl/wslComputer.ts`;
+2. requests `linux-packages.yml` on its branch, and takes that run's ID;
+3. requests `wsl.yml` on the same branch with `packages_run` and `check`, and `namespaces` or `minutes` when it needs them;
+4. downloads `wsl-evidence`.
+
+A check whose home must be a computer elsewhere, which this machine reaches, instead makes a throwaway home and its link for an Ubuntu package computer there, runs `scripts/wsl-evidence.sh key` in a folder of its own evidence, requests `wsl.yml` with `packages_run`, `home_link` and `evidence_key`, does the home's part while the run waits, and downloads `wsl-evidence` and opens it.
 
 ## Automatic startup for joined work
 

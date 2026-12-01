@@ -16,20 +16,28 @@
 #                against that folder's SHA256SUMS, installed with apt
 #   join         worker: the package's own program joins the home in
 #                INF_WSL_LINK, answering its question with yes
+#   home         root, for a check: Node, pnpm and the run's own source from
+#                the checkout in INF_WSL_SOURCE, with its packages installed,
+#                in /opt/infinitary-home, apart from anything the worker runs
+#   check        root: the check INF_WSL_CHECK names under tests/wsl, which
+#                plays the home on this computer, for at most INF_WSL_MINUTES
 #   sample       worker: one look at the work, kept in the evidence; exits 3
 #                once the home removed this computer
 #   record-user  worker, then record-root as root: everything the evidence
 #                keeps about this computer at the end
 #   seal         root: the evidence as one archive, sealed for the RSA public
 #                key in INF_WSL_KEY (base64 of its PEM file), in INF_WSL_SEALED
+#   keep         root: the evidence as it is, into INF_WSL_KEPT, for a check
+#                whose home stood on this computer and so names nothing else
 #
 # The evidence gathers in INF_WSL_EVIDENCE, /var/tmp/infinitary-wsl unless set.
 #
-# The evidence names the home - its name and addresses in the journal and
-# the join's words - so it stays inside the distribution until `seal`, and
-# this script prints only facts that name nothing of the home: the public
-# run log of a public project shows them. scripts/wsl-evidence.sh opens a
-# sealed archive on the computer that holds the private key.
+# Joined by a link, the evidence names the home - its name and addresses in
+# the journal and the join's words - so it stays inside the distribution
+# until `seal`, and this script prints only facts that name nothing of the
+# home: the public run log of a public project shows them.
+# scripts/wsl-evidence.sh opens a sealed archive on the computer that holds
+# the private key. A check's stand-in home is this computer's own loopback.
 set -uo pipefail
 
 PHASE="${1:-}"
@@ -40,6 +48,9 @@ EVIDENCE="${INF_WSL_EVIDENCE:-/var/tmp/infinitary-wsl}"
 # The package's program, as the home's command for another computer starts it
 # (UBUNTU_PACKAGE_BIN, src/core/devices/ubuntuPackage.ts).
 PROGRAM=/opt/infinitary/infinitary
+# A check's stand-in home: its own Node, pnpm and source, which the worker's
+# PATH never reaches, so the package meets only what apt installed.
+STAND_IN=/opt/infinitary-home
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -147,6 +158,65 @@ case "$PHASE" in
     printf 'yes\n' | "$PROGRAM" work join --background "$EVIDENCE/background.txt" "$link" > "$EVIDENCE/join.txt" 2>&1
     code=$?
     say "join: exit $code; in the background: $(cat "$EVIDENCE/background.txt" 2> /dev/null || echo unknown)"
+    exit "$code"
+    ;;
+
+  home)
+    set -e
+    source="${INF_WSL_SOURCE:?}"
+    mkdir -p "$STAND_IN"
+    # A clone made here has Linux line ends whatever the Windows checkout has.
+    # The checkout's files belong to Windows' user, which git refuses to read
+    # as another unless told it is safe.
+    git -c safe.directory='*' clone --quiet --depth 1 "file://$source" "$STAND_IN/source"
+    cd "$STAND_IN/source"
+    export FETCH_PATIENCE_SECONDS=600
+    bash scripts/fetch-without-credential.sh "${INF_WSL_NODE_URL:?}" "$STAND_IN/node.tar.xz"
+    printf '%s  %s\n' "${INF_WSL_NODE_SHA256:?}" "$STAND_IN/node.tar.xz" | sha256sum --check --strict --quiet ||
+      fail "Node's archive differs from the SHA-256 wsl.yml pins."
+    mkdir -p "$STAND_IN/node"
+    tar -xJf "$STAND_IN/node.tar.xz" -C "$STAND_IN/node" --strip-components 1
+    rm -f "$STAND_IN/node.tar.xz"
+    # The one pnpm package.json pins, as .github/actions/pnpm fetches it.
+    manager="$(sed -nE 's/^[[:space:]]*"packageManager"[[:space:]]*:[[:space:]]*"([^"]*)".*$/\1/p' package.json | head -n 1)"
+    version="${manager#pnpm@}"
+    version="${version%%+*}"
+    [[ "$manager" == pnpm@* && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || fail "package.json names no pnpm version: $manager"
+    bash scripts/fetch-without-credential.sh "https://registry.npmjs.org/pnpm/-/pnpm-$version.tgz" "$STAND_IN/pnpm.tgz"
+    mkdir -p "$STAND_IN/pnpm"
+    tar -xzf "$STAND_IN/pnpm.tgz" -C "$STAND_IN/pnpm"
+    rm -f "$STAND_IN/pnpm.tgz"
+    grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${version//./\\.}\"" "$STAND_IN/pnpm/package/package.json" ||
+      fail "The pnpm package is not version $version."
+    pnpm=""
+    for file in "$STAND_IN/pnpm/package/bin/pnpm.mjs" "$STAND_IN/pnpm/package/bin/pnpm.cjs"; do
+      [[ -f "$file" ]] && pnpm="$file" && break
+    done
+    [[ -n "$pnpm" ]] || fail "The pnpm package has no bin/pnpm.mjs or bin/pnpm.cjs."
+    export PATH="$STAND_IN/node/bin:$PATH"
+    # pnpm's own downloads get the waits .github/actions/pnpm gives a hosted machine's.
+    export pnpm_config_fetch_timeout=600000 pnpm_config_fetch_retries=4
+    started=$SECONDS
+    if ! node "$pnpm" install --frozen-lockfile > "$EVIDENCE/stand-in-install.txt" 2>&1; then
+      tail -n 40 "$EVIDENCE/stand-in-install.txt"
+      fail "pnpm could not install the stand-in home's packages."
+    fi
+    say "stand-in home: Node $(node --version), pnpm $version, packages installed in $((SECONDS - started)) s"
+    ;;
+
+  check)
+    name="${INF_WSL_CHECK:?}"
+    minutes="${INF_WSL_MINUTES:-30}"
+    cd "$STAND_IN/source"
+    spec="tests/wsl/$name.spec.ts"
+    [[ -f "$spec" ]] || fail "This run's source has no check $spec."
+    export PATH="$STAND_IN/node/bin:$PATH"
+    export INF_WSL_EVIDENCE="$EVIDENCE" INF_WSL_SCRIPT="$STAND_IN/source/scripts/wsl-computer.sh"
+    node node_modules/@playwright/test/cli.js test --config playwright.wsl.config.ts \
+      --timeout "$((minutes * 60000))" "$spec"
+    code=$?
+    rm -rf "$EVIDENCE/check-results"
+    cp -a test-results "$EVIDENCE/check-results" 2> /dev/null
     exit "$code"
     ;;
 
@@ -270,6 +340,14 @@ case "$PHASE" in
     openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
       -in "$work/evidence.tar.gz" -out "$sealed/evidence.tar.gz.enc" -pass "file:$work/secret"
     say "sealed: $(wc -c < "$sealed/evidence.tar.gz.enc" | tr -d ' ') bytes"
+    ;;
+
+  keep)
+    set -e
+    kept="${INF_WSL_KEPT:?}"
+    mkdir -p "$kept"
+    cp -r "$EVIDENCE/." "$kept/"
+    say "kept: $(find "$kept" -type f | wc -l | tr -d ' ') files"
     ;;
 
   *)
