@@ -66,13 +66,22 @@ async function world() {
   let delivered: Promise<unknown> = Promise.resolve();
   let gate: Promise<void> | undefined;
   let open = () => {};
+  // The next order is lost on its way and never reaches that computer's line.
+  let losing = false;
   const loads = new ComputerLoads({
     local: { snapshot: () => ({ runs: [] }), reconsider: () => {}, taskIds: () => [] },
     work: {
       ask: (_computer, channel, args) => {
         expect(channel).toBe(LOAD_ORDER);
         const held = gate;
-        const applied = delivered.then(() => held).then(() => answer(args));
+        const lost = losing;
+        losing = false;
+        const applied = delivered
+          .then(() => held)
+          .then(() => {
+            if (lost) throw new Error("Load reading unavailable");
+            return answer(args);
+          });
         delivered = applied.catch(() => undefined);
         return applied;
       },
@@ -127,7 +136,19 @@ async function world() {
       opened.resolve();
     };
   };
-  return { tasks, line, loads, eligibility, ask, answer, hold, release: () => open() };
+  return {
+    tasks,
+    line,
+    loads,
+    eligibility,
+    ask,
+    answer,
+    hold,
+    release: () => open(),
+    lose: () => {
+      losing = true;
+    },
+  };
 }
 
 it("moves a task whose only command waits in line once its next claim is refused", async () => {
@@ -153,6 +174,8 @@ it("refuses the next claim once the order naming the move is applied, behind a r
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(applied).toBe(false);
+  // Until the order arrives, that line still follows the old list.
+  expect(await w.line.forTask("leaving").claim(waiting)).toMatchObject({ state: "waiting" });
   w.release();
   await Promise.all([before, told]);
   expect(applied).toBe(true);
@@ -172,9 +195,23 @@ it("lets the next claim in once the order ending the move is applied, behind a r
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(applied).toBe(false);
+  await expect(w.line.forTask("leaving").claim(waiting)).rejects.toThrow("moving");
   w.release();
   await Promise.all([before, told]);
   expect(applied).toBe(true);
+  expect(await w.line.forTask("leaving").claim(waiting)).toMatchObject({ state: "waiting" });
+});
+
+it("refuses a cancelled task's run until a later order arrives when the cancel's order is lost", async () => {
+  const w = await world();
+  w.ask("leaving");
+  await w.loads.resend("air");
+  w.tasks.placement.setComputerMove("leaving", null);
+  w.lose();
+  expect(await w.loads.resend("air")).toBe(false);
+  await expect(w.line.forTask("leaving").claim(waiting)).rejects.toThrow("moving");
+  // The next round of the two-second feed carries the cancel.
+  await w.loads.refresh("air");
   expect(await w.line.forTask("leaving").claim(waiting)).toMatchObject({ state: "waiting" });
 });
 

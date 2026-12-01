@@ -1228,8 +1228,9 @@ export class TaskMoves {
     });
     this.host.broadcastCrewCounts();
     // What waits for the crewmate goes once the line it stays on answered the
-    // changed order, or the order failed, so a run it starts on hearing it is
-    // not refused for a move that is over.
+    // changed order, so a run it starts on hearing it is not refused for a move
+    // that is over. When the order failed, it goes anyway: that line can still
+    // refuse a run until its next order arrives (docs/heavy-runs.md).
     void Promise.resolve(this.options.moveChangedLine?.(move.from))
       .catch(() => undefined)
       .then(() => this.host.deliverLane(record.id));

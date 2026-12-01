@@ -166,6 +166,19 @@ describe("a computer's declared runs at the home", () => {
     expect(f.reader.hasTask("first", "mini")).toBe(false);
   });
 
+  it("keeps a running run a newer reply reported when an older round fails afterwards", async () => {
+    const f = fixture();
+    const old = deferred<unknown>();
+    f.ask.mockImplementationOnce(() => old.promise);
+    const before = f.reader.refresh("mini");
+    expect(await f.reader.resend("mini")).toBe(true);
+    expect(f.reader.hasTask("first", "mini")).toBe(true);
+    old.reject(new Error("Load reading unavailable"));
+    await before;
+    expect(f.reader.read("mini")).toMatchObject({ status: "fresh" });
+    expect(f.reader.hasTask("first", "mini")).toBe(true);
+  });
+
   it("keeps the resend pending until the changed order's own reply", async () => {
     const f = fixture();
     const old = deferred<unknown>();

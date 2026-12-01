@@ -167,7 +167,7 @@ The home's own line reads the task's move from its record; a computer that runs 
 The home sends that order at once when a move is asked for or cancelled, beside any round already on its way, rather than at its next two-second round.
 That computer's claims follow the new list from when its line answers the order.
 A claim it answered before then followed the old list: a run granted just before the move reached it is a running run the move waits for, and a claim just after a cancel can still be refused and starts when run again.
-A cancel brings the crewmate what waited for it once that line answered the order, or once the order failed.
+A cancel brings the crewmate what waited for it once that line answered the order; when the order failed it brings it anyway, and that line can refuse the task's runs until a later order arrives.
 A computer without that field ignores it, and a move off it waits for its waiting runs as before.
 
 ## On Windows

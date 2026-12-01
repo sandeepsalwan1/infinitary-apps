@@ -162,8 +162,8 @@ export class ComputerLoads {
       ]);
       if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return false;
       if (order < (this.kept.get(computerId) ?? 0)) return true;
-      this.kept.set(computerId, order);
       const snapshot = loadSnapshotSchema.parse(raw);
+      this.kept.set(computerId, order);
       const before = this.held.get(computerId);
       const known = this.now() - at <= RESOURCE_READ_TIMEOUT_MS;
       this.held.set(computerId, { snapshot, at, known });
@@ -173,6 +173,8 @@ export class ComputerLoads {
       return true;
     } catch {
       if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return false;
+      // A newer order answers for this computer, so this failure cannot hide a run it reports.
+      if (order < (this.sent.get(computerId) ?? 0)) return false;
       const held = this.held.get(computerId);
       if (held?.known) {
         held.known = false;
