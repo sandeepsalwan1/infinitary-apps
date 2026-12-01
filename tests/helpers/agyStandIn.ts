@@ -69,6 +69,10 @@ export type AgyScenario = {
    * program's own agent's when it fell back to it.
    */
   commands?: string[];
+  /** It says its commands changed without naming any list of them. */
+  malformedCommands?: true;
+  /** It plays a conversation's first prompt even when a cancel arrives first. */
+  ignoreOpeningCancel?: true;
   /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
@@ -239,10 +243,15 @@ const announced = new Set<string>();
 function announce(sessionId: string): boolean {
   if (!scenario.commands || announced.has(sessionId)) return false;
   announced.add(sessionId);
-  update(sessionId, {
-    sessionUpdate: "available_commands_update",
-    availableCommands: scenario.commands.map((name) => ({ name, description: name })),
-  });
+  update(
+    sessionId,
+    scenario.malformedCommands
+      ? { sessionUpdate: "available_commands_update" }
+      : {
+          sessionUpdate: "available_commands_update",
+          availableCommands: scenario.commands.map((name) => ({ name, description: name })),
+        },
+  );
   return true;
 }
 
@@ -535,7 +544,7 @@ async function handle(message: Message): Promise<void> {
       });
       return;
     case "session/prompt": {
-      if (!running && announce(sessionId)) {
+      if (!running && announce(sessionId) && !scenario.ignoreOpeningCancel) {
         let start: NodeJS.Timeout | undefined;
         const stopped = await new Promise<boolean>((resolve) => {
           cancelled = () => resolve(true);

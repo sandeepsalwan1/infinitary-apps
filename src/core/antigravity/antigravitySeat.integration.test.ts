@@ -391,6 +391,31 @@ describe("the first mate's seat on Antigravity", () => {
     expect(run.openings()[0]?.join("\n")).not.toContain(SERVED.text);
   });
 
+  it("refuses a program that names no commands, sending it nothing but the opening", async () => {
+    const run = setUp({ commands: undefined, turns: [[{ say: "Hello." }, { usage: USAGE }]] });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    const sent = run.sent();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.join("\n")).not.toContain(SERVED.text);
+  });
+
+  it("refuses a program that says its commands changed without naming them", async () => {
+    const run = setUp({ malformedCommands: true, turns: [[{ say: "Done." }, { usage: USAGE }]] });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(run.prompts()).toEqual([]);
+  });
+
+  it("refuses a program that runs the opening prompt despite its cancel", async () => {
+    const run = setUp({
+      ignoreOpeningCancel: true,
+      turns: [[{ say: "Opening reply." }, { usage: USAGE }]],
+    });
+    await expect(run.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    const sent = run.sent();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.join("\n")).not.toContain(SERVED.text);
+  });
+
   it("refuses a reopened conversation the program runs on its own agent, with no prompt at all", async () => {
     const run = setUp({ resume: true, turns: [[{ say: "One." }, { usage: USAGE }]] });
     const first = await run.start();

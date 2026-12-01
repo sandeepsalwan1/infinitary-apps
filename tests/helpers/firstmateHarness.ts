@@ -148,6 +148,8 @@ export type FakeSession = Omit<ModelSession, "sessionId"> & {
    */
   holdSteers: () => void;
   readSteers: () => void;
+  /** Reads one held steer, leaving those before it unread, as a session that refused them. */
+  readSteer: (text: string) => void;
 };
 
 /**
@@ -236,6 +238,12 @@ export function fakeSession(
       for (const text of queued.splice(0)) {
         emit({ type: "input_read", textSha256: createHash("sha256").update(text).digest("hex") });
       }
+    },
+    readSteer: (text: string) => {
+      const at = queued.indexOf(text);
+      if (at < 0) throw new Error(`no held steer says ${text}`);
+      queued.splice(at, 1);
+      emit({ type: "input_read", textSha256: createHash("sha256").update(text).digest("hex") });
     },
     abort: async () => {},
     detach: async () => {},

@@ -351,9 +351,15 @@ export class AntigravitySession implements ModelSession {
     | {
         acp: AcpConnection;
         models: Map<string, string | undefined>;
-        /** The slash commands each conversation's agent named, by conversation (`openSeat`). */
+        /**
+         * The slash commands each conversation's agent named, by conversation
+         * (`openSeat`); a list it named malformed is held as empty.
+         */
         commands: Map<string, string[]>;
-        updated?: (sessionId: string) => void;
+        /** The conversations the program did any work in: words, thinking or a tool. */
+        worked: Set<string>;
+        /** Wakes `openSeat` once the program names commands or starts work. */
+        heard?: (sessionId: string) => void;
       }
     | undefined;
   private loading = false;
@@ -590,7 +596,7 @@ export class AntigravitySession implements ModelSession {
     );
     acp.onNotification((method, params) => this.onNotification(acp, method, params));
     acp.onExit(() => this.onExit(acp));
-    this.startup = { acp, models: new Map(), commands: new Map() };
+    this.startup = { acp, models: new Map(), commands: new Map(), worked: new Set() };
     try {
       return await this.handshake(acp);
     } catch (caught) {
@@ -731,14 +737,15 @@ export class AntigravitySession implements ModelSession {
    * own with no other sign at startup; the commands it names tell them apart.
    * A reopened conversation names them as it reopens, and keeps the agent it
    * was made with; a new one only once a prompt arrives, so it gets the
-   * opening prompt, cancelled at the program's first update.
+   * opening prompt, cancelled as soon as the commands arrive, which must end
+   * cancelled with no work done.
    */
   private async openSeat(acp: AcpConnection, sessionId: string): Promise<void> {
     const startup = this.startup;
     if (startup?.acp !== acp) throw new Error(acp.stoppedText());
     if (!startup.commands.has(sessionId)) {
-      const updated = new Promise<void>((resolve) => {
-        startup.updated = (id) => {
+      const heard = new Promise<void>((resolve) => {
+        startup.heard = (id) => {
           if (id === sessionId) resolve();
         };
       });
@@ -749,18 +756,26 @@ export class AntigravitySession implements ModelSession {
           this.openWaitMs,
         )
         .then(
-          () => undefined,
-          (caught: unknown) => caught,
+          (answer: unknown) => ({ answer }),
+          (caught: unknown) => ({ caught }),
         );
-      await Promise.race([updated, opening]);
-      startup.updated = undefined;
+      await Promise.race([heard, opening]);
+      startup.heard = undefined;
       acp.notify("session/cancel", { sessionId });
-      const failed = await opening;
-      if (failed instanceof AcpError && failed.code === ACP_AUTH_REQUIRED) throw signedOut();
-      if (failed !== undefined && !acp.alive) throw failed;
+      const ended = await opening;
+      if ("caught" in ended) {
+        const { caught } = ended;
+        if (caught instanceof AcpError && caught.code === ACP_AUTH_REQUIRED) throw signedOut();
+        if (!acp.alive) throw caught;
+        throw new Error(ANTIGRAVITY_WORDS.notIsolated);
+      }
+      const stop = isRecord(ended.answer) ? ended.answer.stopReason : undefined;
+      if (stop !== "cancelled" || startup.worked.has(sessionId)) {
+        throw new Error(ANTIGRAVITY_WORDS.notIsolated);
+      }
     }
     const commands = startup.commands.get(sessionId);
-    if (!commands || commands.some((name) => !SEAT_COMMANDS.has(name))) {
+    if (!commands?.length || commands.some((name) => !SEAT_COMMANDS.has(name))) {
       throw new Error(ANTIGRAVITY_WORDS.notIsolated);
     }
     if (!this.toolServer.takeListed()) throw new Error(ANTIGRAVITY_WORDS.noTools);
@@ -951,13 +966,17 @@ export class AntigravitySession implements ModelSession {
         const update = params.update;
         this.heardModel(acp, params.sessionId, currentModelOf(update));
         if (update.sessionUpdate === "available_commands_update") {
-          const commands = Array.isArray(update.availableCommands) ? update.availableCommands : [];
-          this.startup.commands.set(
-            params.sessionId,
-            commands.map((command) => (isRecord(command) ? String(command.name) : "")),
-          );
+          this.startup.commands.set(params.sessionId, commandNames(update.availableCommands));
+          this.startup.heard?.(params.sessionId);
+        } else if (
+          update.sessionUpdate === "agent_message_chunk" ||
+          update.sessionUpdate === "agent_thought_chunk" ||
+          update.sessionUpdate === "tool_call" ||
+          update.sessionUpdate === "tool_call_update"
+        ) {
+          this.startup.worked.add(params.sessionId);
+          this.startup.heard?.(params.sessionId);
         }
-        this.startup.updated?.(params.sessionId);
       }
       return;
     }
@@ -1453,6 +1472,15 @@ function addedUsage(sum: FmUsage | undefined, more: FmUsage | undefined): FmUsag
 }
 
 /** A turn's cut, read fresh: an abort can arrive while the turn awaits its answer. */
+/** The names a command list gives, or none when it is not a list of named commands. */
+function commandNames(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const names = list.map((command) =>
+    isRecord(command) && typeof command.name === "string" ? command.name : undefined,
+  );
+  return names.every((name) => name !== undefined) ? (names as string[]) : [];
+}
+
 function cutOf(turn: Running): string | undefined {
   return (turn as { cancel?: { cut?: string } }).cancel?.cut;
 }

@@ -191,6 +191,24 @@ describe("FirstmateAgent durable inbox (design A)", () => {
     expect(session.prompts).toHaveLength(2);
   });
 
+  it("delivers the steer a session refused, not a later one it read", async () => {
+    const { agent, session } = setup();
+    await agent.converse("start work");
+    // The session gives back the first steer and reads the second, as the
+    // Antigravity seat does when the program refuses one steer and takes the next.
+    session.holdSteers();
+    await agent.converse("first correction");
+    await agent.converse("second correction");
+    expect(session.steers).toHaveLength(2);
+    session.readSteer(session.steers[1] as string);
+    session.emitTurnEnd("ok");
+    session.resolveNextPrompt();
+    await tick();
+    expect(session.prompts).toHaveLength(2);
+    expect(session.prompts[1]).toContain("[user]\nfirst correction");
+    expect(session.prompts[1]).not.toContain("second correction");
+  });
+
   it("acks a successful busy-session steer so nothing re-delivers", async () => {
     const { agent, session, db } = setup();
     await agent.converse("start work");
