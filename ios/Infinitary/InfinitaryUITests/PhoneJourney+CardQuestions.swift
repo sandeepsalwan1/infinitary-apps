@@ -133,7 +133,12 @@ extension PhoneJourney {
         XCTAssertEqual(steps.count, 1, "The step shows more than once\n\(app.debugDescription)")
         XCTAssertFalse(app.descendants(matching: .any)["card-required-actions"].exists,
                        "The phone draws the plan's steps above its body too\n\(app.debugDescription)")
-        let order = [opening, approaches[0], ticks[0], step, fold].map { app.webViews.staticTexts[$0].firstMatch.frame.minY }
+        // WebKit reports a <summary> as a button on one launch and as static text on the next, so the fold is found by
+        // its words whatever its type.
+        let folded = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", fold)).firstMatch
+        XCTAssertTrue(folded.waitForPresence(timeout: 10), "No folded section on the plan card\n\(app.debugDescription)")
+        let order = [opening, approaches[0], ticks[0], step].map { app.webViews.staticTexts[$0].firstMatch.frame.minY }
+            + [folded.frame.minY]
         XCTAssertEqual(order, order.sorted(), "Opening, question, ticks, step and fold run out of order: \(order)")
         picture("card-questions-plan-careful")
     }
