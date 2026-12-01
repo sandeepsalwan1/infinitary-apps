@@ -1,10 +1,10 @@
 import { withoutSkipped } from "@shared/cardAnswerLines";
 import { CARD_DRAFTS } from "@shared/cardDrafts";
 import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNotes";
-import { withoutPlanStepsPanel } from "@shared/cards";
 import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
 import type { Spelling } from "@shared/codeNames";
 import { type DecisionsView, decisionsViewBeforeProviders } from "@shared/decisions";
+import { withoutPlanStepsPanel } from "@shared/planStepsInBody";
 import { secretKeepFields } from "@shared/secrets";
 import { contractChange, listsChange } from "./contractChanges";
 import { type JournalEntry, pushFrameIn } from "./journal";

@@ -1,7 +1,8 @@
 import type { Core } from "@core/index";
-import { planPartsStrip } from "@core/orchestrator/planPartsStrip";
+import { planCardBody } from "@core/orchestrator/planPartsStrip";
 import { seedTask } from "@core/tasks/seedTask";
 import { cardReaderUnsafeData } from "@shared/i18n/messages.generated";
+import type { RequiredAction } from "@shared/requiredActions";
 import { APPROVAL_CHOICES, approvalQuestion } from "./googleMcpStandIn";
 
 /** Puts every card away, so a part's own card is the only one the phone shows. */
@@ -123,12 +124,20 @@ export async function raiseDefaultCard(
  * should not affect the technical decisions". A plan card of three parts,
  * two built only for one approach each, whose strip draws a careful review
  * tick on each part's row; the second part's planner recommends one, with
- * a reason. Answers the card's title, each approach's words and each part's
- * tick words, the second's recommended.
+ * a reason. INF-7986's plan places the chart, then the one step only the
+ * captain can do, after the plan's words and question and before its folded
+ * section, as the host composes every plan card. Answers the card's title,
+ * each approach's words, each part's tick words, the second's recommended,
+ * the step's line, the first part's title and the folded section's summary.
  */
-export async function raisePlanCarefulCard(
-  core: Core,
-): Promise<{ title: string; approaches: string[]; ticks: string[] }> {
+export async function raisePlanCarefulCard(core: Core): Promise<{
+  title: string;
+  approaches: string[];
+  ticks: string[];
+  step: string;
+  part: string;
+  fold: string;
+}> {
   await clearPhoneCards(core);
   const title = "Plan: a floor for each task's disk use";
   const approaches = [
@@ -144,11 +153,25 @@ export async function raisePlanCarefulCard(
     ${option("tell", approaches[1] ?? "")}
     ${option("cap", approaches[2] ?? "")}
     ${option("other", "Something else", " data-inf-write-in")}</fieldset>`;
-  const strip = planPartsStrip(
+  const fold = "How the watch reads disk use";
+  const requiredActions: RequiredAction[] = [
+    {
+      id: "floor",
+      target: "this Mac",
+      title: "Choose the disk floor",
+      consequence: "The watch has no floor to act at until one is set.",
+      instructions: ["Open Settings.", "Set the disk floor."],
+      criterion: "Settings shows a disk floor.",
+      prerequisites: [],
+      completion: { kind: "manual", label: "I set it" },
+    },
+  ];
+  const body = planCardBody(
     { tasks: core.services.tasks, repos: core.services.repos } as never,
     "phone-plan-careful",
     {
-      body: planner,
+      body: `${planner}<details><summary>${fold}</summary><p>Each task's folders are measured once a minute.</p></details>`,
+      requiredActions,
       planParts: [
         { id: "watch", title: "Watch each task's disk use", goal: "Watch.", needs: [] },
         {
@@ -168,11 +191,13 @@ export async function raisePlanCarefulCard(
         },
       ],
     },
+    false,
   );
   core.services.supervisor.addFirstmateCard({
     id: "phone-plan-careful",
     title,
-    body: `${strip}${planner}`,
+    body,
+    requiredActions,
     actions: [
       { id: "build", label: "Approve and build", default: true },
       { id: "defer", label: "Save and defer" },
@@ -181,7 +206,8 @@ export async function raisePlanCarefulCard(
   core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
   core.services.supervisor.cards.flushBroadcast();
   const ticks = [1, 2, 3].map((part) => `Build part ${part} with a careful review`);
-  return { title, approaches, ticks };
+  const step = `${requiredActions[0]?.title} · ${requiredActions[0]?.target}`;
+  return { title, approaches, ticks, step, part: "Watch each task's disk use", fold };
 }
 
 /** The crew-card fixtures the phone home raises by their command's name. */

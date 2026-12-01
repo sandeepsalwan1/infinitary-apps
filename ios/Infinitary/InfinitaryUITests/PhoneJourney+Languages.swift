@@ -119,6 +119,18 @@ extension PhoneJourney {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20), "Return on Language opens iOS Settings")
         app.activate()
+
+        // INF-7986's plan draws when each part starts as a chart mirrored right to left: in Arabic a part's title
+        // leads its row from the right, its bar running toward the left.
+        try await relaunch(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"])
+        let plan = try await home("plan-careful-card")
+        XCTAssertTrue(cardHeading(try XCTUnwrap(plan["title"] as? String)).waitForPresence(timeout: 20), app.debugDescription)
+        waitForShownBodyRevealed()
+        let part = app.webViews.staticTexts[try XCTUnwrap(plan["part"] as? String)].firstMatch
+        XCTAssertTrue(part.waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertGreaterThan(part.frame.midX, app.webViews["card-body"].firstMatch.frame.midX,
+                             "Right to left, a part's title sits at the right of its row")
+        picture("language-ar-plan-chart")
     }
 
     private func relaunch(_ arguments: [String]) async throws {
