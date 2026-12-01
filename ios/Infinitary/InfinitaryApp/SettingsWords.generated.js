@@ -16636,6 +16636,18 @@ ${events}` : prompt;
     /** Absent when macOS did not report a pressure level with this sample. */
     memoryPressure: macMemoryPressureSchema.optional()
   });
+  const fseventsdReadingSchema = object({
+    pid: number().int().min(2).max(2 ** 31 - 1),
+    started: number().int().positive().max(864e13),
+    footprintBytes: bytes,
+    compressedBytes: bytes,
+    cpuPercent: number().nonnegative()
+  });
+  const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
+  union([
+    object({ status: literal("requested"), footprintBytes: bytes }),
+    _enum(["changed", "cancelled", "failed", "unknown"])
+  ]);
   const processShareSchema = object({
     processCount: number().int().nonnegative(),
     residentBytes: bytes,
@@ -16666,9 +16678,11 @@ ${events}` : prompt;
       idleFraction: number().min(0).max(1)
     }),
     memory: resourceMemorySchema,
-    /** Absent on older computers. Process identifiers never cross the connection. */
+    /** Absent on older computers. Task process identifiers do not cross the connection. */
     processes: processResourcesSchema.optional(),
-    disk: diskResourcesSchema.optional()
+    disk: diskResourcesSchema.optional(),
+    /** macOS system daemon only; absent elsewhere or when its reading is unavailable. */
+    fseventsd: fseventsdReadingSchema.optional()
   });
   discriminatedUnion("status", [
     sampledResourceObservationSchema,
@@ -16717,6 +16731,9 @@ ${events}` : prompt;
     [DISK_ORDER]: {
       request: union([tuple([]), tuple([diskReceiptSchema])]),
       response: diskObservationSchema.nullable()
+    },
+    [FSEVENTSD_RESTART_ORDER]: {
+      request: tuple([fseventsdReadingSchema.pick({ pid: true, started: true })])
     },
     [RESOURCE_ORDER]: {
       request: union([tuple([]), tuple([diskReceiptSchema])])

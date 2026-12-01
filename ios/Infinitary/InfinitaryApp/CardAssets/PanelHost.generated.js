@@ -47792,6 +47792,587 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return ` for news between releases.`;
   }
+  function fseventsdAfter(input2) {
+    const after = input2.after;
+    const before = input2.before;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغير استخدام خدمة تغييرات الملفات للذاكرة من ${before} إلى ${after}. سيعيد Infinitary فتح جلسات Claude Code المتأثرة في دورها التالي.`;
+      case "de":
+        return `Der Speicherbedarf des Dateiänderungsdienstes sank von ${before} auf ${after}. Infinitary öffnet die betroffenen Claude-Code-Sitzungen bei der nächsten Anfrage erneut.`;
+      case "es":
+        return `El servicio de cambios de archivos pasó de ${before} a ${after}. Infinitary volverá a abrir sus sesiones de Claude Code afectadas en su próximo turno.`;
+      case "fr":
+        return `La mémoire utilisée par le service de suivi des fichiers est passée de ${before} à ${after}. Infinitary rouvrira les sessions Claude Code concernées à leur prochain tour.`;
+      case "ja":
+        return `ファイル変更サービスのメモリ使用量は ${before} から ${after} になりました。Infinitary は影響を受けた Claude Code セッションを次のターンで開き直します。`;
+      case "ko":
+        return `파일 변경 서비스의 메모리 사용량이 ${before}에서 ${after}로 바뀌었어요. Infinitary는 영향받은 Claude Code 세션을 다음 턴에 다시 열어요.`;
+      case "pt-BR":
+        return `O uso de memória do serviço de alterações de arquivos passou de ${before} para ${after}. O Infinitary reabrirá as sessões afetadas do Claude Code no próximo turno.`;
+      case "zh-Hans":
+        return `文件变更服务的内存用量从 ${before} 变为 ${after}。Infinitary 会在下一个回合重新打开受影响的 Claude Code 会话。`;
+      case "zh-Hant":
+        return `檔案變更服務的記憶體用量由 ${before} 降至 ${after}。Infinitary 會在下一回合重新開啟受影響的 Claude Code 工作階段。`;
+      case "en-XA":
+        return `[Ţĥé ƒîļé çĥáñĝé šéŕṽîçé ŵéñţ ƒŕöɱ ${before} ţö ${after}. Îñƒîñîţáŕý ŵîļļ ŕéöþéñ îţš áƒƒéçţéð Çļáûðé Çöðé šéššîöñš áţ ţĥéîŕ ñéẋţ ţûŕñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The file change service went from ‬${before}‮ to ‬${after}‮. Infinitary will reopen its affected Claude Code sessions at their next turn.‬`;
+    }
+    return `The file change service went from ${before} to ${after}. Infinitary will reopen its affected Claude Code sessions at their next turn.`;
+  }
+  function fseventsdAsking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وافق على إعادة التشغيل في نافذة macOS على هذا الـ Mac.`;
+      case "de":
+        return `Bestätige den Neustart im macOS-Dialog auf diesem Mac.`;
+      case "es":
+        return `Autoriza el reinicio en el aviso de macOS de este Mac.`;
+      case "fr":
+        return `Autorisez le redémarrage dans la fenêtre de macOS sur ce Mac.`;
+      case "ja":
+        return `この Mac に表示される macOS の確認画面で再起動を承認してください。`;
+      case "ko":
+        return `이 Mac의 macOS 창에서 재시작을 승인하세요.`;
+      case "pt-BR":
+        return `Autorize o reinício na janela do macOS neste Mac.`;
+      case "zh-Hans":
+        return `请在这台 Mac 的 macOS 提示中批准重新启动。`;
+      case "zh-Hant":
+        return `請在這部 Mac 的 macOS 提示中批准重新啟動。`;
+      case "en-XA":
+        return `[Åþþŕöṽé ţĥé ŕéšţáŕţ îñ ţĥé ɱáçÖŠ þŕöɱþţ öñ ţĥîš Ṁáç. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Approve the restart in the macOS prompt on this Mac.‬`;
+    }
+    return `Approve the restart in the macOS prompt on this Mac.`;
+  }
+  function fseventsdCancelled() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ألغيت إعادة التشغيل.`;
+      case "de":
+        return `Du hast den Neustart abgebrochen.`;
+      case "es":
+        return `Cancelaste el reinicio.`;
+      case "fr":
+        return `Vous avez annulé le redémarrage.`;
+      case "ja":
+        return `再起動はキャンセルされました。`;
+      case "ko":
+        return `재시작을 취소했어요.`;
+      case "pt-BR":
+        return `Você cancelou o reinício.`;
+      case "zh-Hans":
+        return `你已取消重新启动。`;
+      case "zh-Hant":
+        return `你已取消重新啟動。`;
+      case "en-XA":
+        return `[Ýöû çáñçéļļéð ţĥé ŕéšţáŕţ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You cancelled the restart.‬`;
+    }
+    return `You cancelled the restart.`;
+  }
+  function fseventsdChecking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلبت من macOS إعادة تشغيل الخدمة. سأتحقق من استخدام العملية الجديدة للذاكرة.`;
+      case "de":
+        return `Ich habe macOS um den Neustart des Dienstes gebeten und prüfe den Speicherbedarf der neuen Instanz.`;
+      case "es":
+        return `Pedí a macOS que reinicie el servicio. Comprobaré cuánta memoria usa la nueva instancia.`;
+      case "fr":
+        return `J’ai demandé à macOS de redémarrer le service. Je vais vérifier la mémoire utilisée par le nouveau processus.`;
+      case "ja":
+        return `macOS にサービスの再起動を要求しました。新しいプロセスのメモリ使用量を確認します。`;
+      case "ko":
+        return `macOS에 서비스 재시작을 요청했어요. 새 프로세스의 메모리 사용량을 확인할게요.`;
+      case "pt-BR":
+        return `Pedi ao macOS para reiniciar o serviço. Vou verificar quanta memória a nova instância usa.`;
+      case "zh-Hans":
+        return `我已请求 macOS 重新启动此服务，接下来会检查新进程的内存用量。`;
+      case "zh-Hant":
+        return `我已請求 macOS 重新啟動服務，接下來會檢查新程序的記憶體用量。`;
+      case "en-XA":
+        return `[Î ášķéð ɱáçÖŠ ţö ŕéšţáŕţ ţĥé šéŕṽîçé. Î’ļļ çĥéçķ ŵĥáţ ţĥé ñéŵ çöþý ûšéš. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮I asked macOS to restart the service. I’ll check what the new copy uses.‬`;
+    }
+    return `I asked macOS to restart the service. I’ll check what the new copy uses.`;
+  }
+  function fseventsdCompressed(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${size} مضغوطة`;
+      case "de":
+        return `${size} komprimiert`;
+      case "es":
+        return `${size} comprimidos`;
+      case "fr":
+        return `${size} compressés`;
+      case "ja":
+        return `圧縮済み ${size}`;
+      case "ko":
+        return `압축됨 ${size}`;
+      case "pt-BR":
+        return `${size} compactados`;
+      case "zh-Hans":
+        return `已压缩 ${size}`;
+      case "zh-Hant":
+        return `已壓縮 ${size}`;
+      case "en-XA":
+        return `[${size} çöɱþŕéššéð ~~~~]`;
+      case "ar-XB":
+        return `${size}‮ compressed‬`;
+    }
+    return `${size} compressed`;
+  }
+  function fseventsdCpu(input2) {
+    const percent = input2.percent;
+    switch (currentLanguage()) {
+      case "ar":
+        return `‏${percent}٪ من نواة معالج واحدة`;
+      case "de":
+        return `${percent} % eines Prozessorkerns`;
+      case "es":
+        return `${percent} % de un núcleo del procesador`;
+      case "fr":
+        return `${percent} % d’un cœur du processeur`;
+      case "ja":
+        return `CPU 1 コアの ${percent}%`;
+      case "ko":
+        return `프로세서 코어 하나의 ${percent}%`;
+      case "pt-BR":
+        return `${percent}% de um núcleo do processador`;
+      case "zh-Hans":
+        return `一个处理器核心的 ${percent}%`;
+      case "zh-Hant":
+        return `一個處理器核心的 ${percent}%`;
+      case "en-XA":
+        return `[${percent}% öƒ öñé þŕöçéššöŕ çöŕé ~~~~~~~~]`;
+      case "ar-XB":
+        return `${percent}‮% of one processor core‬`;
+    }
+    return `${percent}% of one processor core`;
+  }
+  function fseventsdHeld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من الذاكرة تشغلها خدمة تتبّع تغييرات الملفات في macOS ‏(fseventsd).`;
+      case "de":
+        return `Speicher belegt der macOS-Dateiänderungsdienst (fseventsd).`;
+      case "es":
+        return `de memoria están ocupados por el servicio de cambios de archivos de macOS (fseventsd).`;
+      case "fr":
+        return `de mémoire sont occupés par le service de suivi des fichiers de macOS (fseventsd).`;
+      case "ja":
+        return `を macOS のファイル変更サービス（fseventsd）が使用しています。`;
+      case "ko":
+        return `의 메모리를 macOS 파일 변경 서비스(fseventsd)가 사용하고 있어요.`;
+      case "pt-BR":
+        return `de memória estão ocupados pelo serviço de alterações de arquivos do macOS (fseventsd).`;
+      case "zh-Hans":
+        return `内存被 macOS 的文件变更服务（fseventsd）占用。`;
+      case "zh-Hant":
+        return `記憶體正由 macOS 的檔案變更服務（fseventsd）佔用。`;
+      case "en-XA":
+        return `[öƒ ɱéɱöŕý îš ţîéð ûþ îñ ɱáçÖŠ’š ƒîļé çĥáñĝé šéŕṽîçé (ƒšéṽéñţšð). ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮of memory is tied up in macOS’s file change service (fseventsd).‬`;
+    }
+    return `of memory is tied up in macOS’s file change service (fseventsd).`;
+  }
+  function fseventsdLater() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليس الآن`;
+      case "de":
+        return `Nicht jetzt`;
+      case "es":
+        return `Ahora no`;
+      case "fr":
+        return `Pas maintenant`;
+      case "ja":
+        return `今はしない`;
+      case "ko":
+        return `나중에`;
+      case "pt-BR":
+        return `Agora não`;
+      case "zh-Hans":
+        return `暂不`;
+      case "zh-Hant":
+        return `現在不要`;
+      case "en-XA":
+        return `[Ñöţ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Not now‬`;
+    }
+    return `Not now`;
+  }
+  function fseventsdOffer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من المتوقع أن تحرر إعادة التشغيل معظم هذه الذاكرة. يطلب macOS موافقة المسؤول، ويحفظ Infinitary عينة تشخيص مدتها عشر ثوانٍ أولًا. قد تحتاج التطبيقات التي تراقب الملفات إلى إعادة فتحها.`;
+      case "de":
+        return `Ein Neustart sollte den Großteil des Speichers freigeben. macOS bittet um Administratorfreigabe. Infinitary speichert zuerst eine zehnsekündige Diagnoseprobe. Apps, die Dateien überwachen, müssen möglicherweise neu geöffnet werden.`;
+      case "es":
+        return `Reiniciar debería liberar casi toda esta memoria. macOS pide autorización de administrador e Infinitary guarda primero una muestra de diagnóstico de diez segundos. Es posible que tengas que volver a abrir las apps que vigilan archivos.`;
+      case "fr":
+        return `Un redémarrage devrait libérer l’essentiel de cette mémoire. macOS demande une autorisation d’administration et Infinitary enregistre d’abord un échantillon de diagnostic de dix secondes. Les apps qui surveillent des fichiers devront peut-être être rouvertes.`;
+      case "ja":
+        return `再起動すると、このメモリの大半が解放される見込みです。macOS が管理者の承認を求め、Infinitary は先に 10 秒間の診断サンプルを保存します。ファイルを監視するアプリは開き直しが必要な場合があります。`;
+      case "ko":
+        return `재시작하면 이 메모리의 대부분이 반환될 것으로 보여요. macOS가 관리자 승인을 요청하고, Infinitary는 먼저 10초간 진단 샘플을 저장해요. 파일을 감시하는 앱은 다시 열어야 할 수 있어요.`;
+      case "pt-BR":
+        return `Reiniciar deve liberar a maior parte dessa memória. O macOS pede autorização de administrador, e o Infinitary salva antes uma amostra de diagnóstico de dez segundos. Talvez seja preciso reabrir os apps que monitoram arquivos.`;
+      case "zh-Hans":
+        return `重新启动应该能释放大部分内存。macOS 会请求管理员授权，Infinitary 会先保存一份 10 秒的诊断样本。监视文件的应用可能需要重新打开。`;
+      case "zh-Hant":
+        return `重新啟動應可釋放大部分記憶體。macOS 會要求管理員授權，Infinitary 會先儲存一份 10 秒的診斷樣本。監控檔案的應用程式可能需要重新開啟。`;
+      case "en-XA":
+        return `[Ŕéšţáŕţîñĝ šĥöûļð ĝîṽé ɱöšţ öƒ ţĥîš ɱéɱöŕý ƀáçķ. ɱáçÖŠ ášķš ƒöŕ áðɱîñîšţŕáţöŕ áþþŕöṽáļ, áñð Îñƒîñîţáŕý šáṽéš á 10-šéçöñð ðîáĝñöšţîç šáɱþļé ƒîŕšţ. Åþþš ŵáţçĥîñĝ ƒîļéš ɱáý ñééð ţö ŕéöþéñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restarting should give most of this memory back. macOS asks for administrator approval, and Infinitary saves a 10-second diagnostic sample first. Apps watching files may need to reopen.‬`;
+    }
+    return `Restarting should give most of this memory back. macOS asks for administrator approval, and Infinitary saves a 10-second diagnostic sample first. Apps watching files may need to reopen.`;
+  }
+  function fseventsdPressureLine(input2) {
+    const heading = input2.heading;
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${heading} · بصمة ذاكرة fseventsd: ‏${size} غيغابايت`;
+      case "de":
+        return `${heading} · Speicherbedarf von fseventsd: ${size} GB`;
+      case "es":
+        return `${heading} · Memoria ocupada por fseventsd: ${size} GB`;
+      case "fr":
+        return `${heading} · Empreinte mémoire de fseventsd : ${size} Go`;
+      case "ja":
+        return `${heading} · fseventsd のメモリ使用量：${size} GB`;
+      case "ko":
+        return `${heading} · fseventsd 메모리 사용량: ${size}GB`;
+      case "pt-BR":
+        return `${heading} · Memória ocupada pelo fseventsd: ${size} GB`;
+      case "zh-Hans":
+        return `${heading} · fseventsd 的内存占用：${size} GB`;
+      case "zh-Hant":
+        return `${heading} · fseventsd 的記憶體用量：${size} GB`;
+      case "en-XA":
+        return `[${heading} · ƒšéṽéñţšð: ${size} ĜƁ ƒööţþŕîñţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `${heading}‮ · fseventsd: ‬${size}‮ GB footprint‬`;
+    }
+    return `${heading} · fseventsd: ${size} GB footprint`;
+  }
+  function fseventsdReadingChanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيرت القراءة. لم يطلب Infinitary إعادة التشغيل.`;
+      case "de":
+        return `Der Messwert hat sich geändert. Infinitary hat keinen Neustart angefordert.`;
+      case "es":
+        return `La lectura cambió. Infinitary no solicitó ningún reinicio.`;
+      case "fr":
+        return `La mesure a changé. Infinitary n’a demandé aucun redémarrage.`;
+      case "ja":
+        return `測定値が変わりました。Infinitary は再起動を要求していません。`;
+      case "ko":
+        return `측정값이 바뀌었어요. Infinitary는 재시작을 요청하지 않았어요.`;
+      case "pt-BR":
+        return `A leitura mudou. O Infinitary não solicitou um reinício.`;
+      case "zh-Hans":
+        return `读数有变。Infinitary 没有请求重新启动。`;
+      case "zh-Hant":
+        return `讀數已變更。Infinitary 未請求重新啟動。`;
+      case "en-XA":
+        return `[Ţĥé ŕéáðîñĝ çĥáñĝéð. Îñƒîñîţáŕý ðîð ñöţ ŕéǫûéšţ á ŕéšţáŕţ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The reading changed. Infinitary did not request a restart.‬`;
+    }
+    return `The reading changed. Infinitary did not request a restart.`;
+  }
+  function fseventsdRecovered(input2) {
+    const computer = input2.computer;
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم تحرير ${size} على ${computer}`;
+      case "de":
+        return `${size} auf ${computer} freigegeben`;
+      case "es":
+        return `${size} recuperados en ${computer}`;
+      case "fr":
+        return `${size} récupérés sur ${computer}`;
+      case "ja":
+        return `${computer} で ${size} を解放しました`;
+      case "ko":
+        return `${computer}에서 ${size} 반환`;
+      case "pt-BR":
+        return `${size} recuperados em ${computer}`;
+      case "zh-Hans":
+        return `${computer} 释放了 ${size}`;
+      case "zh-Hant":
+        return `${computer} 釋放了 ${size}`;
+      case "en-XA":
+        return `[${size} ŕéçļáîɱéð öñ ${computer} ~~~~~]`;
+      case "ar-XB":
+        return `${size}‮ reclaimed on ‬${computer}`;
+    }
+    return `${size} reclaimed on ${computer}`;
+  }
+  function fseventsdReplaced(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُعيد تشغيل خدمة تغييرات الملفات على ${computer}`;
+      case "de":
+        return `Der Dateiänderungsdienst wurde auf ${computer} neu gestartet`;
+      case "es":
+        return `El servicio de cambios de archivos se reinició en ${computer}`;
+      case "fr":
+        return `Le service de suivi des fichiers a redémarré sur ${computer}`;
+      case "ja":
+        return `${computer} のファイル変更サービスが再起動しました`;
+      case "ko":
+        return `${computer}의 파일 변경 서비스가 재시작됐어요`;
+      case "pt-BR":
+        return `O serviço de alterações de arquivos reiniciou em ${computer}`;
+      case "zh-Hans":
+        return `${computer} 的文件变更服务已重新启动`;
+      case "zh-Hant":
+        return `${computer} 的檔案變更服務已重新啟動`;
+      case "en-XA":
+        return `[Ţĥé ƒîļé çĥáñĝé šéŕṽîçé ŕéšţáŕţéð öñ ${computer} ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The file change service restarted on ‬${computer}`;
+    }
+    return `The file change service restarted on ${computer}`;
+  }
+  function fseventsdRestart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة تشغيل خدمة تغييرات الملفات`;
+      case "de":
+        return `Dateiänderungsdienst neu starten`;
+      case "es":
+        return `Reiniciar el servicio de cambios de archivos`;
+      case "fr":
+        return `Redémarrer le service de suivi des fichiers`;
+      case "ja":
+        return `ファイル変更サービスを再起動`;
+      case "ko":
+        return `파일 변경 서비스 재시작`;
+      case "pt-BR":
+        return `Reiniciar o serviço de alterações de arquivos`;
+      case "zh-Hans":
+        return `重新启动文件变更服务`;
+      case "zh-Hant":
+        return `重新啟動檔案變更服務`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ ƒîļé çĥáñĝé šéŕṽîçé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restart file change service‬`;
+    }
+    return `Restart file change service`;
+  }
+  function fseventsdSizeGB(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${size} غيغابايت`;
+      case "de":
+        return `${size} GB`;
+      case "es":
+        return `${size} GB`;
+      case "fr":
+        return `${size} Go`;
+      case "ja":
+        return `${size} GB`;
+      case "ko":
+        return `${size}GB`;
+      case "pt-BR":
+        return `${size} GB`;
+      case "zh-Hans":
+        return `${size} GB`;
+      case "zh-Hant":
+        return `${size} GB`;
+      case "en-XA":
+        return `[${size} ĜƁ ~]`;
+      case "ar-XB":
+        return `${size}‮ GB‬`;
+    }
+    return `${size} GB`;
+  }
+  function fseventsdSizeMB(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${size} ميغابايت`;
+      case "de":
+        return `${size} MB`;
+      case "es":
+        return `${size} MB`;
+      case "fr":
+        return `${size} Mo`;
+      case "ja":
+        return `${size} MB`;
+      case "ko":
+        return `${size}MB`;
+      case "pt-BR":
+        return `${size} MB`;
+      case "zh-Hans":
+        return `${size} MB`;
+      case "zh-Hant":
+        return `${size} MB`;
+      case "en-XA":
+        return `[${size} ṀƁ ~]`;
+      case "ar-XB":
+        return `${size}‮ MB‬`;
+    }
+    return `${size} MB`;
+  }
+  function fseventsdSwap(input2) {
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${size} من مساحة التبديل قيد الاستخدام`;
+      case "de":
+        return `${size} Auslagerungsspeicher belegt`;
+      case "es":
+        return `${size} de espacio de intercambio en uso`;
+      case "fr":
+        return `${size} de mémoire d’échange utilisée`;
+      case "ja":
+        return `スワップ使用量 ${size}`;
+      case "ko":
+        return `사용 중인 스왑 ${size}`;
+      case "pt-BR":
+        return `${size} de memória de troca em uso`;
+      case "zh-Hans":
+        return `已用交换空间 ${size}`;
+      case "zh-Hant":
+        return `已使用的交換空間 ${size}`;
+      case "en-XA":
+        return `[${size} öƒ šŵáþ îñ ûšé ~~~~~]`;
+      case "ar-XB":
+        return `${size}‮ of swap in use‬`;
+    }
+    return `${size} of swap in use`;
+  }
+  function fseventsdTerminal(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر مطالبة المسؤول على ${computer} فقط. إذا كنت تستخدم جهازًا آخر، فافتح الطرفية على جهاز Mac المعني ونفّذ هذا السطر هناك.`;
+      case "de":
+        return `Der Administratordialog erscheint nur auf ${computer}. Wenn du woanders bist, öffne Terminal auf diesem Mac und führe dort diese Zeile aus.`;
+      case "es":
+        return `El aviso de administrador solo aparece en ${computer}. Si estás en otro dispositivo, abre Terminal en ese Mac y ejecuta allí esta línea.`;
+      case "fr":
+        return `La demande d’autorisation apparaît uniquement sur ${computer}. Si vous utilisez un autre appareil, ouvrez Terminal sur ce Mac et exécutez-y cette ligne.`;
+      case "ja":
+        return `管理者の確認画面は ${computer} にだけ表示されます。別の端末にいる場合は、その Mac でターミナルを開いてこの行を実行してください。`;
+      case "ko":
+        return `관리자 승인 창은 ${computer}에만 표시돼요. 다른 기기에 있다면 해당 Mac에서 터미널을 열고 이 줄을 실행하세요.`;
+      case "pt-BR":
+        return `O pedido de autorização só aparece em ${computer}. Se estiver em outro dispositivo, abra o Terminal nesse Mac e execute esta linha lá.`;
+      case "zh-Hans":
+        return `管理员提示只会显示在 ${computer} 上。如果你在另一台设备上，请在那台 Mac 上打开终端并运行这行命令。`;
+      case "zh-Hant":
+        return `管理員提示只會顯示在 ${computer}。如果你在另一部裝置上，請在該部 Mac 開啟終端機並執行這行指令。`;
+      case "en-XA":
+        return `[Ţĥé áðɱîñîšţŕáţöŕ þŕöɱþţ öñļý áþþéáŕš öñ ${computer}. Îƒ ýöû’ŕé éļšéŵĥéŕé, öþéñ Ţéŕɱîñáļ öñ ţĥáţ Ṁáç áñð ŕûñ ţĥîš ļîñé ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The administrator prompt only appears on ‬${computer}‮. If you’re elsewhere, open Terminal on that Mac and run this line there.‬`;
+    }
+    return `The administrator prompt only appears on ${computer}. If you’re elsewhere, open Terminal on that Mac and run this line there.`;
+  }
+  function fseventsdTerminalTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة التشغيل من الطرفية`;
+      case "de":
+        return `Im Terminal neu starten`;
+      case "es":
+        return `Reiniciar desde Terminal`;
+      case "fr":
+        return `Redémarrer depuis Terminal`;
+      case "ja":
+        return `ターミナルから再起動`;
+      case "ko":
+        return `터미널에서 재시작`;
+      case "pt-BR":
+        return `Reiniciar pelo Terminal`;
+      case "zh-Hans":
+        return `在终端中重新启动`;
+      case "zh-Hant":
+        return `從終端機重新啟動`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ ƒŕöɱ Ţéŕɱîñáļ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restart from Terminal‬`;
+    }
+    return `Restart from Terminal`;
+  }
+  function fseventsdTitle(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `وجدت مشكلة في الذاكرة على ${computer}`;
+      case "de":
+        return `Ich habe ein Speicherproblem auf ${computer} gefunden`;
+      case "es":
+        return `Encontré un problema de memoria en ${computer}`;
+      case "fr":
+        return `J’ai détecté un problème de mémoire sur ${computer}`;
+      case "ja":
+        return `${computer} でメモリの問題を検出しました`;
+      case "ko":
+        return `${computer}에서 메모리 문제를 발견했어요`;
+      case "pt-BR":
+        return `Encontrei um problema de memória em ${computer}`;
+      case "zh-Hans":
+        return `我在 ${computer} 上发现了内存问题`;
+      case "zh-Hant":
+        return `我在 ${computer} 上發現記憶體問題`;
+      case "en-XA":
+        return `[Î ƒöûñð á ɱéɱöŕý þŕöƀļéɱ öñ ${computer} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮I found a memory problem on ‬${computer}`;
+    }
+    return `I found a memory problem on ${computer}`;
+  }
+  function fseventsdUnconfirmed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم أتمكن من تأكيد إعادة التشغيل. تحقق من أحدث قراءة قبل المحاولة مجددًا.`;
+      case "de":
+        return `Ich konnte den Neustart nicht bestätigen. Prüfe vor einem neuen Versuch den aktuellen Messwert.`;
+      case "es":
+        return `No pude confirmar el reinicio. Comprueba la última lectura antes de volver a intentarlo.`;
+      case "fr":
+        return `Je n’ai pas pu confirmer le redémarrage. Vérifiez la dernière mesure avant de réessayer.`;
+      case "ja":
+        return `再起動を確認できませんでした。再試行する前に最新の測定値を確認してください。`;
+      case "ko":
+        return `재시작을 확인하지 못했어요. 다시 시도하기 전에 최신 측정값을 확인하세요.`;
+      case "pt-BR":
+        return `Não consegui confirmar o reinício. Confira a leitura mais recente antes de tentar de novo.`;
+      case "zh-Hans":
+        return `我未能确认重新启动。重试前请检查最新读数。`;
+      case "zh-Hant":
+        return `我無法確認重新啟動。重試前請查看最新讀數。`;
+      case "en-XA":
+        return `[Î çöûļðñ’ţ çöñƒîŕɱ ţĥé ŕéšţáŕţ. Çĥéçķ ţĥé ļáţéšţ ŕéáðîñĝ ƀéƒöŕé ţŕýîñĝ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮I couldn’t confirm the restart. Check the latest reading before trying again.‬`;
+    }
+    return `I couldn’t confirm the restart. Check the latest reading before trying again.`;
+  }
   function handoverQuit() {
     switch (currentLanguage()) {
       case "ar":
@@ -130879,6 +131460,27 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     firstCrewmateTitle,
     followOnXLead,
     followOnXTail,
+    fseventsdAfter,
+    fseventsdAsking,
+    fseventsdCancelled,
+    fseventsdChecking,
+    fseventsdCompressed,
+    fseventsdCpu,
+    fseventsdHeld,
+    fseventsdLater,
+    fseventsdOffer,
+    fseventsdPressureLine,
+    fseventsdReadingChanged,
+    fseventsdRecovered,
+    fseventsdReplaced,
+    fseventsdRestart,
+    fseventsdSizeGB,
+    fseventsdSizeMB,
+    fseventsdSwap,
+    fseventsdTerminal,
+    fseventsdTerminalTitle,
+    fseventsdTitle,
+    fseventsdUnconfirmed,
     handoverQuit,
     handoverRunBothFolders,
     handoverRunBusy,
@@ -135052,6 +135654,27 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "firstCrewmateTitle": [],
     "followOnXLead": [],
     "followOnXTail": [],
+    "fseventsdAfter": ["after", "before"],
+    "fseventsdAsking": [],
+    "fseventsdCancelled": [],
+    "fseventsdChecking": [],
+    "fseventsdCompressed": ["size"],
+    "fseventsdCpu": ["percent"],
+    "fseventsdHeld": [],
+    "fseventsdLater": [],
+    "fseventsdOffer": [],
+    "fseventsdPressureLine": ["heading", "size"],
+    "fseventsdReadingChanged": [],
+    "fseventsdRecovered": ["computer", "size"],
+    "fseventsdReplaced": ["computer"],
+    "fseventsdRestart": [],
+    "fseventsdSizeGB": ["size"],
+    "fseventsdSizeMB": ["size"],
+    "fseventsdSwap": ["size"],
+    "fseventsdTerminal": ["computer"],
+    "fseventsdTerminalTitle": [],
+    "fseventsdTitle": ["computer"],
+    "fseventsdUnconfirmed": [],
     "handoverQuit": [],
     "handoverRunBothFolders": ["from", "to"],
     "handoverRunBusy": ["to"],
@@ -139904,7 +140527,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     words: string().optional()
   };
   const deviceMakeSchema = _enum(["link", "command", "user-command"]);
+  const FSEVENTSD_RESTART_OP = "restart-fseventsd";
   const HOST_OPS = [
+    FSEVENTSD_RESTART_OP,
     "restore-account",
     "move-flagship",
     "retry-firstmate",
@@ -147293,6 +147918,18 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** Absent when macOS did not report a pressure level with this sample. */
     memoryPressure: macMemoryPressureSchema.optional()
   });
+  const fseventsdReadingSchema = object({
+    pid: number().int().min(2).max(2 ** 31 - 1),
+    started: number().int().positive().max(864e13),
+    footprintBytes: bytes,
+    compressedBytes: bytes,
+    cpuPercent: number().nonnegative()
+  });
+  const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
+  union([
+    object({ status: literal("requested"), footprintBytes: bytes }),
+    _enum(["changed", "cancelled", "failed", "unknown"])
+  ]);
   const processShareSchema = object({
     processCount: number().int().nonnegative(),
     residentBytes: bytes,
@@ -147323,9 +147960,11 @@ ${FRAME_KEYBOARD_SCRIPT}
       idleFraction: number().min(0).max(1)
     }),
     memory: resourceMemorySchema,
-    /** Absent on older computers. Process identifiers never cross the connection. */
+    /** Absent on older computers. Task process identifiers do not cross the connection. */
     processes: processResourcesSchema.optional(),
-    disk: diskResourcesSchema.optional()
+    disk: diskResourcesSchema.optional(),
+    /** macOS system daemon only; absent elsewhere or when its reading is unavailable. */
+    fseventsd: fseventsdReadingSchema.optional()
   });
   discriminatedUnion("status", [
     sampledResourceObservationSchema,
@@ -147375,6 +148014,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     [DISK_ORDER]: {
       request: union([tuple([]), tuple([diskReceiptSchema])]),
       response: diskObservationSchema.nullable()
+    },
+    [FSEVENTSD_RESTART_ORDER]: {
+      request: tuple([fseventsdReadingSchema.pick({ pid: true, started: true })])
     },
     [RESOURCE_ORDER]: {
       request: union([tuple([]), tuple([diskReceiptSchema])])
