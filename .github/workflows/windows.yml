@@ -1,813 +1,306 @@
-name: windows
+name: wsl
 
-# The Windows installer, built and checked (docs/windows.md): one unsigned
-# per-user installer for x64 PCs, built on the PC's Windows places, then
-# installed on a fresh Windows 11 virtual machine and checked there
-# (tests/windows/installed-windows.spec.ts): installed for one person, its
-# Start menu entry carrying the app's identity, opened after install the
-# way the Start menu opens it, Git for Windows offered and installed on the
-# person's yes, the command with no window started through this person's
-# Task Scheduler, a crew turn whose commands run in that Git's Git Bash with
-# its job stopped, and removal that keeps the saved work. The installer
-# stays on the run; nothing here signs or uploads it anywhere else. A
-# release's upload job, alpha or stable, publishes the installer this run checked
-# (release.yml).
-#
-# The captain's pick on INF-4243: it runs on each combined batch that
-# touches Windows-relevant files (batch-checks.yml, scripts/windows-paths.ts)
-# and on every alpha and stable (release.yml), and on request.
-#
-# An outside contributor's pull request (docs/public-ci.md, "Outside
-# contributors") calls it with hosted: the build runs on GitHub's hosted
-# Windows and the fresh Windows 11 check waits for the next alpha's release
-# check, since it needs the PC's clean machine. Every other run builds on
-# hosted Windows too, unless WINDOWS_RUNNER names a place, and checks the
-# installer on the PC's clean machine.
+# A disposable WSL 2 Ubuntu 24.04 computer with systemd, on request
+# (docs/linux-packages.md, "A WSL computer"). GitHub's hosted Windows Server
+# 2025 imports Ubuntu's own WSL image and installs a linux-packages run's
+# Ubuntu package for one standard user. A check under tests/wsl then plays a
+# stand-in home on the same computer from the run's own source; or the
+# package joins a throwaway home by its one-use link and the work runs until
+# that home removes it or the minutes run out. The run keeps what it saw as
+# its wsl-evidence artifact, sealed for the key the request names when one
+# does. No pull request, push or release starts it.
 
 on:
   workflow_dispatch:
     inputs:
-      ref:
-        description: Branch, tag or SHA to package (default - the selected ref)
-        required: false
-        type: string
-      home_link:
-        description: A one-use link from a throwaway home on another computer, which the window joins over the network (docs/windows.md, "The checks"); empty skips that step
-        required: false
-        type: string
-        default: ''
-      rounds:
-        description: How many check rounds to run on the one installer this run builds, side by side, or for the update check one per channel in order (default 1)
-        required: false
-        type: string
-        default: '1'
-      update_check:
-        description: Build two unsigned test versions per channel that read their releases from the clean machine's own feed, and check the app's own update between them there instead of the installer check (docs/windows.md, "The update check")
-        required: false
-        type: boolean
-        default: false
-      journeys:
-        description: The journeys to run, by their file names under tests/windows without .spec.ts, separated by spaces (such as installed-windows); empty runs every journey. A run naming its journeys is a diagnostic and takes the installer an earlier request kept from the same build files (docs/windows.md, "Named journeys")
-        required: false
-        type: string
-        default: ''
-  workflow_call:
-    inputs:
-      trigger:
-        description: What started the caller's run, which every job name here leads with (scripts/ci-job-names.mjs)
-        type: string
-        default: ''
-      ref:
-        description: The commit to package
+      packages_run:
+        description: ID of a linux-packages run of this project whose Ubuntu package the computer installs
         required: true
         type: string
-      version:
-        description: A release's logical version, which the installer carries and the app reports; empty for a batch's check
+      check:
+        description: A check under tests/wsl, by its file name without .spec.ts (such as wsl-home), run against a stand-in home on the computer from this run's own source; empty runs none
         required: false
         type: string
         default: ''
-      hosted:
-        description: Build on GitHub's hosted Windows and skip the fresh Windows 11 check (an outside contributor's pull request)
-        type: boolean
-        default: false
-      rounds:
-        description: How many check rounds to run on the one installer this run builds, side by side, or for the update check one per channel in order (default 1)
+      home_link:
+        description: One-use link from a throwaway home elsewhere, read from the event file and masked; empty joins nothing
         required: false
         type: string
-        default: '1'
-    outputs:
-      sums:
-        description: >-
-          The installer's line of the build's SHA256SUMS, which a release's
-          upload job checks its own download of the windows-installer
-          artifact against
-        value: ${{ jobs.build.outputs.sums }}
-
-concurrency:
-  group: windows-${{ github.workflow == 'windows' && (inputs.ref || github.ref) || github.run_id }}
-  cancel-in-progress: ${{ github.workflow == 'windows' }}
+        default: ''
+      evidence_key:
+        description: The line scripts/wsl-evidence.sh key prints, the public key the evidence is sealed for; needed with a link, and a check's evidence is kept as it is without one
+        required: false
+        type: string
+        default: ''
+      namespaces:
+        description: open, or blocked for a computer where no program can make a user namespace
+        required: false
+        type: choice
+        options: [open, blocked]
+        default: open
+      minutes:
+        description: How long a check, or the joined work, may run before the computer records what it has and ends (1 to 180)
+        required: false
+        type: number
+        default: 30
 
 permissions:
   contents: read
-
-# Git for Windows' portable build, which both jobs put first on their own
-# steps' search path, checked by its SHA-256 (the release's own list): the
-# job's bash, git and curl are then this one, never whatever the machine
-# carries. The PC's Windows places carry Git 2.45.2, whose curl stops a
-# plain download with "A libcurl function was given a bad argument" (exit
-# 43), and the fresh Windows 11 machine carries no Git at all.
-env:
-  PORTABLE_GIT: https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/PortableGit-2.56.1-64-bit.7z.exe
-  PORTABLE_GIT_SHA256: 9dd04a608ceb5f6ab32a73709e0ecb159d211da71b697c45ff81f6dd0c6b49c7
-  # Win32-OpenSSH's own server, which the installer check runs as its standard
-  # person on the machine's loopback, so the installed app joins a home by its
-  # address with Windows' own ssh.exe and ssh-keyscan.exe (docs/windows.md,
-  # "The checks"). The SHA-256 is the digest GitHub keeps for the release's
-  # asset; the project publishes no list of its own.
-  WIN32_OPENSSH: https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.4.0.0p1-Preview/OpenSSH-Win64.zip
-  WIN32_OPENSSH_SHA256: b67ff8becd203502190ec42ac7787c24c2cd3325ed7700485fe7a1c83d2a7957
+  # The packages run's artifact.
+  actions: read
 
 jobs:
-  build:
-    name: ${{ format('{0} · Build the Windows installer', (inputs.trigger || 'Manual request')) }}
-    # The unsigned installer reads no secret, so it builds on GitHub's hosted
-    # Windows, which costs nothing a minute in a public project and leaves the
-    # PC's cores to the fresh Windows 11 check (INF-6155). The repository
-    # variable WINDOWS_RUNNER pins it back to a place of the project's own
-    # (a fresh standard account on the PC, removed when the job ends); hosted
-    # always takes the hosted machine.
-    runs-on: ${{ inputs.hosted && 'windows-2025' || vars.WINDOWS_RUNNER || 'windows-2025' }}
-    # The update check builds four installers and uploads about a gigabyte.
-    timeout-minutes: ${{ inputs.update_check && 90 || 45 }}
-    # Each job's own group, which a merge batch's stop enters to cancel it
-    # once the batch stops, and an alpha cut's stop once one of the cut's
-    # jobs failed (release.yml's stop, scripts/batch-stop.mjs); nothing else
-    # enters it.
-    concurrency:
-      group: ${{ format('batch-stop-{0}-{1}-windows-build', github.run_id, github.run_attempt) }}
-    # The update check looks for an earlier run's test installers and reads
-    # its artifacts (scripts/windows-update-builds.ts).
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      rounds: ${{ steps.rounds.outputs.rounds }}
-      # The update check's installers: the artifact, named by the key of
-      # what they are built from, and the run that keeps it, this one's when
-      # it built them.
-      installers: ${{ format('windows-update-installers-{0}', steps.reuse.outputs.key) }}
-      installers_run: ${{ steps.reuse.outputs.run || github.run_id }}
-      # The check's installer, the same way: a request keeps it under its
-      # inputs' key, a batch and a release under its plain name.
-      installer: ${{ steps.reuse.outputs.key && format('windows-installer-{0}', steps.reuse.outputs.key) || 'windows-installer' }}
-      installer_run: ${{ steps.reuse.outputs.run || github.run_id }}
-      # The journeys the check job runs, one space apart; empty for every one.
-      journeys: ${{ steps.journeys.outputs.journeys }}
-      # Carried here so a release's upload never trusts a list from the same download.
-      sums: ${{ steps.installer.outputs.sums || steps.kept.outputs.sums }}
+  computer:
+    name: Manual request · WSL 2 Ubuntu 24.04 package computer (Windows Server 2025)
+    # GitHub's hosted Windows runs WSL 2 with nested virtualization; the PC's
+    # Windows 11 machines have neither WSL nor nested virtualization.
+    runs-on: windows-2025
+    timeout-minutes: 210
     defaults:
       run:
-        shell: bash
-    steps:
-      - name: Git Bash for the job's own steps
         shell: pwsh
-        run: |
-          $archive = Join-Path $env:RUNNER_TEMP 'PortableGit.7z.exe'
-          Invoke-WebRequest -Uri $env:PORTABLE_GIT -OutFile $archive
-          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLower() -ne $env:PORTABLE_GIT_SHA256) { throw 'the portable Git download differs from its release' }
-          $dir = Join-Path $env:RUNNER_TEMP 'job-git'
-          $p = Start-Process $archive -ArgumentList '-y', "-o$dir" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the portable Git unpacked with $($p.ExitCode)" }
-          Add-Content $env:GITHUB_PATH (Join-Path $dir 'cmd')
-          Add-Content $env:GITHUB_PATH (Join-Path $dir 'bin')
-      # A by-hand request checks only a version a branch of this project holds
-      # (docs/public-ci.md, "A check requested by hand"): GitHub hands out at
-      # this project's address any commit a pull request holds, another copy's
-      # included, and a request carries no pull request for the runners' fork
-      # guard to see. On a request the build runs it in the portable Git's
-      # bash before its checkout, and the clean Windows machine's jobs need
-      # the build. The same step opens each by-hand path that checks out a
-      # named version; tests/requested-version.test.ts holds them equal and
-      # runs it.
-      - name: Check a branch of this project holds the requested version
-        if: github.event_name == 'workflow_dispatch' && github.workflow == 'windows'
+    env:
+      DISTRO: infinitary-wsl
+      # The stand-in home's Node, pinned by its SHA-256.
+      INF_WSL_NODE_URL: https://nodejs.org/dist/v24.13.1/node-v24.13.1-linux-x64.tar.xz
+      INF_WSL_NODE_SHA256: 30215f90ea3cd04dfbc06e762c021393fa173a1d392974298bbc871a8e461089
+      # wsl.exe writes UTF-16 to a pipe unless told otherwise.
+      WSL_UTF8: '1'
+      INF_WSL_NAMESPACES: ${{ inputs.namespaces }}
+      # Ubuntu's own WSL image of 24.04, pinned by its SHA-256.
+      UBUNTU_WSL_IMAGE: https://releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl
+      UBUNTU_WSL_SHA256: bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e
+    steps:
+      # The link and the key come from the event file, never an expression,
+      # so neither is written into a script, and the link is masked before
+      # any step could print it.
+      - name: Read the request
+        id: request
         env:
-          VERSION: ${{ inputs.ref }}
-          SERVER: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
-          TOKEN: ${{ github.token }}
+          PACKAGES_RUN: ${{ inputs.packages_run }}
+          MINUTES: ${{ inputs.minutes }}
+          CHECK: ${{ inputs.check }}
         run: |
-          # The branches' and tags' commits alone: no file of any version, and
-          # nothing more once fetched (GIT_NO_LAZY_FETCH), since GitHub would
-          # hand out the named commit whoever holds it.
-          [ -n "$VERSION" ] || exit 0
-          git init --quiet "$RUNNER_TEMP/requested-version"
-          cd "$RUNNER_TEMP/requested-version"
-          git remote add origin "$SERVER/$REPOSITORY"
-          # The sign-in reaches git in its environment, never its command line.
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$SERVER/.extraheader" \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')" \
-            git fetch --quiet --filter=tree:0 origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
-          export GIT_NO_LAZY_FETCH=1
-          # The name as actions/checkout reads it: a full commit id, a branch
-          # or tag by its full name, or a short name of a branch, else of a
-          # tag. Any other full name, refs/pull/ among them, is no branch's.
-          case "$VERSION" in
-            refs/heads/*) commit="refs/remotes/origin/${VERSION#refs/heads/}" ;;
-            refs/tags/*) commit="$VERSION" ;;
-            [Rr][Ee][Ff][Ss]/*) commit= ;;
-            *)
-              if [[ "$VERSION" =~ ^[0-9a-fA-F]{40}$ ]]; then
-                commit="$VERSION"
-              elif git rev-parse --verify --quiet "refs/remotes/origin/$VERSION" > /dev/null; then
-                commit="refs/remotes/origin/$VERSION"
-              else
-                commit="refs/tags/$VERSION"
-              fi
-              ;;
-          esac
-          holder=
-          if [ -n "$commit" ]; then
-            holder=$(git for-each-ref --contains "$commit" --count=1 --format='%(refname:lstrip=3)' refs/remotes/origin 2> /dev/null) || holder=
-          fi
-          if [ -z "$holder" ]; then
-            echo "::error title=No branch holds the requested version::No branch of $REPOSITORY holds $VERSION, so this run checks nothing. A request checks only a version a branch of the project holds: push its branch, then request again. A pull request from another copy of the project runs its own checks on GitHub's machines (docs/public-ci.md, \"Outside contributors\")."
+          $request = (Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs
+          $link = "$($request.home_link)".Trim()
+          if ($link) { "::add-mask::$link" }
+          $key = "$($request.evidence_key)".Trim()
+          if ($link -and -not $key) {
+            "::error title=No evidence key::A run that joins a home needs evidence_key: its evidence names the home, and this project's run artifacts are public."
             exit 1
-          fi
-          echo "Branch $holder holds $VERSION."
-      # A refused checkout waits until GitHub takes the job's token again,
-      # then runs once more (docs/testing.md, "GitHub refusing a job's
-      # token"); the wait runs in the portable Git's bash with its curl.
-      - id: checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        continue-on-error: true
-        with: &build-checkout
-          ref: ${{ inputs.ref || github.ref }}
-          persist-credentials: false
-      - name: Wait until GitHub takes the job's token
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        env:
-          TOKEN: ${{ github.token }}
-        run: &wait-for-token |
-          # Asks the address the checkout's fetch reads, with the job's token
-          # as the checkout sends it, every 15 seconds for up to 10 minutes,
-          # then lets the checkout try once more. A failure GitHub's token
-          # did not cause, such as a missing commit, is tried again at once.
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/info/refs?service=git-upload-pack"
-          patience="${CHECKOUT_PATIENCE_SECONDS:-600}"
-          pause="${CHECKOUT_PAUSE_SECONDS:-15}"
-          started=$SECONDS
-          while :; do
-            # The token reaches curl on its input, never on its command line.
-            answer="$(printf 'user = "x-access-token:%s"\n' "$TOKEN" |
-              curl --silent --location --output /dev/null --write-out '%{http_code}' \
-                --connect-timeout 30 --max-time 60 --config - --url "$url")" || true
-            if [[ "$answer" == 2?? ]]; then exit 0; fi
-            waited=$((SECONDS - started))
-            if ((waited >= patience)); then
-              echo "::warning title=GitHub still refuses the job's token::It answered $answer after ${waited}s; the checkout tries once more."
-              exit 0
-            fi
-            echo "GitHub answered $answer to the job's token after ${waited}s; asking again in ${pause}s"
-            sleep "$pause"
-          done
-      - name: Check out again
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *build-checkout
-      # Every local action here comes from the workflow's own commit and runs
-      # against the source above: a stable builds its alpha's commit, which
-      # may predate an action this workflow uses (docs/windows.md, "The
-      # checks"), with the fetch script the pnpm download runs beside them.
-      # It names only the actions this workflow uses: the batch's run starts
-      # it, and a folder it names counts as one that run reads
-      # (scripts/batch-pull.mjs). It goes after the source, whose checkout
-      # would clear it.
-      - id: tooling
-        name: Check out the workflow's own actions
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        continue-on-error: true
-        with: &build-tooling
-          ref: ${{ github.sha }}
-          path: .release-tooling
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            .github/actions/pnpm/
-            .github/actions/electron-download/
-            .github/actions/electron-builder-tools/
-            scripts/fetch-without-credential.sh
-      - name: Wait until GitHub takes the job's token
-        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
-        env:
-          TOKEN: ${{ github.token }}
-        run: *wait-for-token
-      - name: Check out the workflow's own actions again
-        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *build-tooling
-      # pnpm, Electron and electron-builder's tools from the Actions cache, as
-      # every other job takes them (docs/testing.md, "pnpm's own download",
-      # "Downloads from GitHub's release server"); the portable Git's bash
-      # runs their shell steps.
-      - uses: ./.release-tooling/.github/actions/pnpm
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-      # A request naming its journeys checks only those, before anything is
-      # built, so a name that is no journey fails at once (docs/windows.md,
-      # "Named journeys").
-      - name: Choose the journeys
-        id: journeys
-        if: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'windows' && inputs.journeys != '' }}
-        env:
-          JOURNEYS: ${{ inputs.journeys }}
-        run: node scripts/windows-journeys.ts
-      # The update check's four test installers, and the check's installer,
-      # are made only from the app's code, the installer's config, this job's
-      # steps and the test versions' release source. A request keeps them
-      # under the key of those inputs. An earlier run of this workflow, asked
-      # for in this project, that kept installers from the same inputs saves
-      # a later update check, or a request naming its journeys, building them
-      # again: its jobs take that run's, and this job only reads its version
-      # and rounds (docs/windows.md, "Reusing the test versions" and "Named
-      # journeys"). A batch and a release always build their own.
-      - name: Look for an earlier run's installers
-        id: reuse
-        if: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'windows' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          ROUNDS: ${{ inputs.rounds }}
-          KIND: ${{ inputs.update_check && 'update' || 'installer' }}
-          LOOK: ${{ (inputs.update_check || steps.journeys.outputs.journeys != '') && 'true' || '' }}
-        run: node scripts/windows-update-builds.ts
-      - uses: ./.release-tooling/.github/actions/electron-download
-        if: ${{ !steps.reuse.outputs.run }}
-      - run: pnpm install --frozen-lockfile
-        if: ${{ !steps.reuse.outputs.run }}
-        timeout-minutes: 20
-      # The update check's test versions read their releases from the clean
-      # machine's own feed; nothing this run builds then is published.
-      - name: Point the test versions at the clean machine's feed
-        if: ${{ inputs.update_check && !steps.reuse.outputs.run }}
-        run: node scripts/windows-update-source.ts
-      - run: pnpm build
-        if: ${{ !steps.reuse.outputs.run }}
-        env:
-          INFINITARY_RELEASE_VERSION: ${{ inputs.version }}
-      # A release packages the notes job's verified catalog and its hero
-      # pictures, as its Mac build and Linux packages do, never the
-      # development placeholder `pnpm build` leaves, which the installed app
-      # reads as notes it cannot read (docs/release-notes.md).
-      - name: Fetch the verified release notes catalog
-        if: ${{ inputs.version }}
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: release-notes-catalog
-          path: ${{ runner.temp }}/release-notes
-      - name: Place the release notes catalog
-        if: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          cp "$RUNNER_TEMP/release-notes/release-notes.json" packaging/generated/release-notes.json
-          rm -rf packaging/generated/release-notes
-          mkdir -p packaging/generated/release-notes/pictures
-          # An artifact keeps no empty folder: a release with no pictured highlight has none.
-          if [[ -d "$RUNNER_TEMP/release-notes/release-notes/pictures" ]]; then
-            cp -R "$RUNNER_TEMP/release-notes/release-notes/pictures/." packaging/generated/release-notes/pictures/
-          fi
-      # The requested rounds, as the list the check job's matrix reads: the
-      # installer below is built once and every round installs that one.
-      - id: rounds
-        env:
-          ROUNDS: ${{ inputs.rounds }}
-        run: |
-          node -e 'const n = Number(process.env.ROUNDS || "1"); if (!Number.isInteger(n) || n < 1) { console.error("rounds must be a whole number of at least 1, not " + process.env.ROUNDS); process.exit(1); } console.log("rounds=" + JSON.stringify(Array.from({ length: n }, (_, i) => i + 1)))' >> "$GITHUB_OUTPUT"
-      - id: version
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: echo "version=${RELEASE_VERSION:-$(node -p 'require("./package.json").version')}" >> "$GITHUB_OUTPUT"
-      - uses: ./.release-tooling/.github/actions/electron-builder-tools
-        if: ${{ !steps.reuse.outputs.run }}
-      # electron-builder reads Electron's zip from the cache the install's
-      # download step restored, checked first against Electron's own sums
-      # (.github/actions/electron-download/zips.mjs), as the Linux packages do.
-      - name: Build the installer
-        id: installer
-        if: ${{ !inputs.update_check && !steps.reuse.outputs.run }}
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          node .release-tooling/.github/actions/electron-download/zips.mjs win32 x64
-          pnpm exec electron-builder --win --config electron-builder.win.yml --publish never \
-            -c.extraMetadata.version="$VERSION" \
-            -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
-          mkdir -p windows-installer
-          cp dist/*-setup.exe windows-installer/
-          (cd windows-installer && sha256sum *.exe | tee SHA256SUMS)
-          [[ "$(wc -l < windows-installer/SHA256SUMS)" -eq 1 ]] || { echo 'expected exactly one installer' >&2; exit 1; }
-          echo "sums=$(cat windows-installer/SHA256SUMS)" >> "$GITHUB_OUTPUT"
-      # The kept installer, checked against its own list here, which the
-      # check job then holds its download to as it holds a built one.
-      - name: Fetch the earlier run's installer
-        if: ${{ !inputs.update_check && steps.reuse.outputs.run }}
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: ${{ format('windows-installer-{0}', steps.reuse.outputs.key) }}
-          path: ${{ runner.temp }}/kept-installer
-          run-id: ${{ steps.reuse.outputs.run }}
-          github-token: ${{ github.token }}
-      - name: Check the earlier run's installer against its list
-        id: kept
-        if: ${{ !inputs.update_check && steps.reuse.outputs.run }}
-        working-directory: ${{ runner.temp }}/kept-installer
-        run: |
-          [[ "$(wc -l < SHA256SUMS)" -eq 1 && "$(ls -A | wc -l)" -eq 2 ]] || { echo 'expected exactly one installer and its SHA256SUMS' >&2; exit 1; }
-          sha256sum --check --strict SHA256SUMS
-          echo "sums=$(cat SHA256SUMS)" >> "$GITHUB_OUTPUT"
-      # The packaged catalog is this exact version and source, before the
-      # installer leaves the job.
-      - name: Verify the packaged release notes
-        if: ${{ inputs.version }}
-        env:
-          VERSION: ${{ inputs.version }}
-          SOURCE_COMMIT: ${{ inputs.ref }}
-        run: node scripts/release-notes.ts verify-package --catalog dist/win-unpacked/resources/release-notes.json --version "$VERSION" --source "$SOURCE_COMMIT"
-      # Each test version from the one build above, only its version told
-      # apart. The installers wait outside the project until the last is
-      # built, so no later version packs an earlier one's installer.
-      - name: Build the update check's test versions
-        if: ${{ inputs.update_check && !steps.reuse.outputs.run }}
-        run: |
-          node .release-tooling/.github/actions/electron-download/zips.mjs win32 x64
-          built="$RUNNER_TEMP/update-installers"
-          mkdir -p "$built"
-          for version in $(node scripts/windows-update-source.ts); do
-            rm -rf dist
-            pnpm exec electron-builder --win --config electron-builder.win.yml --publish never \
-              -c.extraMetadata.version="$version" \
-              -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
-            cp dist/*-setup.exe "$built/"
-          done
-          rm -rf windows-installer
-          mv "$built" windows-installer
-          (cd windows-installer && sha256sum *.exe | tee SHA256SUMS)
-      - name: Keep electron-builder's tools
-        if: ${{ !cancelled() && !steps.reuse.outputs.run }}
-        uses: ./.release-tooling/.github/actions/electron-builder-tools
-        with:
-          save: 'true'
-      # A request's installers under the key of what they are built from, so
-      # a later run with the same inputs finds them; a release's and a
-      # batch's installer under its plain name.
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !steps.reuse.outputs.run }}
-        with:
-          name: ${{ inputs.update_check && format('windows-update-installers-{0}', steps.reuse.outputs.key) || steps.reuse.outputs.key && format('windows-installer-{0}', steps.reuse.outputs.key) || 'windows-installer' }}
-          path: windows-installer/
-          if-no-files-found: error
-          # An installer is already compressed.
-          compression-level: 0
-          retention-days: ${{ (inputs.version || inputs.update_check) && 3 || 1 }}
-
-  check:
-    name: ${{ format('{0} · Install and run the Windows app (fresh Windows 11{1})', (inputs.trigger || 'Manual request'), (strategy.job-total > 1 && format('; round {0} of {1}', matrix.round, strategy.job-total) || '')) }}
-    needs: build
-    # The PC's clean machine never takes a hosted run's installer.
-    if: ${{ !inputs.hosted && !inputs.update_check }}
-    # One virtual machine per round, side by side on the one installer; a
-    # failed round never cancels the others, so every round reports.
-    strategy:
-      fail-fast: false
-      matrix:
-        round: ${{ fromJSON(needs.build.outputs.rounds) }}
-    # A fresh Windows 11 virtual machine on the PC for each check (the
-    # captain's pick on INF-4243): a standard person signed in at its
-    # desktop, no Git installed, removed when the job ends (docs/windows.md,
-    # "The checks").
-    runs-on: ${{ vars.WINDOWS_CLEAN_RUNNER || 'shell-pc-win11' }}
-    # The installer journey's 45 minutes and the card overlay's 20, with room.
-    timeout-minutes: 80
-    # Reads the installer from the run that keeps it, which for a request
-    # naming its journeys may be an earlier one.
-    permissions:
-      contents: read
-      actions: read
-    # The batch's and the cut's stop's group for this job, as the build's. A
-    # batch and an alpha run one round, which keeps the plain name; a later
-    # round of a request has its own group, so side-by-side rounds never
-    # queue behind each other.
-    concurrency:
-      group: ${{ format('batch-stop-{0}-{1}-windows-check{2}', github.run_id, github.run_attempt, matrix.round > 1 && format('-round-{0}', matrix.round) || '') }}
-    # Windows PowerShell 5.1, the one Windows ships: a fresh Windows 11
-    # machine has no PowerShell 7 (pwsh).
-    defaults:
-      run:
-        shell: powershell
-    # The job's own git never asks for a sign-in: its checkout keeps no
-    # credentials, and a prompt on the machine's desktop (Git for Windows'
-    # helper chooser) waits for a press nobody makes. A git step that needs
-    # a sign-in fails at once instead of holding the job to its timeout.
-    env:
-      GIT_TERMINAL_PROMPT: '0'
-      GCM_INTERACTIVE: never
-      GIT_CONFIG_COUNT: '1'
-      GIT_CONFIG_KEY_0: credential.helper
-      GIT_CONFIG_VALUE_0: ''
-    steps:
-      # The guest has no Git for its person, so the app's first launch offers
-      # it. The check's own tools need Git Bash, so the job takes Git for
-      # Windows' portable build, checked by its SHA-256, into its own temporary
-      # folder and onto its own steps' search path only: the app, opened
-      # through Explorer, never sees it, and finds no Git in any place it
-      # looks (src/core/windowsGit.ts).
-      - name: Git Bash for the job's own steps
-        run: |
-          $ProgressPreference = 'SilentlyContinue'
-          $archive = Join-Path $env:RUNNER_TEMP 'PortableGit.7z.exe'
-          Invoke-WebRequest -UseBasicParsing -Uri $env:PORTABLE_GIT -OutFile $archive
-          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLower() -ne $env:PORTABLE_GIT_SHA256) { throw 'the portable Git download differs from its release' }
-          $dir = Join-Path $env:RUNNER_TEMP 'job-git'
-          $p = Start-Process $archive -ArgumentList '-y', "-o$dir" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the portable Git unpacked with $($p.ExitCode)" }
-          Add-Content $env:GITHUB_PATH (Join-Path $dir 'cmd')
-          Add-Content $env:GITHUB_PATH (Join-Path $dir 'bin')
-      # A refused checkout waits as the build's does, in the portable Git's
-      # bash rather than the job's PowerShell.
-      - id: checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        continue-on-error: true
-        with: &check-checkout
-          ref: ${{ inputs.ref || github.ref }}
-          persist-credentials: false
-      - name: Wait until GitHub takes the job's token
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        shell: bash
-        env:
-          TOKEN: ${{ github.token }}
-        run: *wait-for-token
-      - name: Check out again
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *check-checkout
-      # The workflow's own actions, as the build takes them.
-      - id: tooling
-        name: Check out the workflow's own actions
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        continue-on-error: true
-        with: &check-tooling
-          ref: ${{ github.sha }}
-          path: .release-tooling
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            .github/actions/pnpm/
-            .github/actions/electron-download/
-            .github/actions/electron-builder-tools/
-            scripts/fetch-without-credential.sh
-      - name: Wait until GitHub takes the job's token
-        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
-        shell: bash
-        env:
-          TOKEN: ${{ github.token }}
-        run: *wait-for-token
-      - name: Check out the workflow's own actions again
-        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *check-tooling
-      - uses: ./.release-tooling/.github/actions/pnpm
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-      - uses: ./.release-tooling/.github/actions/electron-download
-      # The journey runs the installed app, so the check's own install builds
-      # nothing: the machine has no Python or compiler for native modules. It
-      # only refuses an install that left out a package, as the postinstall
-      # does, and compiles the message catalogs the journey's imports read.
-      - run: |
-          pnpm install --frozen-lockfile --ignore-scripts
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/check-installed-packages.ts
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/generate-messages.ts --compiled
-        timeout-minutes: 20
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: ${{ needs.build.outputs.installer }}
-          path: ${{ runner.temp }}/windows-installer
-          # Without a token it reads this run's own artifacts, as a batch's
-          # and a release's check always does.
-          run-id: ${{ needs.build.outputs.installer_run }}
-          github-token: ${{ needs.build.outputs.installer_run != github.run_id && github.token || '' }}
-      # Against the build job's own output, never only the artifact's list,
-      # so the installer this machine runs is the one whose checksum the
-      # release's upload job publishes (docs/windows.md). The artifact must
-      # hold only that installer and its list, and the one file checked here
-      # is the one run, by its full path, so no other file can stand in.
-      # Then as a person's double-click runs it, silently: one click installs
-      # for this person and opens the app through its Start menu entry.
-      - name: Check the installer against the build's list and install it
-        working-directory: ${{ runner.temp }}/windows-installer
-        env:
-          SUMS: ${{ needs.build.outputs.sums }}
-        run: |
-          $sum, $file = $env:SUMS.Trim() -split '\s+\*?', 2
-          $names = @(Get-ChildItem -Force -Name)
-          if ($names.Count -ne 2 -or $names -notcontains 'SHA256SUMS' -or $names -notcontains $file) { throw "the artifact holds $($names -join ', '), not only SHA256SUMS and $file" }
-          if ((Get-Content SHA256SUMS -Raw).Trim() -ne $env:SUMS.Trim()) { throw "the artifact's SHA256SUMS is not the one the build reported" }
-          $setup = (Get-Item -LiteralPath $file).FullName
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLower() -ne $sum) { throw "$file differs from the build's" }
-          $p = Start-Process -FilePath $setup -ArgumentList '/S', '--force-run' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
-      # The SSH server the journey's join by address reaches, checked by its
-      # SHA-256 and unpacked into the job's temporary folder; nothing installs
-      # it or runs it as a service.
-      - name: Win32-OpenSSH's server for the join by address
-        run: |
-          $ProgressPreference = 'SilentlyContinue'
-          $zip = Join-Path $env:RUNNER_TEMP 'OpenSSH-Win64.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri $env:WIN32_OPENSSH -OutFile $zip
-          if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower() -ne $env:WIN32_OPENSSH_SHA256) { throw 'the OpenSSH download differs from its release' }
-          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'openssh-server')
-      # Each journey runs when the request named it or named none
-      # (scripts/windows-journeys.ts); tests/windows-journeys.test.ts holds
-      # every journey file to a step guarded this way.
-      - name: Check the installed app
-        if: ${{ needs.build.outputs.journeys == '' || contains(format(' {0} ', needs.build.outputs.journeys), ' installed-windows ') }}
-        env:
-          INFINITARY_INSTALLED_EVIDENCE: ${{ runner.temp }}/windows-evidence
-          INFINITARY_INSTALLED_VERSION: ${{ needs.build.outputs.version }}
-          INFINITARY_WINDOWS_HOME_LINK: ${{ inputs.home_link }}
-          INFINITARY_WINDOWS_SSHD: ${{ runner.temp }}/openssh-server/OpenSSH-Win64
-        run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/installed-windows.spec.ts
-      # The card overlay over a stand-in borderless game (docs/card-overlay.md,
-      # "On Windows"; tests/windows/card-overlay-windows.spec.ts). The journey
-      # above ends by removing the app, so the same checked installer puts it
-      # back, silently and without opening it; the Git for Windows that
-      # journey installed stays, so the app offers nothing at its launch.
-      # A request naming the card overlay without the journey above has no
-      # Git for Windows in place, so the app would offer it at the overlay's
-      # launch. The job's own portable Git, the same pinned release, goes
-      # where the app's offer installs it, and the window the install opened
-      # on that offer is closed first.
-      - name: Put Git for Windows in place for the card overlay check alone
-        if: ${{ needs.build.outputs.journeys != '' && contains(format(' {0} ', needs.build.outputs.journeys), ' card-overlay-windows ') && !contains(format(' {0} ', needs.build.outputs.journeys), ' installed-windows ') }}
-        run: |
-          Get-Process -Name Infinitary -ErrorAction SilentlyContinue | Stop-Process -Force
-          $archive = Join-Path $env:RUNNER_TEMP 'PortableGit.7z.exe'
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Git'
-          $p = Start-Process $archive -ArgumentList '-y', "-o$dir" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the portable Git unpacked with $($p.ExitCode)" }
-          & (Join-Path $dir 'cmd\git.exe') --version
-          if ($LASTEXITCODE -ne 0) { throw "the Git put in place does not run" }
-      - name: Install the app again for the card overlay check
-        if: ${{ needs.build.outputs.journeys == '' || contains(format(' {0} ', needs.build.outputs.journeys), ' card-overlay-windows ') }}
-        working-directory: ${{ runner.temp }}/windows-installer
-        env:
-          SUMS: ${{ needs.build.outputs.sums }}
-        run: |
-          $sum, $file = $env:SUMS.Trim() -split '\s+\*?', 2
-          $setup = (Get-Item -LiteralPath $file).FullName
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLower() -ne $sum) { throw "$file differs from the build's" }
-          $p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
-      - name: Check the card overlay over a borderless game
-        if: ${{ needs.build.outputs.journeys == '' || contains(format(' {0} ', needs.build.outputs.journeys), ' card-overlay-windows ') }}
-        env:
-          INFINITARY_INSTALLED_EVIDENCE: ${{ runner.temp }}/windows-overlay-evidence
-        run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/card-overlay-windows.spec.ts
-      # Kept even when the job's timeout cancels it, so a hang leaves its
-      # pictures and trace.
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ always() }}
-        with:
-          name: ${{ format('windows-evidence-round-{0}', matrix.round) }}
-          path: |
-            ${{ runner.temp }}/windows-evidence
-            ${{ runner.temp }}/windows-overlay-evidence
-            test-results/windows
-          if-no-files-found: ignore
-          retention-days: 7
-
-  update:
-    name: ${{ format('{0} · Update the Windows app on {1} (fresh Windows 11{2})', (inputs.trigger || 'Manual request'), matrix.channel, (strategy.job-total > 2 && format('; round {0}', matrix.round) || '')) }}
-    needs: build
-    # On request only (docs/windows.md, "The update check"): each channel's
-    # older test version installed on its own fresh Windows 11 machine,
-    # updated by the app itself from the machine's own feed. Each round is a
-    # fresh machine on the same test installers. With more than one round the
-    # jobs run one at a time, in order, and a failed round cancels every round
-    # after it, none of which has started; one round runs both channels side
-    # by side, each to its end.
-    if: ${{ !inputs.hosted && inputs.update_check }}
-    # Reads the test installers from the run that keeps them, which may be
-    # an earlier one (scripts/windows-update-builds.ts).
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: ${{ needs.build.outputs.rounds != '[1]' }}
-      max-parallel: ${{ needs.build.outputs.rounds != '[1]' && 1 || 2 }}
-      matrix:
-        round: ${{ fromJSON(needs.build.outputs.rounds) }}
-        channel: [alpha, stable]
-    runs-on: ${{ vars.WINDOWS_CLEAN_RUNNER || 'shell-pc-win11' }}
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: powershell
-    env:
-      GIT_TERMINAL_PROMPT: '0'
-      GCM_INTERACTIVE: never
-      GIT_CONFIG_COUNT: '1'
-      GIT_CONFIG_KEY_0: credential.helper
-      GIT_CONFIG_VALUE_0: ''
-    steps:
-      - name: Git Bash for the job's own steps
-        run: |
-          $ProgressPreference = 'SilentlyContinue'
-          $archive = Join-Path $env:RUNNER_TEMP 'PortableGit.7z.exe'
-          Invoke-WebRequest -UseBasicParsing -Uri $env:PORTABLE_GIT -OutFile $archive
-          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLower() -ne $env:PORTABLE_GIT_SHA256) { throw 'the portable Git download differs from its release' }
-          $dir = Join-Path $env:RUNNER_TEMP 'job-git'
-          $p = Start-Process $archive -ArgumentList '-y', "-o$dir" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the portable Git unpacked with $($p.ExitCode)" }
-          Add-Content $env:GITHUB_PATH (Join-Path $dir 'cmd')
-          Add-Content $env:GITHUB_PATH (Join-Path $dir 'bin')
-      # Waits out GitHub refusing the job's token, as the check job does.
-      - id: checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        continue-on-error: true
-        with: &update-checkout
-          ref: ${{ inputs.ref || github.ref }}
-          persist-credentials: false
-      - name: Wait until GitHub takes the job's token
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        shell: bash
-        env:
-          TOKEN: ${{ github.token }}
-        run: *wait-for-token
-      - name: Check out again
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *update-checkout
-      # The workflow's own actions, as the build takes them.
-      - id: tooling
-        name: Check out the workflow's own actions
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        continue-on-error: true
-        with: &update-tooling
-          ref: ${{ github.sha }}
-          path: .release-tooling
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            .github/actions/pnpm/
-            .github/actions/electron-download/
-            .github/actions/electron-builder-tools/
-            scripts/fetch-without-credential.sh
-      - name: Wait until GitHub takes the job's token
-        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
-        shell: bash
-        env:
-          TOKEN: ${{ github.token }}
-        run: *wait-for-token
-      - name: Check out the workflow's own actions again
-        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *update-tooling
-      - uses: ./.release-tooling/.github/actions/pnpm
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-      - uses: ./.release-tooling/.github/actions/electron-download
-      # The journey reads the same release source the test versions carry.
-      - run: |
-          pnpm install --frozen-lockfile --ignore-scripts
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/check-installed-packages.ts
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/generate-messages.ts --compiled
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/windows-update-source.ts
-        timeout-minutes: 20
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: ${{ needs.build.outputs.installers }}
-          path: ${{ runner.temp }}/windows-installer
-          run-id: ${{ needs.build.outputs.installers_run }}
-          github-token: ${{ github.token }}
-      - name: Check the installers against the build's list
-        working-directory: ${{ runner.temp }}/windows-installer
-        run: |
-          foreach ($line in Get-Content SHA256SUMS) {
-            $sum, $file = $line -split '\s+\*?', 2
-            if ((Get-FileHash -Algorithm SHA256 $file).Hash.ToLower() -ne $sum) { throw "$file differs from the build's" }
           }
-      # The channel's older test version, as a person's double-click runs it.
-      - name: Install the older version
-        working-directory: ${{ runner.temp }}/windows-installer
+          $check = "$env:CHECK".Trim()
+          if ($check -and $check -cnotmatch '^[a-z0-9][a-z0-9-]*$') {
+            "::error title=Not a check's name::check is a file name under tests/wsl without .spec.ts, such as wsl-home, not $check."
+            exit 1
+          }
+          if ($check -and $link) {
+            "::error title=Two homes::A check plays its own home on the computer; a run takes check or home_link, not both."
+            exit 1
+          }
+          if ($env:PACKAGES_RUN -notmatch '^\d+$') {
+            "::error title=No packages run::packages_run is a linux-packages run's ID, a whole number, not $env:PACKAGES_RUN."
+            exit 1
+          }
+          $minutes = 0
+          if (-not [int]::TryParse("$env:MINUTES", [ref]$minutes) -or $minutes -lt 1 -or $minutes -gt 180) {
+            "::error title=Minutes out of range::minutes is a whole number from 1 to 180, not $env:MINUTES."
+            exit 1
+          }
+          "joins=$(([bool]$link).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "checks=$(([bool]$check).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "check=$check" >> $env:GITHUB_OUTPUT
+          "seals=$(([bool]$key).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          # A stand-in home is this computer's own loopback, so a check's
+          # evidence names nothing a public artifact should not.
+          "keeps=$(([bool]($check -and -not $key)).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "minutes=$minutes" >> $env:GITHUB_OUTPUT
+          $sealed = Join-Path $env:RUNNER_TEMP 'wsl-sealed'
+          New-Item -ItemType Directory -Force $sealed | Out-Null
+          "INF_WSL_SEALED=$sealed" >> $env:GITHUB_ENV
+          $kept = Join-Path $env:RUNNER_TEMP 'wsl-kept'
+          New-Item -ItemType Directory -Force $kept | Out-Null
+          "INF_WSL_KEPT=$kept" >> $env:GITHUB_ENV
+          "INF_WSL_PACKAGES=$(Join-Path $env:RUNNER_TEMP 'packages')" >> $env:GITHUB_ENV
+          # wsl.exe hands these to the distribution, each folder as its own path there.
+          "WSLENV=INF_WSL_SEALED/p:INF_WSL_KEPT/p:INF_WSL_PACKAGES/p:INF_WSL_NAMESPACES/u" >> $env:GITHUB_ENV
+      # A pull request from another copy of the project runs its own
+      # workflows in this project and could keep an artifact by the same
+      # name, so only a package this project's own request or release built
+      # is installed. The run's SHA256SUMS is read from a download of its
+      # own, so the fetch below checks its copy against a list that did not
+      # come down with it (docs/linux-packages.md, "The checks").
+      - name: Read the packages run's list
+        id: packages
         env:
-          CHANNEL: ${{ matrix.channel }}
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_RUN: ${{ inputs.packages_run }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          $older = node (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows-update-source.ts') older $env:CHANNEL
-          if ($LASTEXITCODE -ne 0 -or -not $older) { throw "no older $env:CHANNEL test version" }
-          $setup = Join-Path (Get-Location) "Infinitary-$older-windows-x64-setup.exe"
-          $p = Start-Process $setup -ArgumentList '/S', '--force-run' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
-      - name: Update the installed app
-        env:
-          INFINITARY_INSTALLED_EVIDENCE: ${{ runner.temp }}/windows-evidence
-          INFINITARY_UPDATE_CHANNEL: ${{ matrix.channel }}
-          INFINITARY_UPDATE_INSTALLERS: ${{ runner.temp }}/windows-installer
-        run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/windows-update.spec.ts
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ always() }}
+          $run = gh api "repos/$env:REPOSITORY/actions/runs/$env:PACKAGES_RUN" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $run) { "::error title=No packages run::Run $env:PACKAGES_RUN is not a run of $env:REPOSITORY."; exit 1 }
+          $made = $run.path -like '.github/workflows/linux-packages.yml*' -or $run.path -like '.github/workflows/release.yml*'
+          if (-not $made -or $run.event -ne 'workflow_dispatch' -or $run.head_repository.full_name -ne $env:REPOSITORY) {
+            "::error title=Not this project's packages::Run $env:PACKAGES_RUN is $($run.path) on $($run.event) from $($run.head_repository.full_name); the computer installs only a package linux-packages.yml or release.yml built on request here."
+            exit 1
+          }
+          "Ubuntu package from $($run.name) run $env:PACKAGES_RUN on $($run.head_branch) at $($run.head_sha)."
+          $artifact = (gh api "repos/$env:REPOSITORY/actions/runs/$env:PACKAGES_RUN/artifacts?name=linux-packages" | ConvertFrom-Json).artifacts | Select-Object -First 1
+          if (-not $artifact -or $artifact.expired) {
+            "::error title=No packages to fetch::Run $env:PACKAGES_RUN keeps no linux-packages artifact; a request keeps it one day, so request linux-packages.yml again."
+            exit 1
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'packages-list.zip'
+          # curl sends the token to GitHub's API only, never to the storage address it redirects to.
+          curl.exe --fail --silent --show-error --location --retry 3 --output $zip `
+            --header "Authorization: Bearer $env:GH_TOKEN" `
+            "$env:GITHUB_API_URL/repos/$env:REPOSITORY/actions/artifacts/$($artifact.id)/zip"
+          if ($LASTEXITCODE -ne 0) { "::error title=No packages list::The packages run's artifact did not download."; exit 1 }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          $entry = $archive.GetEntry('SHA256SUMS')
+          if (-not $entry) { "::error title=No packages list::The packages run's artifact holds no SHA256SUMS."; exit 1 }
+          $reader = [IO.StreamReader]::new($entry.Open())
+          $list = $reader.ReadToEnd().Trim()
+          $reader.Dispose()
+          $archive.Dispose()
+          Remove-Item $zip
+          $list
+          # With LF line ends, since the fetch's check holds the copy's
+          # SHA256SUMS to this text exactly, and pwsh's >> ends lines with CRLF.
+          $end = "LIST_$([guid]::NewGuid().ToString('N'))"
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "sums<<$end`n$list`n$end`n")
+      - if: steps.request.outputs.checks != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          name: ${{ format('windows-update-evidence-{0}{1}', matrix.channel, (strategy.job-total > 2 && format('-round-{0}', matrix.round) || '')) }}
-          path: |
-            ${{ runner.temp }}/windows-evidence
-            test-results/windows
-          if-no-files-found: ignore
-          retention-days: 7
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .gitattributes
+            .github/actions/linux-packages/
+            scripts/linux-package-sums.ts
+            scripts/wsl-computer.sh
+      # A check's stand-in home runs from the whole source, which the
+      # computer clones from this checkout.
+      - if: steps.request.outputs.checks == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      # The fetch's check runs as plain Node 24 TypeScript.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Fetch the packages
+        uses: ./.github/actions/linux-packages
+        with:
+          sums: ${{ steps.packages.outputs.sums }}
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.packages_run }}
+          github-token: ${{ github.token }}
+      - name: Make the computer
+        id: make
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $image = Join-Path $env:RUNNER_TEMP 'ubuntu-wsl.tar.gz'
+          Invoke-WebRequest -UseBasicParsing -Uri $env:UBUNTU_WSL_IMAGE -OutFile $image
+          $sum = (Get-FileHash $image -Algorithm SHA256).Hash.ToLower()
+          if ($sum -ne $env:UBUNTU_WSL_SHA256) { "::error title=Ubuntu's WSL image changed::Its SHA-256 is $sum."; exit 1 }
+          wsl.exe --import $env:DISTRO (Join-Path $env:RUNNER_TEMP $env:DISTRO) $image --version 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh first
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # WSL reads wsl.conf as it starts the distribution, which then starts with systemd.
+          wsl.exe --terminate $env:DISTRO
+          # WSL stops a distribution once no wsl.exe holds it; this one holds it until the job ends.
+          Start-Process -WindowStyle Hidden wsl.exe -ArgumentList '-d', $env:DISTRO, '-u', 'root', '--', 'sleep', 'infinity'
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh boot
+          exit $LASTEXITCODE
+      - name: Install the Ubuntu package
+        run: |
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh install
+          exit $LASTEXITCODE
+      # The stand-in home's install downloads Linux's Electron, kept in the
+      # Actions cache as every install's is (docs/testing.md, "Downloads
+      # from GitHub's release server").
+      - if: steps.request.outputs.checks == 'true'
+        uses: ./.github/actions/electron-download
+        with:
+          zips: linux-x64
+      # After the package, so apt installed it on a computer with nothing of the home's.
+      - name: Set up the stand-in home
+        if: steps.request.outputs.checks == 'true'
+        run: |
+          $env:INF_WSL_SOURCE = $env:GITHUB_WORKSPACE
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_SOURCE/p:electron_config_cache/p:INF_WSL_NODE_URL/u:INF_WSL_NODE_SHA256/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh home
+          exit $LASTEXITCODE
+      - name: Run the check
+        if: steps.request.outputs.checks == 'true'
+        env:
+          INF_WSL_CHECK: ${{ steps.request.outputs.check }}
+          INF_WSL_MINUTES: ${{ steps.request.outputs.minutes }}
+        run: |
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_CHECK/u:INF_WSL_MINUTES/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh check
+          exit $LASTEXITCODE
+      - name: Join the home
+        if: steps.request.outputs.joins == 'true'
+        run: |
+          $env:INF_WSL_LINK = "$((Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs.home_link)".Trim()
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_LINK/u"
+          wsl.exe -d $env:DISTRO -u worker --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh join
+          exit $LASTEXITCODE
+      # Cancelling the run ends this wait; the steps after it still record,
+      # seal and remove the computer.
+      - name: Keep the work running until the home removes it
+        if: steps.request.outputs.joins == 'true'
+        env:
+          MINUTES: ${{ steps.request.outputs.minutes }}
+        run: |
+          $until = (Get-Date).AddMinutes([int]$env:MINUTES)
+          while ((Get-Date) -lt $until) {
+            wsl.exe -d $env:DISTRO -u worker --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh sample
+            if ($LASTEXITCODE -eq 3) { exit 0 }
+            Start-Sleep -Seconds 20
+          }
+          "The $env:MINUTES minutes ran out with the work still on this computer."
+      - name: Record the computer
+        if: ${{ always() && steps.make.outcome != 'skipped' }}
+        run: |
+          wsl.exe -d $env:DISTRO -u worker --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh record-user
+          $user = $LASTEXITCODE
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh record-root
+          if ($user -ne 0 -or $LASTEXITCODE -ne 0) { exit 1 }
+      - name: Seal the evidence
+        if: ${{ always() && steps.make.outcome != 'skipped' && steps.request.outputs.seals == 'true' }}
+        run: |
+          $env:INF_WSL_KEY = "$((Get-Content -Raw $env:GITHUB_EVENT_PATH | ConvertFrom-Json).inputs.evidence_key)".Trim()
+          $env:WSLENV = "$($env:WSLENV):INF_WSL_KEY/u"
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh seal
+          exit $LASTEXITCODE
+      - name: Keep the sealed evidence
+        if: ${{ always() && steps.request.outputs.seals == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsl-evidence
+          path: ${{ runner.temp }}/wsl-sealed/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Copy out the evidence
+        if: ${{ always() && steps.make.outcome != 'skipped' && steps.request.outputs.keeps == 'true' }}
+        run: |
+          wsl.exe -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -- bash scripts/wsl-computer.sh keep
+          exit $LASTEXITCODE
+      - name: Keep the evidence
+        if: ${{ always() && steps.request.outputs.keeps == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsl-evidence
+          path: ${{ runner.temp }}/wsl-kept/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove the computer
+        if: always()
+        run: |
+          wsl.exe --unregister $env:DISTRO
+          exit 0
