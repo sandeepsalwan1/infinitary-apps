@@ -885,7 +885,7 @@
     {
       "from": "orchestrator",
       "to": "placed",
-      "why": "prepares work on other computers"
+      "why": "places work on other computers and reads declared runs for supervision"
     },
     {
       "from": "orchestrator",

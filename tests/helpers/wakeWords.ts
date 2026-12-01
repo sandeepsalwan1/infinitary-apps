@@ -39,6 +39,7 @@ export type FirstmateWakeKind =
   | "disk-writer-confirmed"
   | "disk-warning-ended"
   | "line-blocked"
+  | "line-wait"
   | "freeze-recorded"
   | "panel-update-asked"
   | "move-space-asked"

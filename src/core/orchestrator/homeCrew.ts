@@ -304,7 +304,18 @@ export function startHomeCrew({
       jobs.hasRunningJobs(taskId) ||
       computerLoads.hasTask(taskId, tasks.get(taskId)?.deviceId ?? null),
     lineRun: (taskId) => computerLoads.waitingRun(taskId, tasks.get(taskId)?.deviceId ?? null),
-    oldestRunningJob: (taskId) => jobs.oldestRunningJob(taskId),
+    oldestRunningJob: (taskId) => {
+      const computerId = tasks.get(taskId)?.deviceId ?? null;
+      return computerLoads.oldestTaskJob(
+        taskId,
+        {
+          id: computerId,
+          label: computerId === null ? "this computer" : placed.nameOf(computerId),
+        },
+        ticker.now(),
+        jobs.oldestRunningJob(taskId),
+      );
+    },
     // Every whose-turn sort is one `sort` row in the decision ledger, with
     // its rule and the wake's typed facts (S7c, R4.4; P6). The wake rides
     // the store's transaction, so a decision and its effect still commit

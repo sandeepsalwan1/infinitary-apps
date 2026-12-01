@@ -206,6 +206,42 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       words: `[fm-op] On Mac mini, a run of finished task INF-2413 still counts as running in the heavy-run line while 2 other runs wait there. Nothing was stopped. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Facts: {"kind":"line-blocked","computerId":"mac-mini","label":"Mac mini","run":{"taskId":"479823ee","key":"INF-2413","id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","demand":{"cpu":4,"memoryBytes":8589934592}},"waiting":2,"leftBehind":{"stops":[{"task":"479823ee","key":"INF-2413","id":"s1","label":"Stop the test machine","outcome":"timed-out"}],"programs":[],"runs":[{"task":"479823ee","key":"INF-2413","id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","state":"running","demand":{"cpu":4,"memoryBytes":8589934592}}]}}. What finished tasks left is the app's record, not a reading of memory use.`,
     },
   ],
+  "line-wait": [
+    {
+      name: "the approved long-wait notice offers a captain-only move without stopping work",
+      wake: {
+        facts: {
+          kind: "line-wait",
+          computerId: "mac-mini",
+          label: "Mac mini",
+          run: {
+            id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
+            taskId: TASK.id,
+            demand: { cpu: 4, memoryBytes: 8_589_934_592 },
+            state: "waiting",
+            ahead: 1,
+            reason: "line",
+            ageMs: 1_800_000,
+            key: "INF-2413",
+            taskState: "open",
+          },
+          running: [],
+          destinations: [
+            {
+              computerId: null,
+              label: "This computer",
+              room: { cpu: 8, memoryBytes: 16_000_000_000 },
+            },
+          ],
+        },
+      },
+      words: [
+        "[fm-op] On Mac mini, a heavy run of task INF-2413 has waited 30 minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.",
+        "Offer the captain one card to move the waiting task to a computer listed with room. Call move_task only on the captain's ask.",
+        'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-2413","taskState":"open"},"running":[],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}]}',
+      ].join("\n"),
+    },
+  ],
   "freeze-recorded": [
     {
       name: "a version's whole tally at the next version's first start",

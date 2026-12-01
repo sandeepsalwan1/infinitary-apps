@@ -7,6 +7,7 @@ import {
   loadSnapshotSchema,
 } from "@shared/load";
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
+import type { RunningJob } from "../orchestrator/jobWakes";
 import type { LoadLine } from "./loadLine";
 import type { WorkDevices } from "./workDevices";
 
@@ -98,6 +99,39 @@ export class ComputerLoads {
     return reading?.status === "fresh"
       ? reading.runs.find((run) => run.taskId === taskId && run.state === "waiting")
       : undefined;
+  }
+
+  oldestTaskJob(
+    taskId: string,
+    computer: { id: string | null; label: string },
+    now: number,
+    job?: RunningJob,
+  ): RunningJob | undefined {
+    const run = this.oldestTaskRun(taskId, computer.id);
+    if (!run) return job;
+    const joined = now - run.ageMs;
+    if (job && job.startedAt <= joined) return job;
+    return {
+      jobId: `load:${computer.id ?? "home"}:${run.id}`,
+      // i18n-exempt: A description for the model, not a shell command.
+      command: `heavy run on ${computer.label}`,
+      startedAt: joined,
+      lineState: run.state,
+    };
+  }
+
+  private oldestTaskRun(
+    taskId: string,
+    computerId: string | null,
+  ): (LoadRun & { ageMs: number }) | undefined {
+    const reading = this.read(computerId);
+    if (reading?.status !== "fresh") return undefined;
+    let oldest: (LoadRun & { ageMs: number }) | undefined;
+    for (const run of reading.runs) {
+      if (run.taskId !== taskId || run.ageMs === undefined) continue;
+      if (!oldest || run.ageMs > oldest.ageMs) oldest = { ...run, ageMs: run.ageMs };
+    }
+    return oldest;
   }
 
   hasTask(taskId: string, computerId: string | null): boolean {

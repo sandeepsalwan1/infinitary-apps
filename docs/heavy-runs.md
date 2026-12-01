@@ -106,8 +106,16 @@ The wake keeps every measured task share separate from the recorded close outcom
 It also carries what finished tasks left on that computer, when the list names anything (`docs/leftover-programs.md`, "What a close leaves").
 When a finished task's run still counts as running in a computer's line while another run waits there, the first mate hears it once for that run (`line-blocked`, `LineBlocked` in `src/core/placed/leftBehindNotices.ts`), with the same list; this reads the line facts the resource feed already carries and stops nothing.
 It tells only once that computer's own list names the run, which it does only after the task's close has finished its own cleanup there; a list that cannot be read, or a computer without the list, tells nothing.
+A fresh line reading with a run still waiting after 30 minutes queues a first-mate wake (`line-wait`).
+The home remembers the wake by computer and hold ID, including across restarts.
+It names the run's declaration, wait, place and reason, any known free room, and the running holds with their task state, declarations and time since admission when known.
+It also names other computers that take work, have a fresh empty line, and whose fresh processor and memory room fit the declaration.
+With room elsewhere the first mate offers one card; only the captain's choice can request a move.
+With no such computer the first mate shows no card unless a run holding the line looks stuck.
+The notice stops no work and changes no automatic placement.
+
 No pressure change kills, pauses, slows or moves a running program.
-With Computer cleanup enabled, on either notice the first mate offers a read-only cleanup look on the reporting computer before spending the captain’s plan’s allowance, and starts it only on yes.
+With Computer cleanup enabled, on a memory warning or a finished-task line blockage, the first mate offers a read-only cleanup look on the reporting computer before spending the captain’s plan’s allowance, and starts it only on yes.
 The runbook owns that procedure, not the pressure wake: disabling it withdraws the offer guidance and the skill for new looks, without cancelling running conversations or suppressing the pressure facts.
 It offers at most one card per warning ID and reuses an open offer or look there; after an answer, a new offer needs a new warning ID, and a warning's end takes down an offer nobody answered.
 The no-project look follows the bundled `computer-cleanup` skill: measured ownership, one card of finished-task leftovers and unowned programs with stopping costs, and only explicit picks stopped after identity checks.
@@ -164,7 +172,7 @@ When a readable table shows that parent ended, changed birth stamp, or the wrapp
 A running group keeps its hold whatever becomes of its caller, and a hold saved without a caller learns it from the next claim of a wrapper whose parent is still alive.
 `ProcessRoots` registers group ownership separately from process roots, so an unrelated process that reuses the departed leader's PID cannot inherit its task attribution.
 
-The line persists only the task id, request id, declaration, group id, birth stamp, waiting/running state, when the run joined the line, optional verified payload identity and optional caller identity in its own `load/holds.json`, under the home or work data folder.
+The line persists only the task id, request id, declaration, group id, birth stamp, waiting/running state, when the run joined the line, when it was admitted if known, optional verified payload identity and optional caller identity in its own `load/holds.json`, under the home or work data folder.
 The join time is that computer's own wall clock in milliseconds, so a run's wait survives a restart.
 It is additive: a hold saved without one takes the time the line first reads it after an update, saved once, and older code ignores the field.
 Only that join-time save is best-effort: when it fails, the restored holds still show and the time is saved with the line's next change, while a failure to save any change to the holds themselves still stops the line as before.
@@ -215,6 +223,7 @@ Waiting says which computer, why it is waiting, and the declared processor and m
 A run behind others says how many runs wait ahead of it; running runs are not counted.
 A waiting run says how long it has waited in whole minutes, or under a minute.
 Every run carries its age (`ageMs`), the milliseconds since it joined, which the computer that owns the line computes from its own saved join time, so no two computers' clocks are compared.
+A running hold also carries `runningMs`, the milliseconds since admission, when that time was saved.
 The age moves with every reading, so neither the feed's push on a task change nor the home's presentation counts an age-only difference as runs that moved (`loadRunsKey`).
 The first mate's crew line names a task's run waiting in its computer's line from a fresh reading: which computer, how many runs wait ahead, and when it joined (`line_wait`); `crew_status` says the same with the owner's latest time waited (`line`).
 The join time is placed on the first mate's own clock from the owner's age and holds still while later estimates land within a minute of it, and a farther estimate replaces it; an age no date can place leaves `line_wait` out.
