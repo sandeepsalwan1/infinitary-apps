@@ -1,0 +1,106 @@
+name: tmp-own-display-rounds
+
+# Throwaway diagnostic for one task branch: never merged. Runs the work
+# mode's own-display test on GitHub's hosted Ubuntu 24.04 three times, shows
+# it fail against code that breaks it, and starts the display under a
+# read-only /tmp/.X11-unix as WSLg mounts it, before and after the fix.
+
+on:
+  push:
+    branches: [tmp/own-display-linux-rounds]
+
+permissions:
+  contents: read
+
+jobs:
+  rounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - name: What this machine has
+        run: |
+          id
+          command -v Xvfb
+          dpkg -s xvfb | grep -E '^(Version|Status)'
+          ls -lad /tmp/.X11-unix
+          findmnt /tmp/.X11-unix || echo "not a mount of its own"
+      - name: Three rounds of the edited test, no retries
+        run: |
+          for round in 1 2 3; do
+            echo "::group::round $round"
+            pnpm exec vitest run --project integration src/main/ownDisplay.integration.test.ts --retry 0
+            echo "::endgroup::"
+          done
+      - name: The test against code that never listens on the abstract socket alone
+        run: |
+          cp src/main/ownDisplay.ts /tmp/ownDisplay.ts.kept
+          sed -i 's/if (!lstatSync(dir).isDirectory()) return false;/return true;/' src/main/ownDisplay.ts
+          git diff --stat
+          if pnpm exec vitest run --project integration src/main/ownDisplay.integration.test.ts --retry 0; then
+            echo "::error::the test passed against code it should reject"; exit 1
+          fi
+          cp /tmp/ownDisplay.ts.kept src/main/ownDisplay.ts
+      - name: The test against code that always listens on the abstract socket alone
+        run: |
+          sed -i 's/socketFileFits(options.socketDir ?? X_SOCKET_DIR) ? \[\]/false ? []/' src/main/ownDisplay.ts
+          git diff --stat
+          if pnpm exec vitest run --project integration src/main/ownDisplay.integration.test.ts --retry 0; then
+            echo "::error::the test passed against code it should reject"; exit 1
+          fi
+          cp /tmp/ownDisplay.ts.kept src/main/ownDisplay.ts
+          git diff --exit-code
+      - name: A read-only X socket folder, as WSLg mounts it
+        run: |
+          sudo apt-get install -y --no-install-recommends x11-utils >/dev/null
+          sudo mount -t tmpfs -o ro none /tmp/.X11-unix
+          findmnt /tmp/.X11-unix
+          echo "--- Xvfb as main starts it"
+          exec 3>/tmp/displayfd
+          timeout 20 Xvfb -displayfd 3 -nolisten tcp -screen 0 1920x1080x24 2>&1 | tail -4 || true
+          echo "display it named: '$(cat /tmp/displayfd)'"
+          cat > src/main/ownDisplayReadOnly.integration.test.ts <<'EOF'
+          import { execFileSync } from "node:child_process";
+          import { mkdtempSync } from "node:fs";
+          import { tmpdir } from "node:os";
+          import { join } from "node:path";
+          import { expect, it } from "vitest";
+          import { startOwnDisplay } from "./ownDisplay";
+
+          it("starts the work mode's own display under the real read-only socket folder", async () => {
+            const env: NodeJS.ProcessEnv = {};
+            const started = await startOwnDisplay({
+              platform: "linux",
+              env,
+              chromiumPlatform: "x11",
+              dataDir: join(mkdtempSync(join(tmpdir(), "ro-")), "work"),
+            });
+            console.log("display:", started?.display ?? null);
+            expect(started?.display).toMatch(/^:\d+$/);
+            const info = execFileSync("xdpyinfo", { env: { ...process.env, ...env } }).toString();
+            console.log(info.split("\n").slice(0, 6).join("\n"));
+            expect(info).toContain("name of display");
+            started?.stop();
+          }, 20_000);
+          EOF
+          sed -i 's#"!src/main/ownDisplay.integration.test.ts",#"!src/main/ownDisplay.integration.test.ts",\n        "!src/main/ownDisplayReadOnly.integration.test.ts",#' biome.json
+          echo "--- main's ownDisplay.ts"
+          git show origin/main:src/main/ownDisplay.ts > src/main/ownDisplay.ts
+          if pnpm exec vitest run --project integration src/main/ownDisplayReadOnly.integration.test.ts --retry 0; then
+            echo "::error::main's code started under the read-only folder"; exit 1
+          fi
+          echo "--- this branch's ownDisplay.ts"
+          cp /tmp/ownDisplay.ts.kept src/main/ownDisplay.ts
+          pnpm exec vitest run --project integration src/main/ownDisplayReadOnly.integration.test.ts --retry 0
