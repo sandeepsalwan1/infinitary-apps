@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { FmEvent } from "@shared/events";
 import type { Batches } from "../batches/batches";
 import type { CoreServices } from "../coreServices";
@@ -286,5 +287,10 @@ export function startHomeFirstmate({
     changeProject: (action, value, actor) => projectChanges.request(action, value, actor),
   });
   askToConfirmDirections({ knowledge, inbox, notify: (wake) => firstmate.notifyOp(wake, "agent") });
+  // Antigravity keeps the first mate's conversation in its own history,
+  // which deleting words from outside cannot reach.
+  integrations.withholdFromFirstmateWhile(
+    () => firstmate.modelRef()?.provider === ANTIGRAVITY_PROVIDER_ID,
+  );
   return firstmate;
 }

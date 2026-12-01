@@ -184,6 +184,9 @@ On a computer that runs work the pass names the due files in `inf:session:delete
 The task's close removes the folder sooner.
 Words a crewmate read inside such a file are not fenced, so no pass finds them; Google's notice says so.
 
+A first mate on Antigravity reads no kind kept for a while: Antigravity keeps the first mate's conversation in its own history, which no pass or delete reaches, so a call of the first mate's to such a kind, or a rule's event of one, is refused before anything is read (`IntegrationsServiceOptions.firstmateUndeletable`, [Antigravity](antigravity-client.md); the captain's pick on the seat's review: "Block Google content on this seat until deletion works").
+A crewmate still reads it, in a conversation the pass reaches.
+
 `SavedOutsideData` (`src/core/integrations/savedOutsideData.ts`) owns both.
 A passage is one fenced span with the reminder lines before and after it that name its fence; a span a shell cut short goes from its opening mark to the end of that text, or from its start to its closing mark (`src/core/storage/outsideDataScrub.ts`).
 Each span is dated by the moment in its own opening mark, so an older answer goes and a newer one beside it stays.

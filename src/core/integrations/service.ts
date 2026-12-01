@@ -4,7 +4,6 @@ import {
   INTEGRATION_KIND_NAMES,
   INTEGRATION_NOTICES,
   type IntegrationApprovalChoice,
-  type IntegrationEventView,
   type IntegrationKind,
   type IntegrationPlacesView,
   type IntegrationSettingsPatch,
@@ -34,11 +33,12 @@ import {
   type IntegrationCaller,
   type IntegrationConfirmed,
   type IntegrationConnection,
-  type IntegrationEventSpec,
   type IntegrationLook,
   IntegrationOutcomeUnknown,
   type PanelCaller,
 } from "./binding";
+import { eventShown, eventView } from "./eventViews";
+import { undeletableWords } from "./firstmateWithheld";
 import { type AskedCall, confirmAgain, keepAsk, keepConfirm } from "./keptAsks";
 import { FIRSTMATE_READER } from "./outsideReads";
 import {
@@ -134,6 +134,8 @@ export class IntegrationsService {
    * let go (INF-948).
    */
   private readonly claims = new Map<string, { kind: IntegrationKind; by: symbol }>();
+  /** `withholdFromFirstmateWhile`; until named, the first mate's conversation is one deletion reaches. */
+  private firstmateUndeletable: () => boolean = () => false;
 
   private readonly yeses: IntegrationYeses;
 
@@ -444,6 +446,8 @@ export class IntegrationsService {
     }
     if (this.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
+    if (caller.kind === "firstmate" && this.withheldFromFirstmate(row))
+      return { text: undeletableWords(this.viewOf(row).name), refused: "refused" };
     if (row.settings.paused)
       return {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
@@ -644,6 +648,8 @@ export class IntegrationsService {
           : { kind: "task", taskId };
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
+    if (caller.kind === "firstmate" && this.withheldFromFirstmate(row))
+      return done({ kind: "refused", why: undeletableWords(view.name) });
     // A row asked ahead keeps its task yes, for the scope its input still names, and runs nothing.
     if (ask.ahead) {
       if (caller.kind !== "task" || scopeOf(spec, parsed.data).key !== ask.scope?.key)
@@ -1326,6 +1332,8 @@ Do not repeat this call; read ${name} to check what happened first.`
     const fields = row.connection.events?.find((spec) => spec.name === event)?.filters ?? [];
     if (Object.keys(filter ?? {}).some((key) => !fields.some((field) => field.name === key)))
       throw new IntegrationRefusal("This event does not declare that filter.");
+    if (reader.kind === "firstmate" && this.withheldFromFirstmate(row))
+      throw new IntegrationRefusal(undeletableWords(view.name));
     const look = await row.binding.look(row.connection.id, event, cursor, filter);
     const label = row.connection.fence ?? row.binding.fence;
     if (!label) return look;
@@ -1358,6 +1366,26 @@ Do not repeat this call; read ${name} to check what happened first.`
       else this.options.reads?.note(reader.kind === "task" ? reader.taskId : FIRSTMATE_READER, at);
     }
     return { label, value: randomBytes(FENCE_VALUE_BYTES).toString("hex"), at };
+  }
+
+  /**
+   * A kind whose words are kept for a while, and must go when due or when
+   * the captain deletes them, never reaches a first mate whose conversation
+   * that delete cannot reach (`withholdFromFirstmateWhile`). A connection's own
+   * fence keeps no days, so it is not withheld.
+   */
+  private withheldFromFirstmate(row: Row): boolean {
+    return row.binding.kept !== undefined && !row.connection.fence && this.firstmateUndeletable();
+  }
+
+  /**
+   * Names how to tell whether the first mate's conversation is kept where
+   * deleting words from outside cannot reach it (Antigravity keeps its own
+   * history): while so, the first mate reads no kind kept for a while,
+   * called, asked or by a rule.
+   */
+  withholdFromFirstmateWhile(undeletable: () => boolean): void {
+    this.firstmateUndeletable = undeletable;
   }
 
   /** Each fenced kind kept for a while, and for how long (`IntegrationBinding.kept`). */
@@ -1767,34 +1795,4 @@ Do not repeat this call; read ${name} to check what happened first.`
       refused: "invalid",
     };
   }
-}
-
-/** An event as Settings reads it. */
-function eventView(spec: IntegrationEventSpec): IntegrationEventView {
-  return {
-    name: spec.name,
-    label: spec.label,
-    every: spec.every,
-    ...(spec.filters
-      ? {
-          filters: spec.filters.map((field) => ({
-            name: field.name,
-            label: field.label,
-            ...(field.defaultValue !== undefined ? { defaultValue: field.defaultValue } : {}),
-          })),
-        }
-      : {}),
-  };
-}
-
-/** An event as the integrations tool shows it, with how a rule listens to it. */
-function eventShown(id: string, spec: IntegrationEventSpec): Record<string, unknown> {
-  return {
-    name: spec.name,
-    label: spec.label,
-    description: spec.description,
-    ...(spec.filters ? { filters: spec.filters } : {}),
-    looks: spec.every === 1 ? "every minute" : `every ${spec.every} minutes`,
-    listen: `schedule_prompt on_event "${id}/${spec.name}": it runs as new ones arrive, their summaries at {{events}} in its prompt or after it`,
-  };
 }

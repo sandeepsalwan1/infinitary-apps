@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { IntegrationAsk } from "@shared/writeAsk";
 import type Database from "better-sqlite3";
 import { expect, vi } from "vitest";
 import { hostEnv } from "../../src/core/hostEnv";
@@ -51,6 +52,10 @@ export type GoogleWorld = {
   keys: ReturnType<typeof integrationKeys>;
   binding: ReturnType<typeof googleIntegration>;
   setup: ReturnType<typeof googleSetup>;
+  /** Set `undeletable` to put the first mate on a model that keeps its own copy of the conversation. */
+  seat: { undeletable: boolean };
+  /** The first mate's held asks, as the host keeps them for its own card. */
+  firstmateAsks: IntegrationAsk[];
 };
 
 /**
@@ -112,6 +117,10 @@ export async function googleWorld(
   const handover = scratchDir("fm-google-handover-");
   const refusals = new Map<string, string>();
   let integrations: IntegrationsService | undefined;
+  // Whether the first mate's conversation is kept where deletion cannot reach it, as on Antigravity.
+  const seat = { undeletable: false };
+  // The first mate's asks the host would put on its own row and card.
+  const firstmateAsks: IntegrationAsk[] = [];
   const binding = googleIntegration({
     root: dir,
     keys: keys.keys,
@@ -159,6 +168,10 @@ export async function googleWorld(
     store: new IntegrationSettingsStore(dir),
     asks: {
       keep: (taskId, ask) => tasks.delivery.keepWriteAsk(taskId, ask),
+      keepForFirstmate: (ask) => {
+        firstmateAsks.push(ask);
+        return `integration-ask-${ask.id}`;
+      },
       take: (taskId, askId) => tasks.delivery.takeWriteAsk(taskId, askId),
       record: (taskId, askId, outcome) =>
         tasks.delivery.recordWriteAskOutcome(taskId, askId, outcome),
@@ -179,6 +192,7 @@ export async function googleWorld(
     now: () => clock.now,
     push: (view) => pushed.push(JSON.stringify(view)),
   });
+  integrations.withholdFromFirstmateWhile(() => seat.undeletable);
   cleanup.push(() => integrations?.dispose());
   return {
     google,
@@ -196,6 +210,8 @@ export async function googleWorld(
     keys,
     binding,
     setup,
+    seat,
+    firstmateAsks,
   };
 }
 

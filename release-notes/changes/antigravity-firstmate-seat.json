@@ -5,7 +5,7 @@
       "kind": "feature",
       "area": "subscriptions",
       "title": "The first mate can run on your Google AI plan through Antigravity",
-      "body": "Once Antigravity is connected in Settings → Intelligence, you can pick its Gemini models for the first mate too. The first mate runs inside the installed Antigravity program as its own agent, with only Infinitary's tools and instructions, and your own Antigravity rules, hooks and servers are left out. Words you send while it works reach it in the same turn. Its allowance is read every five minutes while it works, like a crewmate's.",
+      "body": "Once Antigravity is connected in Settings → Intelligence, you can pick its Gemini models for the first mate too. It runs inside the installed Antigravity program as its own agent, with only Infinitary's tools and instructions; your own Antigravity rules, hooks and servers are left out. Words you send while it works reach it in the same turn. On Antigravity the first mate does not read Gmail, Calendar or other Google content itself, since Delete Google content cannot reach Antigravity's own copy of the conversation; crewmates still read it.",
       "picture": {
         "dark": "antigravity-firstmate-seat-dark.webp",
         "light": "antigravity-firstmate-seat-light.webp",
