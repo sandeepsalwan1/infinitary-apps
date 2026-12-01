@@ -1117,10 +1117,13 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       phase: "waiting",
       away: { head: h.held, at: h.broughtAt },
     });
+    // Leaving the Mac mini as it is, the move is on no list the Mac mini reads.
+    expect(h.tasks.movingOffComputer(MINI)).toEqual([]);
     await h.supervisor.moves.driveComputerMoves();
     await vi.waitFor(() =>
       expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC], [MINI]]),
     );
+    expect(h.tasks.movingOffComputer(MINI)).toEqual([h.taskId]);
     expect(record().shape?.computer_move).toMatchObject({ phase: "waiting", unconfirmed: true });
     expect(record().shape?.computer_move?.away).toBeUndefined();
     await h.supervisor.moves.driveComputerMoves();
@@ -1129,6 +1132,38 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     applied.resolve();
     await vi.waitFor(() => expect(record().deviceId).toBe(AIR), REAL_GIT_WAIT);
     expect(h.moveOut).toHaveBeenCalledTimes(1);
+    await h.supervisor.disposeAll();
+  });
+
+  it("keeps a cancel pending through a disconnect of the computer the move would leave", async () => {
+    // Review of this part at c9c6818: the Mac mini may already hold the move, so its
+    // cancel counts only once the Mac mini confirms it, even after it went out of reach.
+    const applied = deferred<void>();
+    const answers = [
+      { confirmed: Promise.resolve(true), applied: Promise.resolve() },
+      { confirmed: Promise.resolve(false), applied: new Promise<void>(() => {}) },
+      { confirmed: Promise.resolve(false), applied: applied.promise },
+    ];
+    const moveChangedLine = vi.fn(
+      (_computerId: string) =>
+        answers[moveChangedLine.mock.calls.length - 1] as (typeof answers)[0],
+    );
+    const h = await onMiniWithWorkThere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    const handle = `${record().key} "Fix the meter"`;
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, AIR, "captain")).ok).toBe(true);
+    h.reach.mini = false;
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+      ok: true,
+      text: `Asked to cancel ${handle}'s move; Kun's Mac mini has not confirmed the cancel yet, so its heavy runs there are refused and messages to it wait until Kun's Mac mini answers.`,
+    });
+    expect(record().shape?.move_cancel).toMatchObject({ from: MINI, to: AIR });
+    const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
+    h.reach.mini = true;
+    applied.resolve();
+    await vi.waitFor(() => expect(lane).toHaveBeenCalledWith(h.taskId));
+    expect(record().shape?.move_cancel).toBeUndefined();
+    expect(h.moveOut).not.toHaveBeenCalled();
     await h.supervisor.disposeAll();
   });
 

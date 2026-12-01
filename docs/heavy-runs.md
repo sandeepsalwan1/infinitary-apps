@@ -174,6 +174,7 @@ A cancel keeps the task's messages waiting until that answer; its footer and its
 An answer settles only the move or cancel it was asked for: a cancel's late answer after the move was asked again brings nothing, the cancel's own answer says the move asked again stands, and that move waits for its own answer.
 The two-second rounds keep carrying the change until that computer answers.
 A move off a computer out of reach does not wait for an answer, since it leaves that computer as it is ([Running work for another Mac](helper.md)); if that computer is back before the move crosses, the move takes everything there and waits for that computer's answer first.
+Such a move is on no list that computer reads, so its cancel counts at once; any other move's cancel waits for that computer's answer even while it is out of reach, since it may already have the move, and counts once that computer is back and answers.
 A computer without that field ignores it, and a move off it waits for its waiting runs as before.
 
 ## On Windows

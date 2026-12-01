@@ -1231,7 +1231,8 @@ export class TaskMoves {
         ok: false,
         text: `${handle} is already moving to ${this.computerName(move.to)}, so the move can no longer be cancelled.`,
       };
-    const away = this.eligibility.isAway(move.from, record.id);
+    // Only a move that leaves its computer as it is was never on that computer's list.
+    const away = move.away !== undefined;
     return {
       ok: true,
       text: await this.confirmations.cancelMove(record.id, handle, move, by, away),
