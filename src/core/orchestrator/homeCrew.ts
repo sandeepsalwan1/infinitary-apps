@@ -311,6 +311,7 @@ export function startHomeCrew({
         taskId,
         {
           id: computerId,
+          // i18n-exempt: computer name in the instruction served to the first mate
           label: computerId === null ? "this computer" : placed.nameOf(computerId),
         },
         now,

@@ -3,7 +3,7 @@
     {
       "id": "long-heavy-run-wait",
       "kind": "improvement",
-      "area": "first-mate",
+      "area": "firstmate",
       "title": "Get a move offer when a heavy run waits and another computer has room",
       "body": "After a build or test has waited 30 minutes for room, your first mate can offer to move the task to another computer. Nothing stops, and the task moves only if you ask.",
       "noPicture": "The first mate writes the card for the computers and task in each wait; there is no new fixed view.",

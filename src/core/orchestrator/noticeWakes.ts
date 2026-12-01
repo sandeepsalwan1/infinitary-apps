@@ -700,10 +700,14 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
     `[fm-op] On ${facts.label}, a run of finished task ${facts.run.key} still counts as running in the heavy-run line while ${facts.waiting} other ${facts.waiting === 1 ? "run waits" : "runs wait"} there. Nothing was stopped. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Facts: ${JSON.stringify(facts)}. What finished tasks left is the app's record, not a reading of memory use.`,
   "line-wait": (facts) =>
     [
+      // i18n-exempt: instructions served to the first mate
       `[fm-op] On ${facts.label}, a heavy run of task ${facts.run.key} has waited ${Math.floor(facts.run.ageMs / 60_000)} minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.`,
       (facts.moveDestinations?.length ?? 0) > 0
-        ? "Offer the captain one card to move the waiting task to a computer listed under moveDestinations. Call move_task only on the captain's ask."
-        : "No computer with room is known to be able to take this task. Show no card unless a run holding the line looks stuck; then name that run without stopping it.",
+        ? // i18n-exempt: instructions served to the first mate
+          "Offer the captain one card to move the waiting task to a computer listed under moveDestinations. Call move_task only on the captain's ask."
+        : // i18n-exempt: instructions served to the first mate
+          "No computer with room is known to be able to take this task. Show no card unless a run holding the line looks stuck; then name that run without stopping it.",
+      // i18n-exempt: structured facts served to the first mate
       `Facts: ${JSON.stringify(facts)}`,
     ].join("\n"),
   "freeze-recorded": (facts) => renderFreezeRecorded(facts),

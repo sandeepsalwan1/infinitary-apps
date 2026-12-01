@@ -110,7 +110,8 @@ A fresh line reading with a run still waiting after 30 minutes queues a first-ma
 The home remembers the wake by computer and hold ID, including across restarts.
 It names the run's declaration, wait, place and reason, any known free room, and the running holds with their task state, declarations and time since admission when known.
 It also names other computers that take work, have a fresh empty line, have no reported pressure that blocks admission, and whose fresh processor and memory room fit the declaration.
-After checking where the task can move, the notice rereads the line and room. If the run is no longer known to be waiting, the notice keeps the observed wait but offers no move.
+After checking where the task can move, the notice rereads the line and room.
+If the run is no longer known to be waiting, the notice keeps the observed wait but offers no move.
 The first mate offers one card only when a computer with room also passes the task’s move checks; only the captain's choice can request a move.
 With no such computer the first mate shows no card unless a run holding the line looks stuck.
 The notice stops no work and changes no automatic placement.

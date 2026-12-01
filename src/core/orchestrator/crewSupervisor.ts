@@ -73,6 +73,7 @@ import { InPlaceWork } from "./inPlaceWork";
 import { TaskIntake } from "./intake";
 import { IntegrationAsks } from "./integrationAsks";
 import { renderReviewBrief } from "./intentBrief";
+import { oldestBoundJob } from "./jobWakes";
 import { mergeHold, standingAuthorization } from "./mergeAuthorization";
 import { type PlanStartHost, remindUnfiledPlans, startApprovedPlan } from "./planStarts";
 import { publicationRepo } from "./publicationRepo";
@@ -754,7 +755,8 @@ export class CrewSupervisor {
         options.hasRunningJobs?.(taskId) === true ||
         this.starts.clientJobStart(taskId) !== undefined,
       oldestRunningJob: (taskId) => this.starts.oldestJob(taskId),
-      oldestLineJob: (taskId, now) => options.oldestLineJob?.(taskId, now),
+      oldestBoundJob: (taskId, now) =>
+        oldestBoundJob(this.starts.oldestJob(taskId), options.oldestLineJob?.(taskId, now)),
       openCards: () => this.cards.values(),
       answerNoteForTask: (taskId) => this.cards.answerNoteForTask(taskId),
       threadsAwaitingAuthor: (taskId) => this.cards.threadsAwaitingAuthor(taskId),
