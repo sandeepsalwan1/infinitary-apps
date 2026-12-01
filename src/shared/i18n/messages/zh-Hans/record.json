@@ -72,7 +72,7 @@
     "other": "知识 {count}"
   },
   "recordMoreValidation": "实测验证",
-  "recordMoveCancelling": "已取消移动，它留在 {computer}。在 {computer} 确认取消之前，发给它的消息会等待。",
+  "recordMoveCancelling": "正在取消移动：{computer} 确认后，它留在 {computer}。在此之前，发给它的消息会等待。",
   "recordMoveKeepsWorking": "在此之前，它会继续工作。",
   "recordMoveMessagesWait": "发给它的消息会等到它在那里打开后再送达。",
   "recordOpenKeptEvidence": "打开保存的证据",

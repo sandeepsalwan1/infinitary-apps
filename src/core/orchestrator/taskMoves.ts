@@ -35,7 +35,7 @@ import type { MoveAsk, MoveTarget, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { describeStatus } from "./settleService";
-import { SourceConfirmations, unconfirmedCancel, unconfirmedMove } from "./sourceConfirmations";
+import { SourceConfirmations } from "./sourceConfirmations";
 import type { TaskPlacement } from "./taskPlacement";
 
 /** The timeline line for a dependency install: a commission's (WI-7), or a moved task's where it runs now. */
@@ -252,7 +252,7 @@ export class TaskMoves {
       laneHeld: (id) => host.laneHeld(id),
     });
     const look = (id: string) => void this.runComputerMove(id).catch(warnMove);
-    this.confirmations = new SourceConfirmations(options, host, look);
+    this.confirmations = new SourceConfirmations(options, host, look, this.eligibility);
   }
 
   isMoving(taskId: string): boolean {
@@ -1171,7 +1171,7 @@ export class TaskMoves {
     );
     this.host.broadcastCrewCounts();
     if (!(await this.confirmations.move(record.id, from, at)))
-      return { ok: true, text: unconfirmedMove(handle, toName, fromName) };
+      return { ok: true, text: SourceConfirmations.unconfirmedMove(handle, toName, fromName) };
     const waiting = this.eligibility.pauseBlockers(record.id);
     // The answer comes before the move lands, so it says only that it was asked.
     return {
@@ -1231,16 +1231,11 @@ export class TaskMoves {
         ok: false,
         text: `${handle} is already moving to ${this.computerName(move.to)}, so the move can no longer be cancelled.`,
       };
-    const who = by === "captain" ? "the captain" : "the first mate";
-    const fromName = this.computerName(move.from);
-    const text = `${who} cancelled its move to ${this.computerName(move.to)}; it stays on ${fromName}`;
-    const away = this.eligibility.isAway(move.from, record.id) || !this.options.moveChangedLine;
-    const cancel = away ? undefined : { from: move.from, to: move.to, at: this.host.now() };
-    this.options.tasks.placement.setComputerMove(record.id, null, { text, actor: by }, cancel);
-    this.host.broadcastCrewCounts();
-    return (await this.confirmations.cancel(record.id, cancel))
-      ? { ok: true, text: `${handle} stays on ${fromName}.` }
-      : { ok: true, text: unconfirmedCancel(handle, fromName) };
+    const away = this.eligibility.isAway(move.from, record.id);
+    return {
+      ok: true,
+      text: await this.confirmations.cancelMove(record.id, handle, move, by, away),
+    };
   }
 
   /**
@@ -1427,12 +1422,16 @@ export class TaskMoves {
     let move = record?.shape?.computer_move;
     if (!record || move?.phase !== "waiting") return false;
     if (move.away && !this.eligibility.isAway(move.from, taskId)) {
+      // Back in reach, it no longer leaves that computer as it is, so its line confirms it first.
       const { away: _back, ...whole } = move;
-      move = whole;
-      this.options.tasks.placement.setComputerMove(taskId, whole, {
+      move = this.options.moveChangedLine ? { ...whole, unconfirmed: true } : whole;
+      this.options.tasks.placement.setComputerMove(taskId, move, {
         text: `${this.computerName(whole.from)} is back before it moved, so it moves with everything it holds there`,
         actor: "host",
       });
+      if (move.unconfirmed && !(await this.confirmations.move(taskId, move.from, move.at)))
+        return false;
+      move = whole;
     }
     const away = move.away;
     if ((await this.sourceSilent(move, taskId)) || this.eligibility.pauseBlockers(taskId).length) {

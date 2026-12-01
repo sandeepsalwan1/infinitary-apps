@@ -170,10 +170,10 @@ A move or a cancel counts only once that line answered an order carrying it (`Co
 Until then the answer to the move or the cancel says that computer has not confirmed it yet, and the task's record keeps it unconfirmed, so a restart asks that line again.
 A move is written unconfirmed before anything reads it, and it does not look for its safe pause before that answer, at a turn's end, a command's exit or the shared tick alike; its footer says it moves once that computer confirms it.
 So a run the line granted just before it had the move is read as running, and the move waits for it.
-A cancel keeps the task's messages waiting until that answer, and its footer says so; then what waited reaches the crewmate, so a run it starts on hearing it is not refused.
-An answer settles only the move or cancel it was asked for: a cancel's late answer after the move was asked again brings nothing, and the move asked again waits for its own.
+A cancel keeps the task's messages waiting until that answer; its footer and its timeline say the cancel is asked, not done, and the timeline adds that computer's confirmation once it comes; then what waited reaches the crewmate, so a run it starts on hearing it is not refused.
+An answer settles only the move or cancel it was asked for: a cancel's late answer after the move was asked again brings nothing, the cancel's own answer says the move asked again stands, and that move waits for its own answer.
 The two-second rounds keep carrying the change until that computer answers.
-A move off a computer out of reach does not wait for an answer, since it leaves that computer as it is ([Running work for another Mac](helper.md)).
+A move off a computer out of reach does not wait for an answer, since it leaves that computer as it is ([Running work for another Mac](helper.md)); if that computer is back before the move crosses, the move takes everything there and waits for that computer's answer first.
 A computer without that field ignores it, and a move off it waits for its waiting runs as before.
 
 ## On Windows

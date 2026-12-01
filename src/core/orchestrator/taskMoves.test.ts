@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import type { ComputerMove } from "@shared/placement";
 import { moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
@@ -340,7 +341,7 @@ describe("a started task's move", () => {
     expect(h.tasks.get("t1")?.shape?.computer_move).toBeUndefined();
     expect(h.tasks.timeline("t1").at(-1)).toMatchObject({
       actor: "firstmate",
-      text: `the first mate cancelled its move to Studio Mac mini; it stays on ${HERE.this}`,
+      text: m.crewmateMoveCancelled({ to: "Studio Mac mini", from: HERE.this }),
     });
     expect(await h.supervisor.moves.cancelComputerMove("nope", "captain")).toEqual({
       ok: false,

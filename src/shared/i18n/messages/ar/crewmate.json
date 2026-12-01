@@ -39,6 +39,9 @@
     "many": "+{count} سطرًا",
     "other": "+{count} سطر"
   },
+  "crewmateMoveCancelAsked": "يجري إلغاء نقلها إلى {to}؛ وتبقى على {from} حالما يؤكد {from} الإلغاء",
+  "crewmateMoveCancelConfirmed": "أكد {computer} الإلغاء، لذلك تبقى هناك",
+  "crewmateMoveCancelled": "أُلغي نقلها إلى {to}؛ وتبقى على {from}",
   "crewmateMoveSourceConfirms": "يؤكد {computer} النقل",
   "crewmateMoveSourceSilent": "{computer} متصل لكنه لا يجيب، لذلك لا يمكن أن يكمل النقل هناك",
   "crewmateNoOutput": "بلا ناتج",

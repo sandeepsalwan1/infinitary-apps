@@ -120,15 +120,25 @@ export class TaskPlacement {
     return confirmed;
   }
 
-  /** Ends a cancel once the computer it stays on confirmed it, when it is still the cancel `at` names. */
-  endMoveCancel(id: string, at: number): boolean {
+  /** Ends a cancel once the computer it stays on confirmed it, when it is still the cancel `at` names; `said` is its timeline line. */
+  endMoveCancel(id: string, at: number, said: Said): boolean {
     let ended = false;
     this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (record.shape?.move_cancel?.at !== at) return;
+      const now = this.writer.now();
       this.writer.patch(id, {
         shape: withShapeKey(record.shape, "move_cancel", undefined),
-        updatedAt: this.writer.now(),
+        updatedAt: now,
+      });
+      this.writer.addEvent({
+        taskId: id,
+        at: now,
+        actor: "host",
+        kind: "note",
+        text: englishOf(said),
+        data: { news: false, said },
+        feed: false,
       });
       ended = true;
     })();

@@ -711,8 +711,14 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
     expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
       ok: true,
-      text: `${handle} stays on ${HERE.this}; ${HERE.this} has not confirmed it yet, so its heavy runs there are refused and messages to it wait until ${HERE.this} answers.`,
+      text: `Asked to cancel ${handle}'s move; ${HERE.this} has not confirmed the cancel yet, so its heavy runs there are refused and messages to it wait until ${HERE.this} answers.`,
     });
+    const said = () =>
+      h.tasks
+        .timeline(h.taskId)
+        .map((event) => (event.data as { said?: { m: string } } | undefined)?.said?.m);
+    expect(said()).toContain("crewmateMoveCancelAsked");
+    expect(said()).not.toContain("crewmateMoveCancelled");
     const view = h.supervisor.moves.computerMoveFacts(record()).computerMove;
     expect(view).toEqual({
       from: HERE.this,
@@ -737,17 +743,19 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     await vi.waitFor(() => expect(h.crewmate.promptCalls).toHaveLength(2));
     expect(h.crewmate.promptCalls[1]).toContain("Check the header too.");
     expect(record().shape?.move_cancel).toBeUndefined();
+    expect(said()).toContain("crewmateMoveCancelConfirmed");
     expect(h.supervisor.moves.computerMoveFacts(record()).computerMove).toBeUndefined();
     expect(h.moveIn).not.toHaveBeenCalled();
     await h.supervisor.disposeAll();
   });
 
   it("lets a cancel's late answer settle nothing once the move is asked again", async () => {
+    const cancelConfirmed = deferred<boolean>();
     const cancelApplied = deferred<void>();
     const againApplied = deferred<void>();
     const answers = [
       { confirmed: Promise.resolve(true), applied: Promise.resolve() },
-      { confirmed: Promise.resolve(false), applied: cancelApplied.promise },
+      { confirmed: cancelConfirmed.promise, applied: cancelApplied.promise },
       { confirmed: Promise.resolve(false), applied: againApplied.promise },
     ];
     const moveChangedLine = vi.fn(
@@ -757,9 +765,16 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     const h = await startedHere({ moveChangedLine });
     const record = () => h.tasks.get(h.taskId) as TaskRecord;
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
-    expect((await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).ok).toBe(true);
+    const cancelled = h.supervisor.moves.cancelComputerMove(h.taskId, "captain");
+    await vi.waitFor(() => expect(moveChangedLine).toHaveBeenCalledTimes(2));
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
     expect(record().shape?.move_cancel).toBeUndefined();
+    // The cancel's own first reply comes only now, after the move was asked again.
+    cancelConfirmed.resolve(true);
+    expect(await cancelled).toEqual({
+      ok: true,
+      text: `${record().key} "Fix the meter"'s move was asked for again before ${HERE.this} confirmed the cancel, so that move stands.`,
+    });
     const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
     h.crewmate.finishPrompt();
     await vi.waitFor(
@@ -871,8 +886,8 @@ describe("a started task moves to another computer (INF-1713, real git)", {
    * The task on the Mac mini, with what this Mac brought home of its branch
    * and work only the Mac mini holds since: a later commit and an edit.
    */
-  async function onMiniWithWorkThere() {
-    const h = await startedHere();
+  async function onMiniWithWorkThere(options: Parameters<typeof startedHere>[0] = {}) {
+    const h = await startedHere(options);
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
     h.crewmate.finishPrompt();
     await vi.waitFor(() => {
@@ -1080,6 +1095,40 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect(h.tasks.timeline(h.taskId).map((event) => event.text)).toContain(
       "Kun's Mac mini is back before it moved, so it moves with everything it holds there",
     );
+    await h.supervisor.disposeAll();
+  });
+
+  it("asks the computer that came back before a move without it crosses with everything", async () => {
+    // Review of this part at 8dc408b: leaving a computer out of reach as it
+    // is needs no answer, but once it is back the move takes its runs too.
+    const applied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) =>
+      moveChangedLine.mock.calls.length === 1
+        ? { confirmed: Promise.resolve(true), applied: Promise.resolve() }
+        : { confirmed: Promise.resolve(false), applied: applied.promise },
+    );
+    const h = await onMiniWithWorkThere({ moveChangedLine });
+    const record = () => h.tasks.get(h.taskId) as TaskRecord;
+    h.tasks.placement.setComputerMove(h.taskId, {
+      from: MINI,
+      to: AIR,
+      by: "captain",
+      at: Date.now(),
+      phase: "waiting",
+      away: { head: h.held, at: h.broughtAt },
+    });
+    await h.supervisor.moves.driveComputerMoves();
+    await vi.waitFor(() =>
+      expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC], [MINI]]),
+    );
+    expect(record().shape?.computer_move).toMatchObject({ phase: "waiting", unconfirmed: true });
+    expect(record().shape?.computer_move?.away).toBeUndefined();
+    await h.supervisor.moves.driveComputerMoves();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(h.moveOut).not.toHaveBeenCalled();
+    applied.resolve();
+    await vi.waitFor(() => expect(record().deviceId).toBe(AIR), REAL_GIT_WAIT);
+    expect(h.moveOut).toHaveBeenCalledTimes(1);
     await h.supervisor.disposeAll();
   });
 

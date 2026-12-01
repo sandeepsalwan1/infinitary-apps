@@ -72,7 +72,7 @@
     "other": "ナレッジ{count}件"
   },
   "recordMoreValidation": "実地検証",
-  "recordMoveCancelling": "移動を取り消しました。{computer} に残ります。{computer} が取り消しを確認するまで、メッセージは待機します。",
+  "recordMoveCancelling": "移動を取り消しています。{computer} が確認すると {computer} に残ります。それまでメッセージは待機します。",
   "recordMoveKeepsWorking": "それまでは作業を続けます。",
   "recordMoveMessagesWait": "メッセージは移動先で開かれるまで待機します。",
   "recordOpenKeptEvidence": "保存された証拠を開く",

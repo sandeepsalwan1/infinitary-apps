@@ -1002,6 +1002,9 @@
 "crewmateFold" = "طي";
 "crewmateIdle" = "خامل";
 "crewmateInterruptHint" = "للمقاطعة";
+"crewmateMoveCancelAsked" = "يجري إلغاء نقلها إلى %2$@؛ وتبقى على %1$@ حالما يؤكد %1$@ الإلغاء";
+"crewmateMoveCancelConfirmed" = "أكد %1$@ الإلغاء، لذلك تبقى هناك";
+"crewmateMoveCancelled" = "أُلغي نقلها إلى %2$@؛ وتبقى على %1$@";
 "crewmateMoveSourceConfirms" = "يؤكد %1$@ النقل";
 "crewmateMoveSourceSilent" = "%1$@ متصل لكنه لا يجيب، لذلك لا يمكن أن يكمل النقل هناك";
 "crewmateNoOutput" = "بلا ناتج";
@@ -2883,7 +2886,7 @@
 "recordMoreComputerChoice" = "اختيار الحاسوب";
 "recordMoreDelivery" = "التسليم";
 "recordMoreValidation" = "التحقق المباشر";
-"recordMoveCancelling" = "أُلغي النقل؛ وتبقى على %1$@. تنتظر الرسائل الموجهة إليها حتى يؤكد %1$@ الإلغاء.";
+"recordMoveCancelling" = "جارٍ إلغاء النقل: تبقى على %1$@ حالما يؤكد %1$@ ذلك. تنتظر الرسائل الموجهة إليها حتى ذلك الحين.";
 "recordMoveKeepsWorking" = "وتواصل العمل حتى ذلك الحين.";
 "recordMoveMessagesWait" = "تنتظر الرسائل الموجهة إليها حتى تُفتح هناك.";
 "recordOpenKeptEvidence" = "فتح الدليل المحفوظ";

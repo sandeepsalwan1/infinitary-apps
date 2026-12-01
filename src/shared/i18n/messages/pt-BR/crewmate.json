@@ -30,6 +30,9 @@
     "many": "+{count} linhas",
     "other": "+{count} linhas"
   },
+  "crewmateMoveCancelAsked": "A mudança para {to} está sendo cancelada; ela fica em {from} quando {from} confirmar o cancelamento",
+  "crewmateMoveCancelConfirmed": "{computer} confirmou o cancelamento, então ela fica lá",
+  "crewmateMoveCancelled": "A mudança para {to} foi cancelada; ela fica em {from}",
   "crewmateMoveSourceConfirms": "{computer} confirmar a mudança",
   "crewmateMoveSourceSilent": "{computer} está conectado, mas não responde, então a mudança não pode continuar lá",
   "crewmateNoOutput": "sem saída",

@@ -556,7 +556,7 @@ export function heldSteerText(taskId: string, hold?: LaneHold): string {
     case "move":
       return `Task ${taskId} is moving to another computer, ${kept} once it has moved and its conversation is open there. ${tail}`;
     case "move-cancel":
-      return `Task ${taskId}'s move to another computer was cancelled, ${kept} once the computer it stays on confirms the cancel. ${tail}`;
+      return `Task ${taskId}'s move to another computer is being cancelled, ${kept} once the computer it stays on confirms the cancel. ${tail}`;
     case "hand-over":
       return `Task ${taskId} is still receiving files handed over to it, ${kept} right after them. ${tail}`;
     case "model":

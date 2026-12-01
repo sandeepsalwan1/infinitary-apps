@@ -97,7 +97,7 @@
     "other": "المعرفة: {count}"
   },
   "recordMoreValidation": "التحقق المباشر",
-  "recordMoveCancelling": "أُلغي النقل؛ وتبقى على {computer}. تنتظر الرسائل الموجهة إليها حتى يؤكد {computer} الإلغاء.",
+  "recordMoveCancelling": "جارٍ إلغاء النقل: تبقى على {computer} حالما يؤكد {computer} ذلك. تنتظر الرسائل الموجهة إليها حتى ذلك الحين.",
   "recordMoveKeepsWorking": "وتواصل العمل حتى ذلك الحين.",
   "recordMoveMessagesWait": "تنتظر الرسائل الموجهة إليها حتى تُفتح هناك.",
   "recordOpenKeptEvidence": "فتح الدليل المحفوظ",

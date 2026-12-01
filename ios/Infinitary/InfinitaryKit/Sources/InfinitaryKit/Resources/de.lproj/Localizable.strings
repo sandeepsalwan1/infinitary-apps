@@ -1002,6 +1002,9 @@
 "crewmateFold" = "einklappen";
 "crewmateIdle" = "Frei";
 "crewmateInterruptHint" = "zum Unterbrechen";
+"crewmateMoveCancelAsked" = "Ihr Umzug auf %2$@ wird abgebrochen; sie bleibt auf %1$@, sobald %1$@ den Abbruch bestätigt";
+"crewmateMoveCancelConfirmed" = "%1$@ hat den Abbruch bestätigt, deshalb bleibt sie dort";
+"crewmateMoveCancelled" = "Ihr Umzug auf %2$@ wurde abgebrochen; sie bleibt auf %1$@";
 "crewmateMoveSourceConfirms" = "%1$@ den Umzug bestätigt";
 "crewmateMoveSourceSilent" = "%1$@ ist verbunden, antwortet aber nicht, deshalb kann der Umzug dort nicht weitergehen";
 "crewmateNoOutput" = "keine Ausgabe";
@@ -2883,7 +2886,7 @@
 "recordMoreComputerChoice" = "Wahl des Computers";
 "recordMoreDelivery" = "Lieferung";
 "recordMoreValidation" = "Live-Prüfung";
-"recordMoveCancelling" = "Umzug abgebrochen; sie bleibt auf %1$@. Nachrichten an sie warten, bis %1$@ den Abbruch bestätigt.";
+"recordMoveCancelling" = "Umzug wird abgebrochen: Sie bleibt auf %1$@, sobald %1$@ es bestätigt. Nachrichten an sie warten bis dahin.";
 "recordMoveKeepsWorking" = "Bis dahin arbeitet sie weiter.";
 "recordMoveMessagesWait" = "Nachrichten an sie warten, bis sie dort geöffnet ist.";
 "recordOpenKeptEvidence" = "Aufbewahrten Nachweis öffnen";

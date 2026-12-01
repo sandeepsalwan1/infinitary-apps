@@ -1,4 +1,5 @@
-import type { MoveCancel } from "@shared/placement";
+import { englishOf, said } from "@shared/i18n/said";
+import type { ComputerMove, MoveCancel } from "@shared/placement";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 
@@ -6,6 +7,7 @@ type ConfirmationsHost = {
   /** What waited on the task's lane, once its line confirmed the cancel. */
   deliverLane(taskId: string): void;
   broadcastCrewCounts(): void;
+  now(): number;
 };
 
 /**
@@ -22,12 +24,15 @@ export class SourceConfirmations {
   /** Moves and cancels asked of their line in this run by task and `at`, so a tick asks each once and a restart asks again. */
   private readonly askedMoves = new Set<string>();
   private readonly askedCancels = new Set<string>();
+  /** Cancels this run saw confirmed, so a call whose own reply came later still answers so. */
+  private readonly confirmedCancels = new Set<string>();
 
   constructor(
     private readonly options: Pick<CrewSupervisorOptions, "tasks" | "moveChangedLine">,
     private readonly host: ConfirmationsHost,
     /** The move's look for its safe pause, once its line confirmed it. */
     private readonly look: (taskId: string) => void,
+    private readonly names: { computerName(id: string): string },
   ) {}
 
   /**
@@ -49,20 +54,56 @@ export class SourceConfirmations {
   }
 
   /**
-   * Resolves true once the cancel `at` names counts, delivering what
-   * waited; false while it waits for its answer. No cancel kept, off a
-   * computer out of reach, delivers at once.
+   * Cancels a waiting `move` as `by` asked, and answers where the cancel
+   * stands. Off a computer out of reach, or with no line to tell, it
+   * counts at once; otherwise the task keeps it as its `move_cancel` until
+   * that computer confirms it.
    */
-  async cancel(taskId: string, cancel: MoveCancel | undefined): Promise<boolean> {
+  async cancelMove(
+    taskId: string,
+    handle: string,
+    move: ComputerMove,
+    by: "captain" | "firstmate",
+    away: boolean,
+  ): Promise<string> {
+    const [fromName, toName] = [
+      this.names.computerName(move.from),
+      this.names.computerName(move.to),
+    ];
+    const cancel =
+      away || !this.options.moveChangedLine
+        ? undefined
+        : { from: move.from, to: move.to, at: this.host.now() };
+    const fact = said(cancel ? "crewmateMoveCancelAsked" : "crewmateMoveCancelled", {
+      to: toName,
+      from: fromName,
+    });
+    const line = { text: englishOf(fact), said: fact, actor: by };
+    this.options.tasks.placement.setComputerMove(taskId, null, line, cancel);
+    this.host.broadcastCrewCounts();
+    return SourceConfirmations.cancelAnswer(handle, fromName, await this.cancel(taskId, cancel));
+  }
+
+  /**
+   * Where the cancel `at` names stands after its line's first reply:
+   * `confirmed` once it counts, delivering what waited; `pending` while it
+   * waits for its answer; `superseded` once the move was asked again
+   * before it counted. No cancel kept, off a computer out of reach,
+   * delivers at once.
+   */
+  private async cancel(taskId: string, cancel: MoveCancel | undefined): Promise<CancelState> {
     if (!cancel) {
       this.host.deliverLane(taskId);
-      return true;
+      return "confirmed";
     }
     this.askedCancels.add(`${taskId}:${cancel.at}`);
     const line = this.options.moveChangedLine?.(cancel.from);
-    if (!line) return this.endCancel(taskId, cancel.at);
-    void line.applied.then(() => this.endCancel(taskId, cancel.at));
-    return (await line.confirmed.catch(() => false)) && this.endCancel(taskId, cancel.at);
+    if (line) void line.applied.then(() => this.endCancel(taskId, cancel));
+    if (!line || (await line.confirmed.catch(() => false))) this.endCancel(taskId, cancel);
+    if (this.confirmedCancels.has(`${taskId}:${cancel.at}`)) return "confirmed";
+    return this.options.tasks.get(taskId)?.shape?.move_cancel?.at === cancel.at
+      ? "pending"
+      : "superseded";
   }
 
   /**
@@ -98,23 +139,32 @@ export class SourceConfirmations {
     return move?.at === at && !move.unconfirmed;
   }
 
-  private endCancel(taskId: string, at: number): boolean {
-    if (!this.options.tasks.placement.endMoveCancel(taskId, at))
-      return this.options.tasks.get(taskId)?.shape?.move_cancel?.at !== at;
+  private endCancel(taskId: string, cancel: MoveCancel): void {
+    const fact = said("crewmateMoveCancelConfirmed", {
+      computer: this.names.computerName(cancel.from),
+    });
+    if (!this.options.tasks.placement.endMoveCancel(taskId, cancel.at, fact)) return;
+    this.confirmedCancels.add(`${taskId}:${cancel.at}`);
     this.host.broadcastCrewCounts();
     this.host.deliverLane(taskId);
-    return true;
+  }
+
+  /** The answer to a move asked of a computer whose line has not confirmed it yet; served to the first mate. */
+  static unconfirmedMove(handle: string, toName: string, fromName: string): string {
+    // i18n-exempt: a tool answer served to the first mate
+    return `Asked to move ${handle} to ${toName}; ${fromName} has not confirmed it yet, so it has not moved and its heavy runs there keep their places until ${fromName} answers.`;
+  }
+
+  /** The answer to a cancel, by where it stands (`cancel`); served to the first mate. */
+  private static cancelAnswer(handle: string, fromName: string, state: CancelState): string {
+    // i18n-exempt: tool answers served to the first mate
+    if (state === "confirmed") return `${handle} stays on ${fromName}.`;
+    // i18n-exempt: a tool answer served to the first mate
+    if (state === "superseded")
+      return `${handle}'s move was asked for again before ${fromName} confirmed the cancel, so that move stands.`;
+    // i18n-exempt: a tool answer served to the first mate
+    return `Asked to cancel ${handle}'s move; ${fromName} has not confirmed the cancel yet, so its heavy runs there are refused and messages to it wait until ${fromName} answers.`;
   }
 }
 
-/** The answer to a move asked of a computer whose line has not confirmed it yet; served to the first mate. */
-export function unconfirmedMove(handle: string, toName: string, fromName: string): string {
-  // i18n-exempt: a tool answer served to the first mate
-  return `Asked to move ${handle} to ${toName}; ${fromName} has not confirmed it yet, so it has not moved and its heavy runs there keep their places until ${fromName} answers.`;
-}
-
-/** The answer to a cancel the computer it stays on has not confirmed yet; served to the first mate. */
-export function unconfirmedCancel(handle: string, fromName: string): string {
-  // i18n-exempt: a tool answer served to the first mate
-  return `${handle} stays on ${fromName}; ${fromName} has not confirmed it yet, so its heavy runs there are refused and messages to it wait until ${fromName} answers.`;
-}
+type CancelState = "confirmed" | "pending" | "superseded";
