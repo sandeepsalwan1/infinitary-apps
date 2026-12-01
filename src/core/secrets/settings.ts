@@ -44,10 +44,8 @@ import { escapeCardText } from "../orchestrator/cardText";
 import { hostPlatform } from "../platform";
 import { answersForUse, withoutKept } from "./answersForUse";
 import {
-  brokerCheckedFacts,
   checkedFacts,
   type SecretAsk,
-  type SecretIdentities,
   secretAllowsWhere,
   secretApprovalBody,
   secretAskOf,
@@ -86,6 +84,7 @@ import {
   type UseState,
   validInjection,
 } from "./requests";
+import { identitiesOf, receiptView, savedIdentities, withUse } from "./settingsUseView";
 import { UseCards } from "./useCards";
 
 export type SecretsSettingsOptions = {
@@ -431,7 +430,7 @@ export class SecretsSettings {
               }),
         }),
       ),
-      uses: owner.requests.receipts().map((receipt) => this.receiptView(owner, receipt)),
+      uses: owner.requests.receipts().map((receipt) => receiptView(owner, receipt)),
       rules: withoutKept(authority?.rules ?? [], metadata),
       history,
       historyBytes: await owner.protected.storageUse(),
@@ -590,33 +589,6 @@ export class SecretsSettings {
     };
   }
 
-  private receiptView(owner: Owner, receipt: UseReceipt): SecretsView["uses"][number] {
-    const script = owner.protected.describe(receipt.request);
-    const broker = owner.protected.describeBrokered(receipt.request);
-    const historical = owner.protected.history().find((item) => item.request === receipt.request);
-    return {
-      ...receipt,
-      reason: script?.reason ?? broker?.reason ?? historical?.reason ?? "",
-      recipient: script?.facts.executable.path ?? broker?.facts.label ?? historical?.program ?? "",
-      facts: script
-        ? checkedFacts(script.facts, script.secrets, script.computer?.label)
-        : broker
-          ? brokerCheckedFacts(broker.facts, broker.secrets)
-          : [],
-      // The record the use prepared, never a later lookup that could describe a replacement.
-      secrets: (script?.secrets ?? broker?.secrets ?? []).map(
-        ({ ref, label, version, environment }) => ({
-          ref,
-          label,
-          version,
-          environment: environment ?? "",
-        }),
-      ),
-      shortReadEligible: broker?.shortReadEligible ?? false,
-      expires: owner.requests.pending(receipt.request)?.expires ?? null,
-    };
-  }
-
   /**
    * Only secure Settings entry invokes this; the value is not stored in cards, receipts or history.
    * Every entry saved here joins the one catalog every crewmate's command lists; listing grants no use.
@@ -769,7 +741,7 @@ export class SecretsSettings {
         // feed line from another window reads it.
         const refs =
           receipt && fromAnotherWindow()
-            ? this.receiptView(owner, receipt).secrets.map((secret) => secret.ref)
+            ? receiptView(owner, receipt).secrets.map((secret) => secret.ref)
             : [];
         const cancelled = await owner.requests.cancel(action.request);
         if (receipt?.state === "waiting" && cancelled?.state === "cancelled")
@@ -1080,7 +1052,7 @@ export class SecretsSettings {
       ? owner.requests.receipts().flatMap((receipt) => {
           const pending = owner.requests.pending(receipt.request);
           if (!pending) return [];
-          const use = this.receiptView(owner, receipt);
+          const use = receiptView(owner, receipt);
           const identities = withUse(saved, use.secrets);
           const challenge = enrolled
             ? owner.protected.challenge(receipt.request, pending.digest, pending.expires)
@@ -1304,7 +1276,7 @@ export class SecretsSettings {
     const saved = await savedIdentities(owner);
     const pending = owner.requests.pending(request);
     if (!pending) return;
-    const use = this.receiptView(owner, { request, state: "waiting" });
+    const use = receiptView(owner, { request, state: "waiting" });
     const ask = this.ask(owner, request);
     const words = SECRET_APPROVAL_CARD_WORDS;
     const identities = withUse(saved, use.secrets);
@@ -1774,34 +1746,4 @@ export class SecretsSettings {
   forgetHidden(ref: string): Promise<boolean> {
     return this.appServices.forgetHidden(ref);
   }
-}
-
-/** Secrets as a sentence tells them apart: name, place (empty when none) and reference. */
-function identitiesOf(
-  entries: readonly { ref: string; label: string; environment?: string }[],
-): SecretIdentities {
-  return entries.map(({ ref, label, environment }) => ({
-    ref,
-    label,
-    environment: environment ?? "",
-  }));
-}
-
-/** Every saved secret, to name a use's secrets among as Settings does; an unreadable list names none. */
-async function savedIdentities(owner: Owner): Promise<SecretIdentities> {
-  return identitiesOf(await owner.protected.metadata().catch(() => []));
-}
-
-/**
- * The use's own secrets as it prepared them, never a later replacement's name
- * or place, among every other saved secret.
- */
-function withUse(
-  saved: SecretIdentities,
-  secrets: readonly { ref: string; label: string; environment?: string }[],
-): SecretIdentities {
-  return [
-    ...identitiesOf(secrets),
-    ...saved.filter((one) => !secrets.some((secret) => secret.ref === one.ref)),
-  ];
 }
