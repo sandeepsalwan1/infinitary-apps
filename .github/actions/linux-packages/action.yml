@@ -12,6 +12,16 @@ inputs:
   path:
     description: The folder the packages go in
     required: true
+  run-id:
+    description: >-
+      An earlier run of this project whose linux-packages artifact to fetch,
+      with that run's own SHA256SUMS as sums; empty fetches this run's
+    required: false
+    default: ''
+  github-token:
+    description: A token that reads the earlier run's artifacts, needed with run-id
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -26,6 +36,8 @@ runs:
       with:
         name: linux-packages
         path: ${{ inputs.path }}
+        run-id: ${{ inputs.run-id || github.run_id }}
+        github-token: ${{ inputs.github-token }}
     # The check script is the one beside this action, so a release job that
     # checks out an older source commit and this action from the workflow's
     # own commit runs the workflow's script too (release.yml's upload job).
@@ -45,6 +57,8 @@ runs:
       with:
         name: linux-packages
         path: ${{ inputs.path }}
+        run-id: ${{ inputs.run-id || github.run_id }}
+        github-token: ${{ inputs.github-token }}
     - name: Check the second copy against the build's SHA256SUMS
       if: steps.check.outputs.whole != 'true'
       shell: bash

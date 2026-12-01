@@ -270,7 +270,32 @@ function fetchInJob(
 describe("the check job's fetch of the Linux packages", () => {
   it("takes the build's list and the folder, and runs as a composite action", () => {
     expect(action.runs.using).toBe("composite");
-    expect(Object.keys(action.inputs).toSorted()).toEqual(["path", "sums"]);
+    expect(Object.keys(action.inputs).toSorted()).toEqual([
+      "github-token",
+      "path",
+      "run-id",
+      "sums",
+    ]);
+    expect([action.inputs.path?.required, action.inputs.sums?.required]).toEqual([true, true]);
+  });
+
+  it("fetches an earlier run's packages only when the job names that run", () => {
+    const downloads = action.runs.steps.filter((step) =>
+      step.uses?.startsWith("actions/download-artifact@"),
+    );
+    expect(downloads).toHaveLength(2);
+    const github = { run_id: "200" };
+    for (const step of downloads) {
+      const passed = (inputs: Record<string, string>) => ({
+        run: workflowString(step.with?.["run-id"] ?? "", { inputs, github }),
+        token: workflowString(step.with?.["github-token"] ?? "", { inputs, github }),
+      });
+      // actions/download-artifact reads another run only when it has a
+      // token, so a check job of linux-packages.yml, which passes neither,
+      // fetches its own run's packages.
+      expect(passed({ "run-id": "", "github-token": "" })).toEqual({ run: "200", token: "" });
+      expect(passed({ "run-id": "100", "github-token": "t" })).toEqual({ run: "100", token: "t" });
+    }
   });
 
   it("fetches once when the first copy is whole", () => {
@@ -466,6 +491,37 @@ describe("a release's fetch of the Linux packages", () => {
           made.find((entry) => entry.file === file)?.sha256,
         );
     }
+  });
+
+  it("is how the WSL computer fetches an earlier run's packages, against that run's list read on its own", () => {
+    const steps =
+      (loadYamlFile(".github/workflows/wsl.yml") as { jobs: Record<string, { steps: Step[] }> })
+        .jobs.computer?.steps ?? [];
+    const read = steps.findIndex((step) => step.id === "packages");
+    const fetch = steps.findIndex((step) => step.uses === `./${ACTION}`);
+    const install = steps.findIndex((step) => step.name === "Install the Ubuntu package");
+    expect(read).toBeGreaterThan(-1);
+    expect(read).toBeLessThan(fetch);
+    expect(fetch).toBeLessThan(install);
+    const list = built().sums;
+    const contexts = {
+      steps: { packages: { outputs: { sums: list } } },
+      inputs: { packages_run: "100" },
+      github: { token: "t" },
+      runner: { temp: "/runner/temp" },
+    };
+    const given = Object.fromEntries(
+      Object.entries(steps[fetch]?.with ?? {}).map(([name, value]) => [
+        name,
+        workflowString(value, contexts),
+      ]),
+    );
+    expect(given).toEqual({
+      sums: list,
+      path: "/runner/temp/packages",
+      "run-id": "100",
+      "github-token": "t",
+    });
   });
 
   it("is how every workflow and action but its own fetches the Linux packages", () => {

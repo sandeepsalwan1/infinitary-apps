@@ -99,8 +99,11 @@ jobs:
       # A pull request from another copy of the project runs its own
       # workflows in this project and could keep an artifact by the same
       # name, so only a package this project's own request or release built
-      # is installed.
-      - name: Check the packages run is this project's own
+      # is installed. The run's SHA256SUMS is read from a download of its
+      # own, so the fetch below checks its copy against a list that did not
+      # come down with it (docs/linux-packages.md, "The checks").
+      - name: Read the packages run's list
+        id: packages
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGES_RUN: ${{ inputs.packages_run }}
@@ -114,20 +117,51 @@ jobs:
             exit 1
           }
           "Ubuntu package from $($run.name) run $env:PACKAGES_RUN on $($run.head_branch) at $($run.head_sha)."
-      - name: Fetch the packages
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: linux-packages
-          path: ${{ runner.temp }}/packages
-          run-id: ${{ inputs.packages_run }}
-          github-token: ${{ github.token }}
+          $artifact = (gh api "repos/$env:REPOSITORY/actions/runs/$env:PACKAGES_RUN/artifacts?name=linux-packages" | ConvertFrom-Json).artifacts | Select-Object -First 1
+          if (-not $artifact -or $artifact.expired) {
+            "::error title=No packages to fetch::Run $env:PACKAGES_RUN keeps no linux-packages artifact; a request keeps it one day, so request linux-packages.yml again."
+            exit 1
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'packages-list.zip'
+          # curl sends the token to GitHub's API only, never to the storage address it redirects to.
+          curl.exe --fail --silent --show-error --location --retry 3 --output $zip `
+            --header "Authorization: Bearer $env:GH_TOKEN" `
+            "$env:GITHUB_API_URL/repos/$env:REPOSITORY/actions/artifacts/$($artifact.id)/zip"
+          if ($LASTEXITCODE -ne 0) { "::error title=No packages list::The packages run's artifact did not download."; exit 1 }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          $entry = $archive.GetEntry('SHA256SUMS')
+          if (-not $entry) { "::error title=No packages list::The packages run's artifact holds no SHA256SUMS."; exit 1 }
+          $reader = [IO.StreamReader]::new($entry.Open())
+          $list = $reader.ReadToEnd().Trim()
+          $reader.Dispose()
+          $archive.Dispose()
+          Remove-Item $zip
+          $list
+          # With LF line ends, since the fetch's check holds the copy's
+          # SHA256SUMS to this text exactly, and pwsh's >> ends lines with CRLF.
+          $end = "LIST_$([guid]::NewGuid().ToString('N'))"
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "sums<<$end`n$list`n$end`n")
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             .gitattributes
+            .github/actions/linux-packages/
+            scripts/linux-package-sums.ts
             scripts/wsl-computer.sh
+      # The fetch's check runs as plain Node 24 TypeScript.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Fetch the packages
+        uses: ./.github/actions/linux-packages
+        with:
+          sums: ${{ steps.packages.outputs.sums }}
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.packages_run }}
+          github-token: ${{ github.token }}
       - name: Make the computer
         id: make
         run: |
