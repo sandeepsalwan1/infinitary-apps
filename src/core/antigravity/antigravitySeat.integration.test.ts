@@ -489,6 +489,23 @@ describe("the first mate's seat on Antigravity", () => {
     expect(asked.log()).toContainEqual({
       permission: { outcome: { outcome: "selected", optionId: "deny" } },
     });
+
+    // A call made straight on the tool server, with the opening otherwise
+    // cancelled clean, refuses the seat as well.
+    const unseen = setUp(
+      { openingCall: { name: "note_progress", args: { text: "Opening." } }, turns: [] },
+      undefined,
+      [counted],
+    );
+    await expect(unseen.start()).rejects.toThrow(ANTIGRAVITY_WORDS.notIsolated);
+    expect(unseen.openings()).toHaveLength(1);
+    expect(unseen.prompts()).toEqual([]);
+    expect(unseen.log()).toContainEqual({
+      toolResult: {
+        content: [{ type: "text", text: "note_progress is not open yet." }],
+        isError: true,
+      },
+    });
     expect(ran).toBe(0);
   });
 

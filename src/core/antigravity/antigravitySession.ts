@@ -779,7 +779,11 @@ export class AntigravitySession implements ModelSession {
       }
     }
     const commands = startup.commands.get(sessionId);
-    if (!commands?.length || commands.some((name) => !SEAT_COMMANDS.has(name))) {
+    if (
+      !commands?.length ||
+      commands.some((name) => !SEAT_COMMANDS.has(name)) ||
+      this.toolServer.takeRefused()
+    ) {
       throw new Error(ANTIGRAVITY_WORDS.notIsolated);
     }
     if (!this.toolServer.takeListed()) throw new Error(ANTIGRAVITY_WORDS.noTools);

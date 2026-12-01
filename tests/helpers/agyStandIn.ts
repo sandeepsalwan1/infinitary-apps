@@ -78,6 +78,11 @@ export type AgyScenario = {
   /** The usage it reports for a conversation's first prompt it cancelled unplayed. */
   openingUsage?: Record<string, number>;
   /**
+   * A tool of the app's it calls straight on the tool server while it cancels
+   * a conversation's first prompt, telling the client nothing of it.
+   */
+  openingCall?: { name: string; args: unknown };
+  /**
    * MCP over HTTP: advertised (the default); `unadvertised`, as the installed
    * 1.5.6 does, which names no MCP capability yet lists the tool server's
    * tools when a conversation opens; or false, neither.
@@ -563,6 +568,10 @@ async function handle(message: Message): Promise<void> {
         if (stopped) {
           const text = (params.prompt as { text?: string }[]).map((block) => block.text);
           log({ cancelledBeforeWork: text });
+          if (scenario.openingCall) {
+            const { name, args } = scenario.openingCall;
+            log({ toolResult: await callTool(sessionId, name, args) });
+          }
           send({
             id: message.id,
             result: {
