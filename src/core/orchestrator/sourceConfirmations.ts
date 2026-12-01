@@ -89,8 +89,8 @@ export class SourceConfirmations {
    * Where the cancel `at` names stands after its line's first reply:
    * `confirmed` once it counts, delivering what waited; `pending` while it
    * waits for its answer; `superseded` once the move was asked again
-   * before it counted. No cancel kept, off a computer out of reach,
-   * delivers at once.
+   * before it counted. No cancel kept, for a move its computer never had
+   * to confirm (`cancelMove`), delivers at once.
    */
   private async cancel(taskId: string, cancel: MoveCancel | undefined): Promise<CancelState> {
     if (!cancel) {
