@@ -1,5 +1,5 @@
 ---
-source: 3f3f1f398e5eebe7
+source: d58041749c46f2f9
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -169,6 +169,7 @@ Su tarjeta lo enumera bajo «Pasos que solo tú puedes hacer», y cuando aprueba
 Un plan dividido en partes muestra «Cuándo empieza cada parte y cada paso» como un gráfico después de su propio texto y sus preguntas, con esos pasos justo después; cualquier otro plan enumera sus pasos en su parte superior.
 En el gráfico, cada parte y cada paso es una barra donde empieza, como cuando apruebas el plan o cuando se fusiona una parte anterior, con una línea discontinua desde cada cosa que espera.
 Todas las barras miden lo mismo: la app sabe en qué orden empiezan las partes, no cuánto tarda cada una.
+Una leyenda bajo el gráfico nombra cada marca que dibuja, y la casilla de revisión cuidadosa de cada parte está en su fila.
 La tarjeta de un paso llega solo cuando la tripulación termina el trabajo que el paso necesita.
 
 Después de fusionar el cambio o aprobar el plan, cada una de estas cosas vuelve como una tarjeta propia.

@@ -5,11 +5,11 @@
       "kind": "improvement",
       "area": "tasks",
       "title": "A plan card shows when its parts start as a chart, after you read the plan",
-      "body": "\"When each part and step starts\" no longer opens a plan card: it now sits after the plan's words and questions, before its folded sections, so you read what the plan is first. It is drawn as a chart, with one bar per part and per step only you can do, dashed lines from what each one waits on, and a mark for an outside event. Every bar is the same length, because the app knows the order parts start in, not how long each takes. The steps only you can do move down beside it. It works the same on your Mac and your phone.",
+      "body": "\"When each part and step starts\" no longer opens a plan card: it now sits after the plan's words and questions, before its folded sections, so you read what the plan is first. It is drawn as a chart, with one bar per part and per step only you can do, dashed lines from what each one waits on, and a mark for an outside event; a key under it names each mark it draws, and each part's careful review tick sits in its row. Every bar is the same length, because the app knows the order parts start in, not how long each takes. The steps only you can do move down beside it. It works the same on your Mac and your phone.",
       "picture": {
         "dark": "plan-card-part-chart-dark.webp",
         "light": "plan-card-part-chart-light.webp",
-        "alt": "When each part and step starts drawn as a chart: two parts start when you approve, your step after part 1 merges, part 3 after your step, part 2 and a release marked by a diamond, and part 4 after part 3 is approved to merge, drawn dashed because it depends on your answer"
+        "alt": "When each part and step starts drawn as a chart: two parts start when you approve, your step after part 1 merges, part 3 after your step, part 2 and a release marked by a diamond, part 4 after part 3 is approved to merge, with careful review ticks in the rows and a key naming each mark"
       },
       "docsSite": [
         "cards-and-decisions"
