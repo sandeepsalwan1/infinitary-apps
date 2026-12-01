@@ -375,6 +375,24 @@ function chart(unsorted: ChartRow[]): string {
 }
 
 /**
+ * A plan card's body as the host shows it (INF-7986's plan): the author's
+ * words and questions, then when each part and step starts, then on a card
+ * that merges nothing the steps only the captain can do, then the author's
+ * folded sections. A card that declares no parts keeps its body as written.
+ */
+export function planCardBody(
+  options: Pick<CrewSupervisorOptions, "tasks" | "repos">,
+  planId: string,
+  input: { body: string; planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  merges: boolean,
+): string {
+  if (!input.planParts?.length) return input.body;
+  const parts = planPartsStrip(options, planId, input);
+  const steps = merges ? "" : planStepsPanel(input.requiredActions ?? []);
+  return placePlanStrips(input.body, `${parts}${steps}`);
+}
+
+/**
  * Where the host puts a plan card's own strips in the author's body: after
  * the plan's words and questions, before the trailing run of top-level
  * folded sections that ends the body (whitespace and comments between them
