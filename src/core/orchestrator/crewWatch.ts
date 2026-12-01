@@ -284,7 +284,8 @@ export class CrewWatch {
       // A started task in the backlog keeps it on its lane until a Start.
       if (this.core.facts.inBacklog(taskId))
         this.core.steer.tellBacklogNews(taskId, renderWake(result));
-      else if (!task.turn.busy) this.core.turns.deliverPendingToTask(task);
+      else if (!task.turn.busy)
+        this.afterMoveLooks(taskId, () => this.core.turns.deliverPendingToTask(task));
       return;
     }
     const record = this.core.options.tasks.get(taskId);
@@ -297,12 +298,14 @@ export class CrewWatch {
         this.core.steer.tellBacklogNews(taskId, renderWake(result));
         return;
       }
-      void this.core.sessions
-        .resumeTask(taskId)
-        .then((resumed) => this.core.turns.deliverPendingToTask(resumed))
-        .catch(() => {
-          // The row is durable; the tick sweep retries the resume.
-        });
+      this.afterMoveLooks(taskId, () => {
+        void this.core.sessions
+          .resumeTask(taskId)
+          .then((resumed) => this.core.turns.deliverPendingToTask(resumed))
+          .catch(() => {
+            // The row is durable; the tick sweep retries the resume.
+          });
+      });
       return;
     }
     // The task ended first (WI-2): nothing from a dead task wakes anyone.
@@ -312,6 +315,18 @@ export class CrewWatch {
       text: `A background job finished after ${record ? `"${record.title}"` : `task ${taskId}`} ended; its output was set aside.`,
       taskId,
     });
+  }
+
+  /**
+   * A move waiting for its safe pause looks before a job's exit is delivered,
+   * as at a turn's end (`afterTurn`): a heavy run its line refused for the
+   * move must not wake the crewmate to run it again on the computer it leaves.
+   * The exit waits on the lane and reaches the crewmate on its new computer.
+   */
+  private afterMoveLooks(taskId: string, deliver: () => void): void {
+    if (this.core.options.tasks.get(taskId)?.shape?.computer_move?.phase === "waiting")
+      void this.core.moves.runComputerMove(taskId, deliver);
+    else deliver();
   }
 
   /**

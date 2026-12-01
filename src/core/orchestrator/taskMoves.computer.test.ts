@@ -242,6 +242,8 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       retire?: () => Promise<void>;
       browser?: { current: TaskBrowserFact | undefined; withCaptain?: boolean };
       crewmates?: FakeCrewmate[];
+      /** Whether a command the task started still runs, as the home's job list and lines read it. */
+      jobs?: { running: boolean };
     } = {},
   ) {
     const crewmate = fakeCrewmate();
@@ -375,6 +377,7 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       realWorkspace: true,
       machines,
       ...(options.crewmates ? { crewmates: options.crewmates } : {}),
+      ...(options.jobs ? { hasRunningJobs: () => options.jobs?.running === true } : {}),
       ...(browser
         ? {
             browsers: {
@@ -546,6 +549,40 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     }, REAL_GIT_WAIT);
     await vi.waitFor(() => expect(h.boot.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
     expect(h.boot.promptCalls[0]).toContain("pnpm test meter");
+    expect(h.crewmate.promptCalls).toHaveLength(1);
+    await h.supervisor.disposeAll();
+  });
+
+  it("moves before a job's exit reaches an idle crewmate, which hears it on the new computer", async () => {
+    // The captain's approved plan for long heavy-run line waits, part 3: a heavy run
+    // the line refused for the move ends its command, and that exit must not wake
+    // the crewmate to run it again on the computer it leaves.
+    const jobs = { running: true };
+    const h = await startedHere({ jobs });
+    expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
+    );
+    expect(h.tasks.get(h.taskId)?.shape?.computer_move?.phase).toBe("waiting");
+    jobs.running = false;
+    h.supervisor.watch.deliverJobResult(h.taskId, {
+      facts: {
+        kind: "job-exit",
+        to: "crewmate",
+        jobId: "j1",
+        command: "infinitary-load-axi run --processors 6 --memory-mib 10240 -- pnpm test",
+        exitCode: 1,
+        durationMs: 2000,
+      },
+    });
+    await vi.waitFor(() => {
+      expect(h.tasks.get(h.taskId)?.deviceId).toBe(MINI);
+      expect(h.tasks.get(h.taskId)?.shape?.computer_move).toBeUndefined();
+    }, REAL_GIT_WAIT);
+    await vi.waitFor(() => expect(h.boot.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
+    expect(h.boot.promptCalls[0]).toContain("infinitary-load-axi run");
     expect(h.crewmate.promptCalls).toHaveLength(1);
     await h.supervisor.disposeAll();
   });

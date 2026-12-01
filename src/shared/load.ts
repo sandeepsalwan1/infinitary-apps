@@ -35,11 +35,19 @@ export type ComputerLoadReading = z.infer<typeof computerLoadReadingSchema>;
 
 export const LOAD_COMMAND = "infinitary-load-axi";
 export const LOAD_ORDER = "inf:computer:load";
-/** The authenticated home carries only overrides already recorded on its tasks. */
+/**
+ * The authenticated home carries only overrides already recorded on its tasks,
+ * and the tasks whose move off that computer waits (`load-moving.md`).
+ */
 export const loadOrders = {
   [LOAD_ORDER]: {
     effect: "write",
-    request: z.tuple([z.object({ overrides: z.array(z.string().min(1)) })]),
+    request: z.tuple([
+      z.object({
+        overrides: z.array(z.string().min(1)),
+        moving: z.array(z.string().min(1)).optional(),
+      }),
+    ]),
     response: loadSnapshotSchema,
   },
 } as const;

@@ -154,6 +154,16 @@ This project's local virtual Macs borrow a virtual place through `borrow-virtual
 Their phone and journey gates reuse `BORROWED_PLACE` and do not ask this load line; the virtual Mac appears here only as measured load.
 Programs that never declare a run stay visible through measured resource use; the app does not pretend to contain them.
 
+## A task that moves
+
+While a task's move to another computer waits for its safe pause ([Running work for another Mac](helper.md), "A safe pause"), the line on the computer it leaves takes that task's waiting runs out and refuses its claims.
+Nothing has started in a waiting run, so nothing is stopped: the hold leaves at the line's next pass, and the journal records the release and why.
+The wrapper's next claim, within its two-second cadence, is refused before any program starts, and the wrapper ends saying that nothing ran and that the crewmate should end its turn and run the command again once the task continues on the other computer.
+A running run keeps its place, and the move still waits for it to finish.
+Cancelling the move lets the task's claims in again.
+The home's own line reads the task's move from its record; a computer that runs work reads the home's list of tasks moving off it from the `moving` field of the `inf:computer:load` order, beside the overrides.
+A computer without that field ignores it, and a move off it waits for its waiting runs as before.
+
 ## On Windows
 
 Windows has no process groups, so the app makes a named Windows job object stand in for each one (`WindowsJobs` in `src/core/placed/windowsProcesses.ts`).
@@ -192,7 +202,7 @@ The row adds no control or task status.
 Living declarations count as background work for the existing task witness, even after the requesting shell exits; a remote declaration must still have fresh contact.
 
 The optional load facts ride the existing computer-resource view and its two-second feed.
-The authenticated `inf:computer:load` order carries only already-recorded overrides and returns line facts, never process identities or commands.
+The authenticated `inf:computer:load` order carries only already-recorded overrides and the tasks moving off that computer ("A task that moves"), and returns line facts, never process identities or commands.
 The home reads standing overrides through `TaskService.passingOverridesForComputer`, seeking only non-null permission overrides and joining their execution computer and evidence head by task id, without composing task records.
 Closed tasks remain eligible because a declared process group can survive its task closing; `overridePasses` retains the recorded hold and version scope.
 Every computer that takes work runs the home's contract major, so the home asks each one for its load and grants it the load capability.

@@ -108,6 +108,25 @@ export class TaskOwnedShapeStore {
     );
   }
 
+  /**
+   * The tasks whose move off this computer waits for its safe pause, through
+   * the sparse `task_placement_requests_computer_move` index and composing no
+   * record: the two-second load round asks it for every computer.
+   */
+  movingOffComputer(computerId: string): string[] {
+    if (!this.exists()) return [];
+    return prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT task_id FROM task_placement_requests
+       WHERE json_type(value_json, '$.computer_move') = 'object'
+         AND json_extract(value_json, '$.computer_move.phase') = 'waiting'
+         AND json_extract(value_json, '$.computer_move.from') = ?`,
+    )
+      .pluck()
+      .all(computerId) as string[];
+  }
+
   private set(
     table: (typeof SHAPE_RECORD_TABLES)[number],
     taskId: string,

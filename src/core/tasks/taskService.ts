@@ -687,6 +687,10 @@ export class TaskService {
     return this.writer.store.listWithComputerMove();
   }
 
+  movingOffComputer(computerId: string): string[] {
+    return this.writer.store.shapes.movingOffComputer(computerId);
+  }
+
   /** A project's tasks linked to an outside issue, oldest first, read without the rest. */
   listIssueLinked(repoId: string): TaskRecord[] {
     return this.writer.store.listIssueLinked(repoId);

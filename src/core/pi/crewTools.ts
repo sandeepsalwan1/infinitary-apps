@@ -961,7 +961,8 @@ export function createCrewTools(delegate: CrewDelegate) {
     label: "Move task",
     description:
       "Moves started work to another work computer or this Mac at a safe pause: " +
-      "its crewmate's turn and commands finish first. It keeps " +
+      "its crewmate's turn and running commands finish first, and a heavy run still waiting in its " +
+      "computer's line leaves it, for its crewmate to run again there. It keeps " +
       "its key, branch, uncommitted work, files and record, and continues in a new conversation " +
       "there on the same model. Only on the captain's ask, never to balance load. cancel stops a " +
       "move before crossing starts. Files git ignores stay behind and go with the old copy unless keep names them. " +

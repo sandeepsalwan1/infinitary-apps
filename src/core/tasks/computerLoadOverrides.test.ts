@@ -84,6 +84,7 @@ it("sends the persisted overrides in a load round without reading more rows when
       onWorkDevice: () => () => {},
     },
     overrides: (computer) => tasks.passingOverridesForComputer(computer, "load-line"),
+    moving: (computer) => tasks.movingOffComputer(computer),
   });
   try {
     add("approved");
@@ -118,7 +119,9 @@ it("sends the persisted overrides in a load round without reading more rows when
       throw new Error("task composition");
     });
     await loads.refresh("mini");
-    expect(ask).toHaveBeenCalledExactlyOnceWith("mini", LOAD_ORDER, [{ overrides: ["approved"] }]);
+    expect(ask).toHaveBeenCalledExactlyOnceWith("mini", LOAD_ORDER, [
+      { overrides: ["approved"], moving: [] },
+    ]);
     expect(loads.read("mini")).toEqual({ status: "fresh", runs: [] });
     expect(list).not.toHaveBeenCalled();
     expect(get).not.toHaveBeenCalled();
@@ -131,6 +134,43 @@ it("sends the persisted overrides in a load round without reading more rows when
         reading: loads.read("mini"),
       }),
     );
+  } finally {
+    loads.dispose();
+    db.close();
+  }
+});
+
+// The captain's approved plan for long heavy-run line waits, part 3: the load round
+// names each task whose move off that computer waits for its safe pause, and no other.
+it("names only tasks whose move off that computer still waits, without composing a record", async () => {
+  const { db, tasks, add } = fixture();
+  const snapshot = { runs: [] };
+  const ask = vi.fn(async () => snapshot);
+  const loads = new ComputerLoads({
+    local: { snapshot: () => snapshot, taskIds: () => [], reconsider: () => {} },
+    work: { ask, inReach: () => true, takesCurrentWork: () => true, onWorkDevice: () => () => {} },
+    overrides: () => [],
+    moving: (computer) => tasks.movingOffComputer(computer),
+  });
+  try {
+    for (const id of ["leaving", "crossing", "staying"]) add(id);
+    add("leaving-studio", "studio");
+    const move = (id: string, from: string, phase: "waiting" | "moving") =>
+      tasks.placement.setComputerMove(id, { from, to: "this-mac", by: "captain", at: 1, phase });
+    move("leaving", "mini", "waiting");
+    move("crossing", "mini", "moving");
+    move("leaving-studio", "studio", "waiting");
+    const get = vi.spyOn(tasks, "get").mockImplementation(() => {
+      throw new Error("task composition");
+    });
+    await loads.refresh("mini");
+    expect(ask).toHaveBeenCalledExactlyOnceWith("mini", LOAD_ORDER, [
+      { overrides: [], moving: ["leaving"] },
+    ]);
+    expect(get).not.toHaveBeenCalled();
+    get.mockRestore();
+    tasks.placement.setComputerMove("leaving", null);
+    expect(tasks.movingOffComputer("mini")).toEqual([]);
   } finally {
     loads.dispose();
     db.close();

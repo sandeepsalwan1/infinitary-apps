@@ -149690,7 +149690,12 @@ ${startersHtml()}`;
   const LOAD_ORDER = "inf:computer:load";
   ({
     [LOAD_ORDER]: {
-      request: tuple([object({ overrides: array(string().min(1)) })])
+      request: tuple([
+        object({
+          overrides: array(string().min(1)),
+          moving: array(string().min(1)).optional()
+        })
+      ])
     }
   });
   const stopLabelSchema = string().trim().min(1).max(120);

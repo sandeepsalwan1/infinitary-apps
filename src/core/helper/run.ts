@@ -390,9 +390,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const packaged = options.packaged ?? false;
   const { placedClaudePolicy } = readStandIns(packaged, process.env);
   let loadOverrides = new Set<string>();
+  let loadMoving = new Set<string>();
   const loadLine = new LoadLine({
     stateFile: join(dataDir, "load", "holds.json"),
     overridden: (taskId) => loadOverrides.has(taskId),
+    moving: (taskId) => loadMoving.has(taskId),
   });
   // What this computer's finished tasks left (docs/leftover-programs.md,
   // "What a close leaves"), which the home lists and a cleanup look acts on.
@@ -986,6 +988,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (channel === LOAD_ORDER) {
         const [request] = loadOrders[LOAD_ORDER].request.parse(args);
         loadOverrides = new Set(request.overrides);
+        loadMoving = new Set(request.moving);
         loadLine.reconsider();
         return loadLine.snapshot();
       }

@@ -22,6 +22,7 @@ import type { FmEvent } from "@shared/events";
 import { overridePasses } from "@shared/holds";
 import { saidLine } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { ComputerResourcesView } from "@shared/resources";
 import { interfacesFromAddresses } from "../connection/addresses";
 import type { CoreEventSink } from "../events";
@@ -183,9 +184,12 @@ export async function startHomeDevices(options: {
     const delivery = tasks.get(taskId)?.delivery;
     return overridePasses(delivery, "load-line", delivery?.headSha);
   };
+  // A move waiting for its safe pause takes the task's waiting runs out of
+  // the line it leaves (docs/heavy-runs.md, "A task that moves").
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
     overridden: loadOverridden,
+    moving: (taskId) => tasks.movingOffComputer(RUNS_ON_THIS_MAC).includes(taskId),
     changed: () => tasks.invalidatePresentation(),
   });
   const computerResources = new ComputerResources({
@@ -216,6 +220,7 @@ export async function startHomeDevices(options: {
     work: workDevices,
     changed: () => tasks.invalidatePresentation(),
     overrides: (computerId) => tasks.passingOverridesForComputer(computerId, "load-line"),
+    moving: (computerId) => tasks.movingOffComputer(computerId),
   });
   // Made once the supervisor holds the stack (`attachCrew`).
   let computers: Computers | undefined;

@@ -44,6 +44,7 @@ function fixture() {
   const reader = new ComputerLoads({
     local: { snapshot: localReads, taskIds, reconsider: () => {} },
     overrides: () => ["captain-approved"],
+    moving: () => ["moving-away"],
     work: {
       ask,
       inReach: () => reachable,
@@ -116,12 +117,12 @@ describe("a computer's declared runs at the home", () => {
       }),
     );
   });
-  it("asks only a computer on this major and carries the recorded overrides", async () => {
+  it("asks only a computer on this major and carries the recorded overrides and moving tasks", async () => {
     const f = fixture();
     expect(f.reader.read("mini")).toBeUndefined();
     await f.reader.refresh("mini");
     expect(f.ask).toHaveBeenCalledExactlyOnceWith("mini", LOAD_ORDER, [
-      { overrides: ["captain-approved"] },
+      { overrides: ["captain-approved"], moving: ["moving-away"] },
     ]);
     expect(f.reader.read("mini")).toEqual({ status: "fresh", ...snapshot });
     expect(f.reader.hasTask("first", "mini")).toBe(true);

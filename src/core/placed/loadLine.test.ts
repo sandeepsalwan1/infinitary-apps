@@ -1013,3 +1013,101 @@ describe("reservations that nothing uses", () => {
     });
   });
 });
+
+// The captain's approved plan for long heavy-run line waits, part 3: while a task's
+// move waits for its safe pause, the line it leaves takes out its waiting runs and
+// refuses their claims; a running run keeps its place, and a cancel lets claims in.
+// Recorded Mac ps rows: three wrappers, each its own group under one shell.
+describe("a task that moves", () => {
+  const gib = 1024 ** 3;
+  const busy = { ...reading, cpu: { ...reading.cpu, idleFraction: 9.5 / 14 } };
+  const rows =
+    processesFromPs(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
+  4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026
+  4402  4210  4210 0:00.02  2800 Tue Nov  3 21:25:10 2026
+  4403  4402  4403 0:00.03  3100 Tue Nov  3 21:25:10 2026
+  4502  4210  4210 0:00.02  2800 Tue Nov  3 21:31:40 2026
+  4503  4502  4503 0:00.03  3100 Tue Nov  3 21:31:40 2026
+`) ?? [];
+  const run = { pid: 4302, demand: { cpu: 8, memoryBytes: 8 * gib } };
+  const waits = { pid: 4403, demand: { cpu: 6, memoryBytes: 10 * gib } };
+  const behind = { pid: 4503, demand: { cpu: 2, memoryBytes: 10 * gib } };
+  const words =
+    "This task is moving to another computer, so this run left the line before it started; nothing ran. End this turn and run it again once the task continues there.";
+
+  function movingLine() {
+    const folder = scratchDir("moving-line-");
+    const moving = new Set<string>();
+    const line = new LoadLine({
+      stateFile: join(folder, "holds.json"),
+      now: () => 0,
+      processes: async () => rows,
+      groupExists: () => true,
+      moving: (taskId) => moving.has(taskId),
+    });
+    lines.push(line);
+    line.observe(busy, rows);
+    const journal = (): LoadJournalEntry[] =>
+      readFileSync(join(folder, JOURNAL_FILE), "utf8")
+        .trim()
+        .split("\n")
+        .map((text) => JSON.parse(text));
+    return { line, moving, journal };
+  }
+
+  it("takes a moving task's waiting run out at the next pass and refuses its next claim", async () => {
+    const f = movingLine();
+    const front = await held(f.line.forTask("front").claim(run));
+    expect(front.state).toBe("running");
+    expect((await f.line.forTask("moving").claim(waits)).state).toBe("waiting");
+    expect((await f.line.forTask("behind").claim(behind)).ahead).toBe(1);
+
+    f.moving.add("moving");
+    f.line.reconsider();
+    expect(f.line.snapshot().runs).toMatchObject([
+      { taskId: "front", state: "running" },
+      { taskId: "behind", state: "waiting", ahead: 0 },
+    ]);
+    expect(f.line.taskIds()).not.toContain("moving");
+    await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    expect(f.line.taskIds()).toEqual(["front", "behind"]);
+    expect(f.journal().filter((entry) => entry.taskId === "moving")).toMatchObject([
+      { event: "wait" },
+      { event: "blocked" },
+      { event: "release", why: "it left the line: its task is moving to another computer" },
+      { event: "refuse", why: words },
+    ]);
+  });
+
+  it("refuses a moving task's first claim before it joins the line", async () => {
+    const f = movingLine();
+    f.moving.add("moving");
+    await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    expect(f.line.snapshot().runs).toEqual([]);
+  });
+
+  it("keeps a moving task's running run in its place", async () => {
+    const f = movingLine();
+    const front = await held(f.line.forTask("moving").claim(run));
+    f.moving.add("moving");
+    f.line.reconsider();
+    expect(await f.line.forTask("moving").claim(run)).toMatchObject({
+      id: front.id,
+      state: "running",
+    });
+    expect(f.line.taskIds()).toEqual(["moving"]);
+  });
+
+  it("lets a task's claims into the line again once its move is cancelled", async () => {
+    const f = movingLine();
+    await held(f.line.forTask("front").claim(run));
+    f.moving.add("moving");
+    await expect(f.line.forTask("moving").claim(waits)).rejects.toThrow(words);
+    f.moving.delete("moving");
+    expect(await f.line.forTask("moving").claim(waits)).toMatchObject({
+      taskId: "moving",
+      state: "waiting",
+      ahead: 0,
+    });
+  });
+});

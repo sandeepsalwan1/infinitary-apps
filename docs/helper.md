@@ -1278,8 +1278,10 @@ Nothing moves work on its own, to balance load or to fail over.
 - **A safe pause.**
   The ask is kept on the record as `WorkShape.computer_move` (`ComputerMove`) in phase `waiting`, so a quit finds it.
   The task moves once its crewmate's turn ends, the commands it started finish, its merge is settled, its independent review finishes, its browser is closed and both computers are in reach (`ComputerMoveEligibility.pauseBlockers`; a move off a computer out of reach waits for less, below); no turn is cut short, and no live page, or one in the captain's hands, moves or closes.
+  A heavy run already running finishes first; one still waiting in the line of the computer the task leaves leaves that line before it starts, and its command ends, telling the crewmate to run it again once the task continues there ([Declared heavy runs](heavy-runs.md), "A task that moves").
   The crewmate keeps working where it is meanwhile: a waiting move holds no lane, so steers, job results and the review's findings reach it, as what the move waits for, such as its own review, may need its next turn.
   At each turn's end the move looks before any waiting message (`afterTurn`), so once nothing else stops it, it starts at that pause rather than behind a new turn.
+  A background job that ends while the crewmate is idle is looked at the same way (`CrewWatch.deliverJobResult`): the move goes first when it can, and the job's exit waits for the task to open on the new computer.
   The lane is held (`moveHoldsLane`, read by `CrewFacts.laneHold`) from the moment the work starts crossing until the new conversation is open there and its dependencies are installed, and steers and job results wait on it.
   The record's footer says what the move still waits for and, from the same rule (`ComputerMoveView.messages`), that the crewmate keeps working meanwhile or that messages wait until it is open there; a move off a computer out of reach says neither (`TaskView.computerMove`, `computerMoveLine`), and Cancel move, or `move_task` with `cancel`, ends the ask until the work starts crossing.
 - **The work crossing** (`TaskMoves.runComputerMove`, phase `moving`).

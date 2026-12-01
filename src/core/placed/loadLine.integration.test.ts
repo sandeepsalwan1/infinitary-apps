@@ -501,6 +501,53 @@ describe("the declared heavy-run line through its native command", () => {
     }
   });
 
+  // The captain's approved plan for long heavy-run line waits, part 3: a move ends a
+  // run still waiting in the line it leaves, before its program starts, and a cancel
+  // lets the task's runs in again.
+  it("ends a moving task's waiting command with the run-it-again words and starts nothing", async () => {
+    const dir = scratchDir("infinitary-load-moving-");
+    const moving = new Set<string>();
+    const line = new LoadLine({
+      stateFile: join(dir, "load.json"),
+      now: stillClock,
+      moving: (taskId) => moving.has(taskId),
+    });
+    lines.push(line);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const shell = channel.grant("moving", { load: line.forTask("moving") });
+    // With no reading yet the run waits in line, as one behind a full computer does.
+    const waiting = run(shell, dir, [process.execPath, "-e", "console.log('should not run')"]);
+    let again: ReturnType<typeof run> | undefined;
+    try {
+      await expect.poll(() => line.snapshot().runs.map((run) => run.state)).toEqual(["waiting"]);
+      moving.add("moving");
+      expect(await waiting.ended).not.toBe(0);
+      expect(waiting.output()).toBe("");
+      await expect
+        .poll(waiting.errors)
+        .toContain(
+          "This task is moving to another computer, so this run left the line before it started; nothing ran. End this turn and run it again once the task continues there.",
+        );
+      expect(line.snapshot().runs).toEqual([]);
+      console.info("Moving refusal proof", JSON.stringify({ refused: waiting.errors() }));
+
+      moving.delete("moving");
+      line.observe(reading, null);
+      again = run(shell, dir, [process.execPath, "-e", "console.log('admitted after cancel')"]);
+      expect(await again.ended).toBe(0);
+      await expect.poll(again.output).toContain("admitted after cancel");
+    } finally {
+      channel.close();
+      await Promise.all([waiting.ended, again?.ended]);
+    }
+  });
+
   // INF-6381, the captain's 10 minutes: behind a first in line that does not fit, a
   // run that fits the measured room starts during that run's first 10 minutes there,
   // and after them a fitting run waits until the first in line starts.
@@ -640,6 +687,7 @@ describe("the declared heavy-run line through its native command", () => {
     const reader = new ComputerLoads({
       local: line,
       overrides: () => [],
+      moving: () => [],
       work: {
         ask: async () => {
           throw new Error("No work computer");

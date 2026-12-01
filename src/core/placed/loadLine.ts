@@ -44,6 +44,8 @@ export const JOURNAL_FILE = "journal.jsonl";
 /** The operating system's first process adopts a wrapper whose caller ended. */
 const ADOPTER_PID = 1;
 const CALLER_GONE = "The run's caller has ended, so the run left the line; nothing started.";
+// i18n-exempt: a journal line for reading later, never shown in the window
+const MOVING_WHY = "its task is moving to another computer";
 const MIB = 1024 ** 2;
 /**
  * How long a run that fits may start ahead of a bigger run first in line,
@@ -168,6 +170,12 @@ export class LoadLine {
        */
       jobs?: LoadJobs;
       overridden?: (taskId: string) => boolean;
+      /**
+       * Whether the task's move off this computer waits for a safe pause: its
+       * waiting runs leave the line and its claims are refused, so the command
+       * holding the move ends. A running run keeps its place.
+       */
+      moving?: (taskId: string) => boolean;
       changed?: () => void;
       now?: () => number;
       /** Wall-clock time for journal lines; admission keeps its monotonic clock. */
@@ -426,6 +434,22 @@ export class LoadLine {
         );
       return this.runOf(parent.id);
     }
+    if (this.options.moving?.(taskId)) {
+      const mine = this.held.find(
+        (held) => held.taskId === taskId && held.pid === row.pid && held.started === row.started,
+      );
+      if (mine?.state !== "running") {
+        if (mine)
+          this.commit(
+            this.held.filter((held) => held.id !== mine.id),
+            MOVING_WHY,
+          );
+        // The crewmate reads this through the wrapper: its move waits for this command to end.
+        throw new Error(
+          "This task is moving to another computer, so this run left the line before it started; nothing ran. End this turn and run it again once the task continues there.",
+        );
+      }
+    }
     const most = this.most();
     if (most !== undefined && demand.memoryBytes > most && !this.options.overridden?.(taskId))
       throw new Error(
@@ -626,6 +650,14 @@ export class LoadLine {
           "it declares more memory than this computer can ever give one run",
         );
     }
+    const moving = this.held.filter(
+      (held) => held.state === "waiting" && this.options.moving?.(held.taskId) === true,
+    );
+    if (moving.length)
+      this.commit(
+        this.held.filter((held) => !moving.includes(held)),
+        MOVING_WHY,
+      );
     this.markFront();
     const remaining = this.capacity();
     const outside = this.outsideUsed();

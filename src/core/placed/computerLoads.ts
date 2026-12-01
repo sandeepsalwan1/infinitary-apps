@@ -40,6 +40,8 @@ export class ComputerLoads {
       local: Pick<LoadLine, "snapshot" | "reconsider" | "taskIds">;
       work: Pick<WorkDevices, "ask" | "inReach" | "takesCurrentWork" | "onWorkDevice">;
       overrides: (computerId: string) => string[];
+      /** Tasks whose move off this computer waits: their waiting runs leave its line. */
+      moving: (computerId: string) => string[];
       changed?: () => void;
       now?: () => number;
     },
@@ -122,7 +124,10 @@ export class ComputerLoads {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const request = work.ask(computerId, LOAD_ORDER, [
-        { overrides: this.options.overrides(computerId) },
+        {
+          overrides: this.options.overrides(computerId),
+          moving: this.options.moving(computerId),
+        },
       ]);
       this.asking.set(computerId, request);
       void request.then(

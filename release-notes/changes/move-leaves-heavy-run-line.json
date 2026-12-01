@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "move-leaves-heavy-run-line",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Moving a task no longer waits for a heavy run stuck in line",
+      "body": "When you move a task to another computer while one of its big builds or tests is still waiting in line on the computer it leaves, that run now leaves the line, which ends the waiting command, and the task moves at its next pause. Its crewmate runs the command again on the new computer. A run that already started still finishes first, and cancelling the move lets its runs wait in line again.",
+      "noPicture": "This changes when an existing move goes ahead and what a waiting command says, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
