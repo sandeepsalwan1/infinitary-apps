@@ -1353,8 +1353,7 @@ export async function createServices(
     homeName: sourceComputer,
     raise: (card, options) => supervisor.cards.hostCards.raiseHostCard(card, options),
     chosen: (id) => supervisor.cards.chosenAction(id),
-    withdraw: (id) =>
-      supervisor.cards.hostCards.withdrawHostCard(id, "file change service reading ended"),
+    withdraw: (id) => supervisor.cards.hostCards.withdrawHostCard(id, "fseventsd-reading-ended"),
     inFrontOf: (computerId) => {
       if (
         askedFromTheCommand() ||

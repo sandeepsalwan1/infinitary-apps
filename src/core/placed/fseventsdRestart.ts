@@ -81,6 +81,7 @@ export async function requestFseventsdRestart(
     return "changed";
   try {
     // Isolated builds exercise the native script handoff with no administrator prompt or daemon signal.
+    // i18n-exempt: the AppleScript authorization clause is syntax, not displayed text.
     const script = fixture
       ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
       : OS_AUTHORIZATION;
