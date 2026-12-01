@@ -178,4 +178,36 @@ describe("file change service restart card", () => {
       await clicking;
     }
   });
+
+  it("holds an unacknowledged daemon across disconnect and relaunch", async () => {
+    const cards: Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0][] = [];
+    let saved: string | undefined;
+    const open = () =>
+      new FseventsdCards({
+        raise: (card) => cards.push(card),
+        chosen: () => undefined,
+        inFrontOf: () => true,
+        pending: () => saved,
+        keepPending: (_mac, id) => {
+          saved = id;
+        },
+        restart: async () => {
+          throw new Error("Work connection closed");
+        },
+      });
+    const first = open();
+    first.observe(view(before));
+    const id = cards[0]?.id;
+    await first.start(id);
+    first.observe(view(before));
+    expect(cards.at(-1)?.actions).toEqual([]);
+    const reopened = open();
+    reopened.observe(view(before));
+    expect(cards.at(-1)?.actions).toEqual([]);
+    expect(cards.at(-1)?.body).toContain("couldn’t confirm the restart");
+    await expect(reopened.start(id)).rejects.toThrow();
+    reopened.observe(view({ ...before, pid: after.pid, started: after.started }));
+    expect(cards.at(-1)?.id).not.toBe(id);
+    expect(cards.at(-1)?.actions.at(0)?.id).toBe("restart");
+  });
 });

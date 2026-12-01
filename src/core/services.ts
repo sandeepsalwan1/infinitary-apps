@@ -1353,6 +1353,8 @@ export async function createServices(
     homeName: sourceComputer,
     raise: (card, options) => supervisor.cards.hostCards.raiseHostCard(card, options),
     chosen: (id) => supervisor.cards.chosenAction(id),
+    pending: (id) => settings.fseventsdRestartPending(id),
+    keepPending: (id, incident) => settings.setFseventsdRestartPending(id, incident),
     withdraw: (id) => supervisor.cards.hostCards.withdrawHostCard(id, "fseventsd-reading-ended"),
     inFrontOf: (computerId) => {
       if (

@@ -19,7 +19,7 @@ type Incident = {
   name: string;
   before: FseventsdReading;
   swap?: number;
-  state: "ready" | "asking" | "requested" | "unknown" | Exclude<FseventsdRestartResult, object>;
+  state: "ready" | "asking" | "requested" | Exclude<FseventsdRestartResult, object>;
   available: boolean;
   replacement?: FseventsdReading;
   restartFootprint?: number;
@@ -41,6 +41,8 @@ export class FseventsdCards {
       raise: (card: CardInput, options?: { note?: boolean }) => void;
       chosen: (id: string) => string | undefined;
       withdraw?: (id: string) => void;
+      pending?: (computerId: ComputerId) => string | undefined;
+      keepPending?: (computerId: ComputerId, id?: string) => void;
       now?: () => number;
       restart: (
         computerId: ComputerId,
@@ -109,8 +111,10 @@ export class FseventsdCards {
         if (updated && this.options.chosen(old.id) !== "later") this.offer(old);
         continue;
       }
-      if (fseventsd.footprintBytes <= FSEVENTSD_NOTICE_BYTES) continue;
       const id = `file-events:${computerId ?? "home"}:${fseventsd.pid}:${fseventsd.started}`;
+      const pending = this.options.pending?.(computerId);
+      if (pending && pending !== id) this.options.keepPending?.(computerId);
+      if (fseventsd.footprintBytes <= FSEVENTSD_NOTICE_BYTES && pending !== id) continue;
       if (this.options.chosen(id) === "later") continue;
       const incident: Incident = {
         id,
@@ -118,8 +122,8 @@ export class FseventsdCards {
         name: computerId === null ? (this.options.homeName ?? m.placeThisComputer()) : label,
         before: fseventsd,
         swap: memory.swapUsedBytes,
-        state: "ready",
-        available: true,
+        state: pending === id ? "unknown" : "ready",
+        available: pending !== id,
       };
       this.incidents.set(computerId, incident);
       this.offer(incident);
@@ -148,6 +152,7 @@ export class FseventsdCards {
 
   private finish(incident: Incident, next: FseventsdReading): void {
     this.incidents.delete(incident.computerId);
+    this.options.keepPending?.(incident.computerId);
     if (incident.state === "ready" || incident.restartFootprint !== undefined) {
       this.recovered(incident, next);
     } else {
@@ -159,7 +164,12 @@ export class FseventsdCards {
   /** Refuse before the card closes if its button cannot show the prompt where it was pressed. */
   check(id: string | undefined): void {
     const incident = this.lookup(id);
-    if (!incident?.available || incident.state === "asking" || incident.state === "requested")
+    if (
+      !incident?.available ||
+      incident.state === "asking" ||
+      incident.state === "requested" ||
+      incident.state === "unknown"
+    )
       throw new Error(m.fseventsdReadingChanged());
     if (!this.options.inFrontOf(incident.computerId))
       throw new Error(m.fseventsdTerminal({ computer: incident.name }));
@@ -169,13 +179,15 @@ export class FseventsdCards {
     const incident = this.lookup(id);
     if (!incident) return;
     this.check(id);
+    // Persist before opening a prompt: a disconnect or relaunch cannot replay consent.
+    this.options.keepPending?.(incident.computerId, incident.id);
     incident.state = "asking";
     incident.deadline = this.now() + 3 * 60_000;
     incident.restartFootprint = undefined;
     this.offer(incident);
     const state = await this.options
       .restart(incident.computerId, incident.before)
-      .catch((): FseventsdRestartResult => "failed");
+      .catch((): FseventsdRestartResult => "unknown");
     if (this.incidents.get(incident.computerId) !== incident || incident.state !== "asking") return;
     if (typeof state === "object") {
       incident.restartFootprint = state.footprintBytes;
@@ -183,7 +195,8 @@ export class FseventsdCards {
       incident.deadline = this.now() + 3 * 60_000;
     } else {
       incident.state = state;
-      if (state === "changed") incident.available = false;
+      if (state === "changed" || state === "unknown") incident.available = false;
+      if (state !== "unknown") this.options.keepPending?.(incident.computerId);
     }
     if (incident.replacement) {
       this.finish(incident, incident.replacement);

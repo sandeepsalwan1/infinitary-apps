@@ -216,6 +216,17 @@ export class SettingsStore {
     this.db.prepare("DELETE FROM settings WHERE key = ?").run(key);
   }
 
+  fseventsdRestartPending(deviceId: string | null): string | undefined {
+    const value = this.get(`file-events:pending:${deviceId ?? "home"}`);
+    return typeof value === "string" ? value : undefined;
+  }
+
+  setFseventsdRestartPending(deviceId: string | null, incident?: string): void {
+    const key = `file-events:pending:${deviceId ?? "home"}`;
+    if (incident === undefined) this.remove(key);
+    else this.set(key, incident);
+  }
+
   getRoutingSettings(): RoutingSettings {
     return this.projected("routing", () => {
       const parsed = routingSettingsSchema.safeParse(this.get("routing"));

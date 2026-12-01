@@ -52,7 +52,7 @@ export type FseventsdReading = z.infer<typeof fseventsdReadingSchema>;
 export const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
 export const fseventsdRestartResultSchema = z.union([
   z.object({ status: z.literal("requested"), footprintBytes: bytes }),
-  z.enum(["changed", "cancelled", "failed"]),
+  z.enum(["changed", "cancelled", "failed", "unknown"]),
 ]);
 export type FseventsdRestartResult = z.infer<typeof fseventsdRestartResultSchema>;
 

@@ -97,13 +97,13 @@ export async function requestFseventsdRestart(
     const footprintBytes = Number(stdout.trim());
     return Number.isSafeInteger(footprintBytes) && footprintBytes > FSEVENTSD_NOTICE_BYTES
       ? { status: "requested", footprintBytes }
-      : "failed";
+      : "unknown";
   } catch (error) {
     return error &&
       typeof error === "object" &&
       "stderr" in error &&
       String(error.stderr).includes("(-128)")
       ? "cancelled"
-      : "failed";
+      : "unknown";
   }
 }
