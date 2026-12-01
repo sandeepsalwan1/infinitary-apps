@@ -166,8 +166,11 @@ Cancelling the move lets the task's claims in again.
 The home's own line reads the task's move from its record; a computer that runs work reads the home's list of tasks moving off it from the `moving` field of the `inf:computer:load` order, beside the overrides.
 The home sends that order at once when a move is asked for or cancelled, beside any round already on its way, rather than at its next two-second round.
 That computer's claims follow the new list from when its line answers the order.
-A claim it answered before then followed the old list: a run granted just before the move reached it is a running run the move waits for, and a claim just after a cancel can still be refused and starts when run again.
-A cancel brings the crewmate what waited for it once that line answered the order; when the order failed it brings it anyway, and that line can refuse the task's runs until a later order arrives.
+A move or a cancel counts only once that line answered an order carrying it (`ComputerLoads.confirm`), so a computer that is slow or does not answer never looks as if it had the change.
+Until then the answer to the move or the cancel says that computer has not confirmed it yet.
+A move does not look for its safe pause before that answer, so a run the line granted just before it had the move is read as running, and the move waits for it.
+A cancel brings the crewmate what waited for it only after that answer, so a run it starts on hearing it is not refused; the two-second rounds keep carrying the change until that computer answers.
+A move off a computer out of reach does not wait for an answer, since it leaves that computer as it is ([Running work for another Mac](helper.md)).
 A computer without that field ignores it, and a move off it waits for its waiting runs as before.
 
 ## On Windows

@@ -293,7 +293,7 @@ describe("a started task's move", () => {
   it("cancels only a move still waiting for its pause, and says why it cannot cancel any other", async () => {
     const h = await withComputers();
     const record = started(h, "t1");
-    expect(h.supervisor.moves.cancelComputerMove("t1", "captain")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove("t1", "captain")).toEqual({
       ok: false,
       text: `${handle(record)} is not moving to another computer.`,
     });
@@ -301,7 +301,7 @@ describe("a started task's move", () => {
       text: "its move did not finish",
       actor: "host",
     });
-    expect(h.supervisor.moves.cancelComputerMove("t1", "captain")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove("t1", "captain")).toEqual({
       ok: false,
       text: `${handle(record)} is not moving to another computer.`,
     });
@@ -315,7 +315,7 @@ describe("a started task's move", () => {
         actor: "host",
       },
     );
-    expect(h.supervisor.moves.cancelComputerMove("t1", "firstmate")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove("t1", "firstmate")).toEqual({
       ok: false,
       text: `${handle(record)} is already moving to Studio Mac mini, so the move can no longer be cancelled.`,
     });
@@ -333,7 +333,7 @@ describe("a started task's move", () => {
       text: "the first mate asked to move it",
       actor: "firstmate",
     });
-    expect(h.supervisor.moves.cancelComputerMove("t1", "firstmate")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove("t1", "firstmate")).toEqual({
       ok: true,
       text: `${handle(record)} stays on ${HERE.this}.`,
     });
@@ -342,7 +342,7 @@ describe("a started task's move", () => {
       actor: "firstmate",
       text: `the first mate cancelled its move to Studio Mac mini; it stays on ${HERE.this}`,
     });
-    expect(h.supervisor.moves.cancelComputerMove("nope", "captain")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove("nope", "captain")).toEqual({
       ok: false,
       text: 'Unknown task "nope".',
     });

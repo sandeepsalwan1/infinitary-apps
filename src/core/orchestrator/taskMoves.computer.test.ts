@@ -593,7 +593,7 @@ describe("a started task moves to another computer (INF-1713, real git)", {
   it("cancels a move that has not started crossing, and the task carries on where it is", async () => {
     const h = await startedHere();
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
-    expect(h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
       ok: true,
       text: `${h.tasks.get(h.taskId)?.key} "Fix the meter" stays on ${HERE.this}.`,
     });
@@ -614,28 +614,65 @@ describe("a started task moves to another computer (INF-1713, real git)", {
   // The captain's approved plan for long heavy-run line waits, part 3: the line the task
   // leaves hears of the move and of its cancel at once, not at its next load round.
   it("tells the line the task leaves at once when its move is asked and when it is cancelled", async () => {
-    const moveChangedLine = vi.fn(async (_computerId: string) => {});
+    const moveChangedLine = vi.fn((_computerId: string) => ({
+      confirmed: Promise.resolve(true),
+      applied: Promise.resolve(),
+    }));
     const h = await startedHere({ moveChangedLine });
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
     expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC]]);
-    expect(h.supervisor.moves.cancelComputerMove(h.taskId, "captain").ok).toBe(true);
+    expect((await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).ok).toBe(true);
     expect(moveChangedLine.mock.calls).toEqual([[RUNS_ON_THIS_MAC], [RUNS_ON_THIS_MAC]]);
     h.crewmate.finishPrompt();
     await h.supervisor.disposeAll();
   });
 
-  it("brings the crewmate what waited once the cancel's order to the line it stays on ends, even when it failed", async () => {
-    const cancelOrder = deferred<void>();
-    const moveChangedLine = vi.fn(async (_computerId: string) => {
-      if (moveChangedLine.mock.calls.length === 2) await cancelOrder.promise;
-    });
+  // The captain's choice on the review of this part: a move or its cancel counts only
+  // once the line it leaves confirmed it; until then the answer says so, the move does
+  // not look for its pause, and what waits for the crewmate stays.
+  it("holds a move its source line has not confirmed, and moves once that line answers", async () => {
+    const applied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) => ({
+      confirmed: Promise.resolve(false),
+      applied: applied.promise,
+    }));
     const h = await startedHere({ moveChangedLine });
+    const handle = `${h.tasks.get(h.taskId)?.key} "Fix the meter"`;
+    expect(await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).toEqual({
+      ok: true,
+      text: `Asked to move ${handle} to Kun's Mac mini; ${HERE.this} has not confirmed it yet, so it has not moved and its heavy runs there keep their places until ${HERE.this} answers.`,
+    });
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(h.moveIn).not.toHaveBeenCalled();
+    expect(h.tasks.get(h.taskId)?.shape?.computer_move?.phase).toBe("waiting");
+    applied.resolve();
+    await vi.waitFor(() => expect(h.tasks.get(h.taskId)?.deviceId).toBe(MINI), REAL_GIT_WAIT);
+    await h.supervisor.disposeAll();
+  });
+
+  it("brings the crewmate what waited only once the line it stays on confirmed the cancel", async () => {
+    const cancelApplied = deferred<void>();
+    const moveChangedLine = vi.fn((_computerId: string) =>
+      moveChangedLine.mock.calls.length === 1
+        ? { confirmed: Promise.resolve(true), applied: Promise.resolve() }
+        : { confirmed: Promise.resolve(false), applied: cancelApplied.promise },
+    );
+    const h = await startedHere({ moveChangedLine });
+    const handle = `${h.tasks.get(h.taskId)?.key} "Fix the meter"`;
     expect((await h.supervisor.moves.requestComputerMove(h.taskId, MINI, "captain")).ok).toBe(true);
     const lane = vi.spyOn(h.supervisor.watch, "deliverLane");
-    expect(h.supervisor.moves.cancelComputerMove(h.taskId, "captain").ok).toBe(true);
+    expect(await h.supervisor.moves.cancelComputerMove(h.taskId, "captain")).toEqual({
+      ok: true,
+      text: `${handle} stays on ${HERE.this}; ${HERE.this} has not confirmed it yet, so its heavy runs there are refused until ${HERE.this} answers.`,
+    });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(lane).not.toHaveBeenCalled();
-    cancelOrder.reject(new Error("Load reading unavailable"));
+    cancelApplied.resolve();
     await vi.waitFor(() => expect(lane).toHaveBeenCalledWith(h.taskId));
     h.crewmate.finishPrompt();
     await h.supervisor.disposeAll();

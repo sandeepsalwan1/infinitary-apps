@@ -35,6 +35,8 @@ export class ComputerLoads {
   /** Orders sent and the newest one whose reply was kept, per computer: an older reply never replaces a newer one. */
   private readonly sent = new Map<string, number>();
   private readonly kept = new Map<string, number>();
+  /** Who waits for a reply to an order sent after the one numbered `after`. */
+  private readonly waiting = new Map<string, { after: number; resolve: () => void }[]>();
   private stopped = false;
   private localSnapshot: LoadSnapshot | undefined;
 
@@ -164,6 +166,15 @@ export class ComputerLoads {
       if (order < (this.kept.get(computerId) ?? 0)) return true;
       const snapshot = loadSnapshotSchema.parse(raw);
       this.kept.set(computerId, order);
+      const waiters = this.waiting.get(computerId) ?? [];
+      this.waiting.set(
+        computerId,
+        waiters.filter((waiter) => {
+          if (order <= waiter.after) return true;
+          waiter.resolve();
+          return false;
+        }),
+      );
       const before = this.held.get(computerId);
       const known = this.now() - at <= RESOURCE_READ_TIMEOUT_MS;
       this.held.set(computerId, { snapshot, at, known });
@@ -194,6 +205,27 @@ export class ComputerLoads {
    */
   resend(computerId: string | null): Promise<boolean> {
     return this.refresh(computerId, true);
+  }
+
+  /**
+   * Tells that computer's line a move off it was asked or cancelled.
+   * `confirmed` is whether the order sent now was answered; `applied`
+   * resolves once that order or a later one was, which the two-second feed
+   * keeps sending while the computer is in reach.
+   */
+  confirm(computerId: string | null): { confirmed: Promise<boolean>; applied: Promise<void> } {
+    if (computerId === null) {
+      void this.refresh(null);
+      return { confirmed: Promise.resolve(true), applied: Promise.resolve() };
+    }
+    let resolve = () => {};
+    const applied = new Promise<void>((done) => {
+      resolve = done;
+    });
+    // Registered before sending, so only a reply to this order or a later one counts.
+    const after = this.sent.get(computerId) ?? 0;
+    this.waiting.set(computerId, [...(this.waiting.get(computerId) ?? []), { after, resolve }]);
+    return { confirmed: this.resend(computerId), applied };
   }
 
   dispose(): void {

@@ -159,7 +159,7 @@ export function outgoingHomeMove(
     },
     moveTask: (taskId, to) => services.supervisor.moves.requestComputerMove(taskId, to, "captain"),
     cancelTask: (taskId) => {
-      services.supervisor.moves.cancelComputerMove(taskId, "captain");
+      void services.supervisor.moves.cancelComputerMove(taskId, "captain");
     },
     projects: () => {
       const projects = services.repos

@@ -179,6 +179,34 @@ describe("a computer's declared runs at the home", () => {
     expect(f.reader.hasTask("first", "mini")).toBe(true);
   });
 
+  // The captain's choice on the review of the move's part 3: a move counts once the
+  // line it leaves answered the order naming it, never a round sent before it.
+  it("confirms a changed moving list only on a reply to an order sent with it or later", async () => {
+    const f = fixture();
+    const old = deferred<unknown>();
+    f.ask
+      .mockImplementationOnce(() => old.promise)
+      .mockImplementationOnce(async () => {
+        throw new Error("Load reading unavailable");
+      });
+    const before = f.reader.refresh("mini");
+    f.moving([]);
+    const told = f.reader.confirm("mini");
+    let applied = false;
+    void told.applied.then(() => {
+      applied = true;
+    });
+    expect(await told.confirmed).toBe(false);
+    old.resolve(snapshot);
+    await before;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(applied).toBe(false);
+    // The feed's next round carries the changed list, and its reply confirms it.
+    expect(await f.reader.refresh("mini")).toBe(true);
+    await told.applied;
+    expect(f.ask.mock.calls.at(-1)?.[2]).toEqual([{ overrides: ["captain-approved"], moving: [] }]);
+  });
+
   it("keeps the resend pending until the changed order's own reply", async () => {
     const f = fixture();
     const old = deferred<unknown>();

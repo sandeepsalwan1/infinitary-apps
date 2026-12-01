@@ -257,7 +257,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     moveTask: async (taskId, computer, keep, leaveBehind) => {
       const done =
         computer === null
-          ? supervisor.moves.cancelComputerMove(taskId, "firstmate")
+          ? await supervisor.moves.cancelComputerMove(taskId, "firstmate")
           : await supervisor.moves.requestComputerMove(
               taskId,
               computer,

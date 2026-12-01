@@ -349,7 +349,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:task:move": async (taskId, to, options) => {
       const done =
         to === null
-          ? services.supervisor.moves.cancelComputerMove(taskId, "captain")
+          ? await services.supervisor.moves.cancelComputerMove(taskId, "captain")
           : await services.supervisor.moves.requestComputerMove(
               taskId,
               to,
