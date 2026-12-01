@@ -5,6 +5,7 @@ import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNot
 import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
 import type { Spelling } from "@shared/codeNames";
 import { type DecisionsView, decisionsViewBeforeProviders } from "@shared/decisions";
+import { FSEVENTSD_RESTART_OP } from "@shared/hostOps";
 import { secretKeepFields } from "@shared/secrets";
 import { contractChange, listsChange } from "./contractChanges";
 import { type JournalEntry, pushFrameIn } from "./journal";
@@ -283,6 +284,13 @@ function without(appearance: unknown, unread: readonly string[]): unknown {
   );
 }
 
+export const FSEVENTSD_RESOURCE_READING = contractChange("fseventsd-resource-reading");
+
+function withoutFseventsdAction<T>(actions: T): T {
+  if (!Array.isArray(actions)) return actions;
+  return actions.filter((action) => action?.effect?.op !== FSEVENTSD_RESTART_OP) as T;
+}
+
 /** Which added card fields a view's card decoder reads. */
 export type CardReads = {
   updates: boolean;
@@ -303,6 +311,7 @@ export type CardReads = {
   sent: boolean;
   /** A captain's line's text files and their own words (`SENT_FILES`). */
   sentFiles?: boolean;
+  fseventsd?: boolean;
 };
 
 /**
@@ -320,9 +329,11 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       reads: live,
       sql,
       answeredBy,
+      actions,
       ...card
     }) => ({
       ...card,
+      actions: reads.fseventsd ? actions : withoutFseventsdAction(actions),
       ...(reads.updates ? { currentUpdateId, currentUpdateSeen } : {}),
       ...(reads.ended ? { ended } : {}),
       ...(reads.files && files
@@ -337,7 +348,8 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       // Such a view draws the card as before, with no reply row: it would put a
       // plain field beside a secret's masked one, whoever answers.
       ...(answeredBy &&
-      (reads.answeredByCrewmate || (answeredBy !== "crewmate" && !secretKeepFields(card)))
+      (reads.answeredByCrewmate ||
+        (answeredBy !== "crewmate" && !secretKeepFields({ ...card, actions })))
         ? { answeredBy }
         : {}),
     }),
@@ -351,7 +363,8 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.files &&
     reads.fileOrigins &&
     reads.liveReads &&
-    reads.answeredByCrewmate
+    reads.answeredByCrewmate &&
+    reads.fseventsd === true
   );
 }
 

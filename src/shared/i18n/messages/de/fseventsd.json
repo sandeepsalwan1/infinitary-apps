@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "Der Speicherbedarf des Dateiänderungsdienstes sank von {before} auf {after}. Infinitary öffnet die betroffenen Claude-Code-Sitzungen bei der nächsten Anfrage erneut.",
+  "fseventsdAsking": "Bestätige den Neustart im macOS-Dialog auf diesem Mac.",
+  "fseventsdCancelled": "Du hast den Neustart abgebrochen.",
+  "fseventsdChecking": "Ich habe macOS um den Neustart des Dienstes gebeten und prüfe den Speicherbedarf der neuen Instanz.",
+  "fseventsdCompressed": "{size} komprimiert",
+  "fseventsdCpu": "{percent} % eines Prozessorkerns",
+  "fseventsdHeld": "Speicher belegt der macOS-Dateiänderungsdienst (fseventsd).",
+  "fseventsdLater": "Nicht jetzt",
+  "fseventsdOffer": "Ein Neustart sollte den Großteil des Speichers freigeben. macOS bittet um Administratorfreigabe. Infinitary speichert zuerst eine zehnsekündige Diagnoseprobe. Apps, die Dateien überwachen, müssen möglicherweise neu geöffnet werden.",
+  "fseventsdPressureLine": "{heading} · Speicherbedarf von fseventsd: {size} GB",
+  "fseventsdReadingChanged": "Der Messwert hat sich geändert. Infinitary hat keinen Neustart angefordert.",
+  "fseventsdRecovered": "{size} auf {computer} freigegeben",
+  "fseventsdReplaced": "Der Dateiänderungsdienst wurde auf {computer} neu gestartet",
+  "fseventsdRestart": "Dateiänderungsdienst neu starten",
+  "fseventsdSizeGB": "{size} GB",
+  "fseventsdSizeMB": "{size} MB",
+  "fseventsdSwap": "{size} Auslagerungsspeicher belegt",
+  "fseventsdTerminal": "Der Administratordialog erscheint nur auf {computer}. Wenn du woanders bist, öffne Terminal auf diesem Mac und führe dort diese Zeile aus.",
+  "fseventsdTerminalTitle": "Im Terminal neu starten",
+  "fseventsdTitle": "Ich habe ein Speicherproblem auf {computer} gefunden",
+  "fseventsdUnconfirmed": "Ich konnte den Neustart nicht bestätigen. Prüfe vor einem neuen Versuch den aktuellen Messwert."
+}

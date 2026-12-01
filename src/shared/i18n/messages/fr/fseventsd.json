@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "La mémoire utilisée par le service de suivi des fichiers est passée de {before} à {after}. Infinitary rouvrira les sessions Claude Code concernées à leur prochain tour.",
+  "fseventsdAsking": "Autorisez le redémarrage dans la fenêtre de macOS sur ce Mac.",
+  "fseventsdCancelled": "Vous avez annulé le redémarrage.",
+  "fseventsdChecking": "J’ai demandé à macOS de redémarrer le service. Je vais vérifier la mémoire utilisée par le nouveau processus.",
+  "fseventsdCompressed": "{size} compressés",
+  "fseventsdCpu": "{percent} % d’un cœur du processeur",
+  "fseventsdHeld": "de mémoire sont occupés par le service de suivi des fichiers de macOS (fseventsd).",
+  "fseventsdLater": "Pas maintenant",
+  "fseventsdOffer": "Un redémarrage devrait libérer l’essentiel de cette mémoire. macOS demande une autorisation d’administration et Infinitary enregistre d’abord un échantillon de diagnostic de dix secondes. Les apps qui surveillent des fichiers devront peut-être être rouvertes.",
+  "fseventsdPressureLine": "{heading} · Empreinte mémoire de fseventsd : {size} Go",
+  "fseventsdReadingChanged": "La mesure a changé. Infinitary n’a demandé aucun redémarrage.",
+  "fseventsdRecovered": "{size} récupérés sur {computer}",
+  "fseventsdReplaced": "Le service de suivi des fichiers a redémarré sur {computer}",
+  "fseventsdRestart": "Redémarrer le service de suivi des fichiers",
+  "fseventsdSizeGB": "{size} Go",
+  "fseventsdSizeMB": "{size} Mo",
+  "fseventsdSwap": "{size} de mémoire d’échange utilisée",
+  "fseventsdTerminal": "La demande d’autorisation apparaît uniquement sur {computer}. Si vous utilisez un autre appareil, ouvrez Terminal sur ce Mac et exécutez-y cette ligne.",
+  "fseventsdTerminalTitle": "Redémarrer depuis Terminal",
+  "fseventsdTitle": "J’ai détecté un problème de mémoire sur {computer}",
+  "fseventsdUnconfirmed": "Je n’ai pas pu confirmer le redémarrage. Vérifiez la dernière mesure avant de réessayer."
+}

@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "El servicio de cambios de archivos pasó de {before} a {after}. Infinitary volverá a abrir sus sesiones de Claude Code afectadas en su próximo turno.",
+  "fseventsdAsking": "Autoriza el reinicio en el aviso de macOS de este Mac.",
+  "fseventsdCancelled": "Cancelaste el reinicio.",
+  "fseventsdChecking": "Pedí a macOS que reinicie el servicio. Comprobaré cuánta memoria usa la nueva instancia.",
+  "fseventsdCompressed": "{size} comprimidos",
+  "fseventsdCpu": "{percent} % de un núcleo del procesador",
+  "fseventsdHeld": "de memoria están ocupados por el servicio de cambios de archivos de macOS (fseventsd).",
+  "fseventsdLater": "Ahora no",
+  "fseventsdOffer": "Reiniciar debería liberar casi toda esta memoria. macOS pide autorización de administrador e Infinitary guarda primero una muestra de diagnóstico de diez segundos. Es posible que tengas que volver a abrir las apps que vigilan archivos.",
+  "fseventsdPressureLine": "{heading} · Memoria ocupada por fseventsd: {size} GB",
+  "fseventsdReadingChanged": "La lectura cambió. Infinitary no solicitó ningún reinicio.",
+  "fseventsdRecovered": "{size} recuperados en {computer}",
+  "fseventsdReplaced": "El servicio de cambios de archivos se reinició en {computer}",
+  "fseventsdRestart": "Reiniciar el servicio de cambios de archivos",
+  "fseventsdSizeGB": "{size} GB",
+  "fseventsdSizeMB": "{size} MB",
+  "fseventsdSwap": "{size} de espacio de intercambio en uso",
+  "fseventsdTerminal": "El aviso de administrador solo aparece en {computer}. Si estás en otro dispositivo, abre Terminal en ese Mac y ejecuta allí esta línea.",
+  "fseventsdTerminalTitle": "Reiniciar desde Terminal",
+  "fseventsdTitle": "Encontré un problema de memoria en {computer}",
+  "fseventsdUnconfirmed": "No pude confirmar el reinicio. Comprueba la última lectura antes de volver a intentarlo."
+}

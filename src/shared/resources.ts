@@ -36,6 +36,23 @@ export const resourceMemorySchema = z.object({
 });
 export type ResourceMemory = z.infer<typeof resourceMemorySchema>;
 
+export const FSEVENTSD_NOTICE_BYTES = 1024 ** 3;
+export const fseventsdReadingSchema = z.object({
+  pid: z
+    .number()
+    .int()
+    .min(2)
+    .max(2 ** 31 - 1),
+  started: z.number().int().positive().max(8.64e15),
+  footprintBytes: bytes,
+  compressedBytes: bytes,
+  cpuPercent: z.number().nonnegative(),
+});
+export type FseventsdReading = z.infer<typeof fseventsdReadingSchema>;
+export const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
+export const fseventsdRestartResultSchema = z.enum(["requested", "changed", "cancelled", "failed"]);
+export type FseventsdRestartResult = z.infer<typeof fseventsdRestartResultSchema>;
+
 const processShareSchema = z.object({
   processCount: z.number().int().nonnegative(),
   residentBytes: bytes,
@@ -68,9 +85,11 @@ const sampledResourceObservationSchema = z.object({
     idleFraction: z.number().min(0).max(1),
   }),
   memory: resourceMemorySchema,
-  /** Absent on older computers. Process identifiers never cross the connection. */
+  /** Absent on older computers. Task process identifiers do not cross the connection. */
   processes: processResourcesSchema.optional(),
   disk: diskResourcesSchema.optional(),
+  /** macOS system daemon only; absent elsewhere or when its reading is unavailable. */
+  fseventsd: fseventsdReadingSchema.optional(),
 });
 export const resourceObservationSchema = z.discriminatedUnion("status", [
   sampledResourceObservationSchema,
@@ -137,6 +156,11 @@ export const resourceOrders = {
     effect: "read",
     request: z.union([z.tuple([]), z.tuple([diskReceiptSchema])]),
     response: diskObservationSchema.nullable(),
+  },
+  [FSEVENTSD_RESTART_ORDER]: {
+    effect: "change",
+    request: z.tuple([fseventsdReadingSchema.pick({ pid: true, started: true })]),
+    response: fseventsdRestartResultSchema,
   },
   [RESOURCE_ORDER]: {
     effect: "read",

@@ -7,6 +7,7 @@ import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { desktopConventions } from "@shared/platform";
+import { FSEVENTSD_RESTART_ORDER, fseventsdRestartResultSchema } from "@shared/resources";
 import { BATCHED_PULL_REQUESTS_OFFER } from "@shared/runbooks";
 import { runsForAnotherFirstmate } from "@shared/sshConnection";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
@@ -21,6 +22,8 @@ import type { WorkPosture } from "@shared/workPosture";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
+import { askedFromAView, askingView } from "./askedFromAView";
+import { askedFromTheCommand } from "./askedFromTheCommand";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot } from "./bootRecovery";
 import { openTaskChannel, startTaskBrowsers } from "./browser/homeTaskBrowsers";
@@ -88,6 +91,8 @@ import { readKeptValidationEvidence } from "./pi/validationEvidence";
 import { AutomaticPlacement } from "./placed/automaticPlacement";
 import { computerChooser } from "./placed/computerChoice";
 import { attachComputerNotices } from "./placed/computerNotices";
+import { FseventsdCards } from "./placed/fseventsdCards";
+import { requestFseventsdRestart } from "./placed/fseventsdRestart";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { PlacedSessions } from "./placed/placedSessions";
 import { shellGroupsOf } from "./placed/shellGroups";
@@ -1344,12 +1349,38 @@ export async function createServices(
     firstmate.notifyOp(wake, "agent");
   });
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
+  const fileEvents = new FseventsdCards({
+    homeName: sourceComputer,
+    raise: (card, options) => supervisor.cards.hostCards.raiseHostCard(card, options),
+    chosen: (id) => supervisor.cards.chosenAction(id),
+    inFrontOf: (computerId) => {
+      if (askedFromTheCommand() || (standIns.isolatedResources && !standIns.fseventsdFixture))
+        return false;
+      const view = askingView();
+      const device = view
+        ? homeDevices.pairing.list().find((entry) => entry.id === view)
+        : undefined;
+      if (computerId === null)
+        return !askedFromAView() || (device?.system === "macos" && device.onThisMac === true);
+      return device?.system === "macos" && view === computerId;
+    },
+    restart: async (computerId, { pid, started }) => {
+      if (computerId === null) {
+        if (standIns.isolatedResources) return standIns.fseventsdFixture ? "requested" : "failed";
+        return requestFseventsdRestart({ pid, started });
+      }
+      const raw = await workDevices.ask(computerId, FSEVENTSD_RESTART_ORDER, [{ pid, started }]);
+      return fseventsdRestartResultSchema.parse(raw);
+    },
+  });
+  supervisor.hostOps.setFseventsd(fileEvents);
   attachComputerNotices(homeDevices, {
     tasks,
     here: leftBehind,
     work: workDevices,
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
     inbox,
+    observeDaemon: (view) => fileEvents.observe(view),
     broadcast: broadcastEvent,
   });
   // The freeze recorder, in alpha builds only (docs/freeze-recorder.md).

@@ -4,6 +4,7 @@ import { PROGRESS_TOOL_NAMES } from "@shared/events";
 import type { Reasoning } from "@shared/reasoning";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { TICK_PERIOD_MS } from "../orchestrator/ticker";
+import { fseventsdGeneration } from "../placed/fseventsdReading";
 import { hostPlatform } from "../platform";
 import { outputCapErrorMessage, type SessionClock } from "../session/bounds";
 import {
@@ -79,6 +80,7 @@ const STOPPED_TEXT = "Claude stopped before the turn finished.";
 type Connection = {
   /** The session id this client runs, which a renewal can leave behind. */
   sessionId: string;
+  fileEventsGeneration: number;
   query: Query;
   input: MessageQueue;
   /** The effort the client is serving at right now. */
@@ -601,7 +603,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
    */
   private async attach(mine: Starting): Promise<Connection> {
     const current = this.connection;
-    if (current && !current.closing && !this.reopen) return current;
+    if (
+      current &&
+      !current.closing &&
+      !this.reopen &&
+      current.fileEventsGeneration === fseventsdGeneration()
+    )
+      return current;
     if (current) {
       this.close(current);
       await current.done;
@@ -625,6 +633,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const exit = new ClaudeClientExit();
     let query: Query;
     let costReports: ClaudeCostSubscription | undefined;
+    const fileEventsGeneration = fseventsdGeneration();
     const calls = this.callUsage();
     try {
       this.stillServing(mine);
@@ -699,6 +708,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     if (this.spec.builtins === "coding")
       this.emit({ type: "background_work_changed", count: undefined });
     const connection: Connection = {
+      fileEventsGeneration,
       sessionId: this.id,
       query,
       input,

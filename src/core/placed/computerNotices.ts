@@ -1,6 +1,6 @@
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
-import type { ComputerResourcesView } from "@shared/resources";
+import { type ComputerResourcesView, FSEVENTSD_NOTICE_BYTES } from "@shared/resources";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { InboxStore } from "../storage/inboxStore";
 import type { LeftBehindHere } from "../tasks/leftBehind";
@@ -32,6 +32,7 @@ export function attachComputerNotices(
     notify: (wake: TypedWake) => unknown;
     inbox: Pick<InboxStore, "wokenNames" | "recordOnce">;
     broadcast: (event: FmEvent) => void;
+    observeDaemon?: (view: ComputerResourcesView) => void;
   },
 ): void {
   const { tasks, inbox } = options;
@@ -73,8 +74,26 @@ export function attachComputerNotices(
         tone: "warn",
       }),
   });
+  const fseventsdPrefix = "fseventsd-high-footprint:";
+  const heardDaemon = new Set(heard(fseventsdPrefix));
   const lineBlocked = new LineBlocked({ finished, leftBehind, notify: options.notify });
   const observe = (view: ComputerResourcesView): void => {
+    options.observeDaemon?.(view);
+    for (const { computerId, label, reading } of view.computers) {
+      if (reading.status !== "fresh") continue;
+      const {
+        fseventsd: daemon,
+        memory: { swapUsedBytes },
+      } = reading.observation;
+      if (!daemon || daemon.footprintBytes <= FSEVENTSD_NOTICE_BYTES) continue;
+      const once = `${fseventsdPrefix}${computerId ?? "home"}:${daemon.pid}:${daemon.started}`;
+      if (heardDaemon.has(once)) continue;
+      options.notify({
+        once,
+        facts: { kind: "fseventsd-high-footprint", computerId, label, daemon, swapUsedBytes },
+      });
+      heardDaemon.add(once);
+    }
     resourcePressure.observe(view);
     lineBlocked.observe(view);
     diskWarning.observe(view);

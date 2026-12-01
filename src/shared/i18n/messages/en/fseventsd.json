@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "The file change service went from {before} to {after}. Infinitary will reopen its affected Claude Code sessions at their next turn.",
+  "fseventsdAsking": "Approve the restart in the macOS prompt on this Mac.",
+  "fseventsdCancelled": "You cancelled the restart.",
+  "fseventsdChecking": "I asked macOS to restart the service. I’ll check what the new copy uses.",
+  "fseventsdCompressed": "{size} compressed",
+  "fseventsdCpu": "{percent}% of one processor core",
+  "fseventsdHeld": "of memory is tied up in macOS’s file change service (fseventsd).",
+  "fseventsdLater": "Not now",
+  "fseventsdOffer": "Restarting should give most of this memory back. macOS asks for administrator approval, and Infinitary saves a 10-second diagnostic sample first. Apps watching files may need to reopen.",
+  "fseventsdPressureLine": "{heading} · fseventsd: {size} GB footprint",
+  "fseventsdReadingChanged": "The reading changed. Infinitary did not request a restart.",
+  "fseventsdRecovered": "{size} reclaimed on {computer}",
+  "fseventsdReplaced": "The file change service restarted on {computer}",
+  "fseventsdRestart": "Restart file change service",
+  "fseventsdSizeGB": "{size} GB",
+  "fseventsdSizeMB": "{size} MB",
+  "fseventsdSwap": "{size} of swap in use",
+  "fseventsdTerminal": "The administrator prompt only appears on {computer}. If you’re elsewhere, open Terminal on that Mac and run this line there.",
+  "fseventsdTerminalTitle": "Restart from Terminal",
+  "fseventsdTitle": "I found a memory problem on {computer}",
+  "fseventsdUnconfirmed": "I couldn’t confirm the restart. Check the latest reading before trying again."
+}

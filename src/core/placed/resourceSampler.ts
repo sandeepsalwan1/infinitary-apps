@@ -3,6 +3,7 @@ import { type CpuInfo, cpus } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 import type { DiskObservation, DiskReceipt } from "@shared/diskResources";
 import {
+  type FseventsdReading,
   RESOURCE_MAX_SAMPLE_MS,
   RESOURCE_SAMPLE_MS,
   type ResourceMemory,
@@ -27,6 +28,7 @@ export type ResourceSamplerOptions = {
   memory?: () => ResourceMemory | null | Promise<ResourceMemory | null>;
   cpus?: () => CpuInfo[];
   processes?: () => Promise<ProcessReading[] | null>;
+  fseventsd?: () => Promise<FseventsdReading | undefined>;
   /** Monotonic, so a clock correction cannot make an old reading new. */
   now?: () => number;
   /** Wall clock, read beside each process reading so births inside the window count. */
@@ -178,6 +180,7 @@ export class ResourceSampler {
     try {
       const diskTasks = this.diskTasks();
       void this.refreshDisk(diskTasks);
+      const daemon = this.options.fseventsd?.();
       const readCpus = this.options.cpus ?? cpus;
       const now = this.options.now ?? (() => performance.now());
       const readProcess = this.options.processes;
@@ -258,6 +261,7 @@ export class ResourceSampler {
         total += cpuTotal;
         idle += after.idle - before.idle;
       }
+      const fseventsd = await daemon;
       this.cpuWindow = { epoch: this.epoch, start, end: at };
       return {
         ...stamp,
@@ -267,6 +271,7 @@ export class ResourceSampler {
         memory,
         ...(disk ? { disk } : {}),
         ...(readProcess ? { processes } : {}),
+        ...(fseventsd ? { fseventsd } : {}),
       };
     } catch {
       return unknown("unavailable");

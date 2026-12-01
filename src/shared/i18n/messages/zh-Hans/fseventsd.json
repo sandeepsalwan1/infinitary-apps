@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "文件变更服务的内存用量从 {before} 变为 {after}。Infinitary 会在下一个回合重新打开受影响的 Claude Code 会话。",
+  "fseventsdAsking": "请在这台 Mac 的 macOS 提示中批准重新启动。",
+  "fseventsdCancelled": "你已取消重新启动。",
+  "fseventsdChecking": "我已请求 macOS 重新启动此服务，接下来会检查新进程的内存用量。",
+  "fseventsdCompressed": "已压缩 {size}",
+  "fseventsdCpu": "一个处理器核心的 {percent}%",
+  "fseventsdHeld": "内存被 macOS 的文件变更服务（fseventsd）占用。",
+  "fseventsdLater": "暂不",
+  "fseventsdOffer": "重新启动应该能释放大部分内存。macOS 会请求管理员授权，Infinitary 会先保存一份 10 秒的诊断样本。监视文件的应用可能需要重新打开。",
+  "fseventsdPressureLine": "{heading} · fseventsd 的内存占用：{size} GB",
+  "fseventsdReadingChanged": "读数有变。Infinitary 没有请求重新启动。",
+  "fseventsdRecovered": "{computer} 释放了 {size}",
+  "fseventsdReplaced": "{computer} 的文件变更服务已重新启动",
+  "fseventsdRestart": "重新启动文件变更服务",
+  "fseventsdSizeGB": "{size} GB",
+  "fseventsdSizeMB": "{size} MB",
+  "fseventsdSwap": "已用交换空间 {size}",
+  "fseventsdTerminal": "管理员提示只会显示在 {computer} 上。如果你在另一台设备上，请在那台 Mac 上打开终端并运行这行命令。",
+  "fseventsdTerminalTitle": "在终端中重新启动",
+  "fseventsdTitle": "我在 {computer} 上发现了内存问题",
+  "fseventsdUnconfirmed": "我未能确认重新启动。重试前请检查最新读数。"
+}

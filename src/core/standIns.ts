@@ -15,6 +15,8 @@ import { settingFrom } from "@shared/envSettings";
  * recorder's gates, and the computer names a test gives.
  */
 export type StandIns = {
+  isolatedResources?: boolean;
+  fseventsdFixture?: string;
   /** The window a launch has to survive before safe mode counts it (`LaunchWatch`). */
   earlyLaunchMs?: number;
   /** The grace between the durable inbox's delivery attempts. */
@@ -121,6 +123,8 @@ export function readStandIns(
     bedrockUrl: text(env, "BEDROCK_TEST_URL"),
     awsCli: text(env, "AWS_CLI"),
     placedClaudePolicy: text(env, "PLACED_CLAUDE_POLICY_FIXTURE"),
+    isolatedResources: Boolean(text(env, "MEMORY_PRESSURE")),
+    fseventsdFixture: text(env, "MEMORY_PRESSURE") ? text(env, "FSEVENTSD_FIXTURE") : undefined,
     startersUrl: text(env, "STARTERS_URL"),
     ...(loopbackPort > 0 && loopbackPort < 65_536 ? { loopbackPort } : {}),
     ...(addresses.length > 0 ? { addresses } : {}),

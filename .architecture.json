@@ -104,7 +104,7 @@
     },
     {
       "name": "the system",
-      "about": "The Keychain, notifications, the login item and the microphone"
+      "about": "The Keychain, notifications, the login item, the microphone and macOS services"
     },
     {
       "name": "release feeds",
@@ -196,6 +196,11 @@
       "from": "core",
       "to": "shared",
       "why": "reads shapes, channels and words"
+    },
+    {
+      "from": "core",
+      "to": "the system",
+      "why": "reads the Mac file change service and requests its authorized restart"
     },
     {
       "from": "core",

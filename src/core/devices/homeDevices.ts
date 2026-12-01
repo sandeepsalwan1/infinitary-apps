@@ -37,6 +37,7 @@ import { ComputerLoads } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
 import type { DiskComputerSample } from "../placed/diskWarning";
+import { fseventsdFixture, fseventsdSampler } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { readProcesses } from "../placed/processResources";
@@ -200,6 +201,11 @@ export async function startHomeDevices(options: {
     work: workDevices,
     local: new ResourceSampler({
       memory: host.resourceMemory,
+      fseventsd: standIns.fseventsdFixture
+        ? fseventsdFixture(standIns.fseventsdFixture)
+        : standIns.isolatedResources
+          ? undefined
+          : fseventsdSampler(),
       processes: readProcesses,
       disk: {
         discovery: host.diskDiscovery,
@@ -782,6 +788,23 @@ export async function startHomeDevices(options: {
       };
       // The connecting limit is read when reach is read. The host clock asks
       // whether that read moved, and pushes only then.
+      if (!standIns.isolatedResources) {
+        ticker.register("mac-file-events", TICK_PERIOD_MS, () => {
+          const macs = list
+            .list()
+            .filter(
+              (device) =>
+                device.inReach && device.system === "macos" && deviceRunsWork(device.kind),
+            );
+          const ids: (string | null)[] = macs.map((mac) => mac.id);
+          if (hostPlatform() === "darwin") ids.push(null);
+          if (ids.length) {
+            void Promise.all(ids.map((id) => computerResources.refresh(id))).then(() =>
+              observePressure(computerResourceFeed.snapshot()),
+            );
+          }
+        });
+      }
       ticker.register("device-reach", TICK_PERIOD_MS, () => {
         // The first minute's connecting ends once, and every reader reads it again.
         const started = startingUp && Date.now() - startedAt >= STARTUP_CONNECTING_MS;

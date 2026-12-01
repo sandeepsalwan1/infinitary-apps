@@ -92,7 +92,7 @@ After the window nothing passes until the first in line starts, so it waits at m
 A passing run never starts through the no-admitted-run exception, which belongs to the first in line.
 The window lives in memory: a run first in line restored after a restart counts as past its window, so a restart never lengthens its wait.
 A macOS warning or critical pressure reading suspends new admissions, passing ones included; normal pressure and fresh capacity allow the same line to advance.
-The existing resource-pressure Activity and first-mate wake remain the only pressure notices.
+The resource-pressure Activity and first-mate wake carry the [file change service footprint](fseventsd.md) separately from resident memory when the Mac reports it.
 Each memory warning is one thing with an ID: memory, the computer, and when the warning began on the home's clock (`memory-warning:<computer or home>:<began, ms>`).
 A warning begins at the first fresh warning or critical reading on a computer with no open warning; the home then writes one Activity line and queues one first-mate wake whose once-name is the ID (`src/core/placed/resourcePressure.ts`).
 While it is open, later readings tell nothing: not a newly seen task, not new process use, not a newly recorded close report, not byte counts, not a flip to normal and back, not a restart.
@@ -102,6 +102,7 @@ Its end queues one first-mate wake that asks for no card (`memory-warning-ended`
 A line is written only when its wake was queued, so a restart cannot repeat one.
 Open warnings and their ends are read back from the inbox's once-names after a restart, and an open warning's quiet stretch starts again at the restart, since not knowing is not recovery.
 The line names unresolved leftovers recorded at finished tasks' closes on that computer, when present, with current use explicitly unknown; otherwise it names the largest measured open-task share or the programs not linked to open tasks.
+If macOS reports that fseventsd exceeds 1 GB, the line names that measured footprint rather than implying that the unlinked resident-memory total is one process.
 The wake keeps every measured task share separate from the recorded close outcomes.
 It also carries what finished tasks left on that computer, when the list names anything (`docs/leftover-programs.md`, "What a close leaves").
 When a finished task's run still counts as running in a computer's line while another run waits there, the first mate hears it once for that run (`line-blocked`, `LineBlocked` in `src/core/placed/leftBehindNotices.ts`), with the same list; this reads the line facts the resource feed already carries and stops nothing.

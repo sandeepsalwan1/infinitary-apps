@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "ファイル変更サービスのメモリ使用量は {before} から {after} になりました。Infinitary は影響を受けた Claude Code セッションを次のターンで開き直します。",
+  "fseventsdAsking": "この Mac に表示される macOS の確認画面で再起動を承認してください。",
+  "fseventsdCancelled": "再起動はキャンセルされました。",
+  "fseventsdChecking": "macOS にサービスの再起動を要求しました。新しいプロセスのメモリ使用量を確認します。",
+  "fseventsdCompressed": "圧縮済み {size}",
+  "fseventsdCpu": "CPU 1 コアの {percent}%",
+  "fseventsdHeld": "を macOS のファイル変更サービス（fseventsd）が使用しています。",
+  "fseventsdLater": "今はしない",
+  "fseventsdOffer": "再起動すると、このメモリの大半が解放される見込みです。macOS が管理者の承認を求め、Infinitary は先に 10 秒間の診断サンプルを保存します。ファイルを監視するアプリは開き直しが必要な場合があります。",
+  "fseventsdPressureLine": "{heading} · fseventsd のメモリ使用量：{size} GB",
+  "fseventsdReadingChanged": "測定値が変わりました。Infinitary は再起動を要求していません。",
+  "fseventsdRecovered": "{computer} で {size} を解放しました",
+  "fseventsdReplaced": "{computer} のファイル変更サービスが再起動しました",
+  "fseventsdRestart": "ファイル変更サービスを再起動",
+  "fseventsdSizeGB": "{size} GB",
+  "fseventsdSizeMB": "{size} MB",
+  "fseventsdSwap": "スワップ使用量 {size}",
+  "fseventsdTerminal": "管理者の確認画面は {computer} にだけ表示されます。別の端末にいる場合は、その Mac でターミナルを開いてこの行を実行してください。",
+  "fseventsdTerminalTitle": "ターミナルから再起動",
+  "fseventsdTitle": "{computer} でメモリの問題を検出しました",
+  "fseventsdUnconfirmed": "再起動を確認できませんでした。再試行する前に最新の測定値を確認してください。"
+}

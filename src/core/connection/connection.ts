@@ -73,6 +73,7 @@ import {
   CARD_NOTE_PLACES,
   cardPushFor,
   decisionsFor,
+  FSEVENTSD_RESOURCE_READING,
   legacyCardSnapshot,
   lookFor,
   MERGE_CARD_FILES,
@@ -697,6 +698,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         // An older desktop reads a thread line strictly; a phone gets the pictures once it lists them.
         sent: listsChange(hello.changes, SENT_PICTURES),
         sentFiles: listsChange(hello.changes, SENT_FILES),
+        fseventsd: listsChange(hello.changes, FSEVENTSD_RESOURCE_READING),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);

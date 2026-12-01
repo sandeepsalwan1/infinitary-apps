@@ -25,6 +25,7 @@ import {
   standingOverrideWords,
 } from "@shared/holds";
 import type { PanelFailingRead } from "@shared/personal/manifest";
+import type { FseventsdReading } from "@shared/resources";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import type { CorrectionInput, CorrectionReview } from "../decisions/correctionTypes";
 import type { FreezeLine } from "../freeze/freezeRecorder";
@@ -63,8 +64,16 @@ export type NoticeFacts =
       other?: { cpuCores?: number; residentBytes: number; processCount: number };
       processCount?: number;
       swapUsedBytes?: number;
+      fseventsd?: FseventsdReading;
       /** What finished tasks left on the computer now, as the app recorded it. */
       leftBehind?: LeftBehindFacts;
+    }
+  | {
+      kind: "fseventsd-high-footprint";
+      computerId: string | null;
+      label: string;
+      daemon: FseventsdReading;
+      swapUsedBytes?: number;
     }
   | {
       /**
@@ -650,6 +659,10 @@ function renderDirectionsToConfirm(
   return `[fm-op] These standing directions were saved before Infinitary recorded where it heard the captain's own words for each: ${facts.directions.join(", ")}. Until the captain is heard, each stays an instruction, and no check approval or visible validation effect rests on it. Raise one card now listing each with its exact wording and project as a checkbox whose value is its d: id, none ticked, asking which are the captain's own. When they answer, revise each ticked direction with its exact current text and expectedRevision, citing from that card's id; leave the rest as they are. This is asked once: if they decline or put the card away, do not ask again.`;
 }
 
+// i18n-exempt: typed operational guidance served to the first mate.
+const FSEVENTSD_PRESSURE_WORDS =
+  " Name the measured fseventsd footprint separately from task and unattributed resident memory; these figures are not additive.";
+
 export const NOTICE_WORDS: KindWords<NoticeFacts> = {
   "kept-project-direction": (facts) =>
     `The captain kept this instruction for your project (${facts.id}, revision ${facts.revision}). Apply it where it concerns your current work; it grants no new permission.\n${facts.text}`,
@@ -672,8 +685,11 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
               "After Keep, use the existing app_change direction writer with the offered stable identifier, exact wording and scope. Read before retrying an uncertain write; never overwrite a newer revision. Keep failures pending, and do not say kept before verified readback.",
               "Explicit requests to keep a rule retain your existing authority and require no extra confirmation. Tell only running crewmates whose work the saved change affects; use correction_case guide with their ids after saving. Saving grants no other permission.",
             ].join("\n"),
+  // i18n-exempt: typed operational wake served to the first mate, not a person.
+  "fseventsd-high-footprint": (facts) =>
+    `[fm-op] fseventsd is using more than 1 GB on ${facts.label}. Its measured footprint includes compressed memory, and its CPU is reported as a percent of one core. This notice is sent once per daemon instance. Nothing has been stopped. Facts: ${JSON.stringify(facts)}.`,
   "resource-pressure": (facts) =>
-    `[fm-op] ${facts.label} reports ${facts.pressure} memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: ${JSON.stringify(facts)}. Task use is attributed only to known process trees; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown.${facts.warning ? ` This is memory warning ${facts.warning.id}, begun ${facts.warning.since}, and it is told once: while it lasts, only a first turn to critical is told again, and its end is told when the computer reads normal after a quiet stretch. Offer the captain at most one card for this warning ID; after their answer, offer again only for a new warning ID.` : ""}`,
+    `[fm-op] ${facts.label} reports ${facts.pressure} memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: ${JSON.stringify(facts)}. Task use is attributed only to known process trees; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown.${facts.fseventsd ? FSEVENTSD_PRESSURE_WORDS : ""}${facts.warning ? ` This is memory warning ${facts.warning.id}, begun ${facts.warning.since}, and it is told once: while it lasts, only a first turn to critical is told again, and its end is told when the computer reads normal after a quiet stretch. Offer the captain at most one card for this warning ID; after their answer, offer again only for a new warning ID.` : ""}`,
   "memory-warning-ended": (facts) =>
     `[fm-op] Memory warning ${facts.warning.id} on ${facts.label}, begun ${facts.warning.since}, ended at ${facts.endedAt}: the computer read normal after ${facts.clearMinutes} minutes without warning or critical. Show no card for this. Take down an offer about this warning that nobody answered. Facts: ${JSON.stringify(facts)}.`,
   "disk-filling": (facts) =>

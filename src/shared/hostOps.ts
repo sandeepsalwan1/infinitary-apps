@@ -42,7 +42,10 @@
  * and the task board adds queue and unqueue. Drop task, queue and unqueue
  * are not card effects. Merge, discard and keep stay on cards.
  */
+export const FSEVENTSD_RESTART_OP = "restart-fseventsd" as const;
+
 export const HOST_OPS = [
+  FSEVENTSD_RESTART_OP,
   "restore-account",
   "move-flagship",
   "retry-firstmate",

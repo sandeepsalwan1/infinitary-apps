@@ -97,6 +97,27 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         "[fm-op] Disk warning disk-warning:home:1796077244000 ended after 30 minutes without low space or filling. Show no card. Take down any unanswered offer for this warning.",
     },
   ],
+  "fseventsd-high-footprint": [
+    {
+      name: "the measured file change service footprint",
+      wake: {
+        facts: {
+          kind: "fseventsd-high-footprint",
+          computerId: "work-mac",
+          label: "Work Mac",
+          daemon: {
+            pid: 4487,
+            started: 1795464000000,
+            footprintBytes: 80530636800,
+            compressedBytes: 67645734912,
+            cpuPercent: 51,
+          },
+        },
+      },
+      words:
+        '[fm-op] fseventsd is using more than 1 GB on Work Mac. Its measured footprint includes compressed memory, and its CPU is reported as a percent of one core. This notice is sent once per daemon instance. Nothing has been stopped. Facts: {"kind":"fseventsd-high-footprint","computerId":"work-mac","label":"Work Mac","daemon":{"pid":4487,"started":1795464000000,"footprintBytes":80530636800,"compressedBytes":67645734912,"cpuPercent":51}}.',
+    },
+  ],
   "resource-pressure": [
     {
       name: "a critical computer",

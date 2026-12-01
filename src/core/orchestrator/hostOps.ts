@@ -7,6 +7,7 @@ import type {
   TaskMoveFrom,
 } from "@shared/cards";
 import { softHoldWords } from "@shared/holds";
+import { FSEVENTSD_RESTART_OP } from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import {
@@ -114,6 +115,19 @@ export class HostOps {
     this.secretsDecision = decide;
   }
 
+  private fseventsd:
+    | { check: (id: string | undefined) => void; start: (id: string | undefined) => void }
+    | undefined;
+
+  setFseventsd(handler: NonNullable<HostOps["fseventsd"]>): void {
+    this.fseventsd = handler;
+  }
+
+  checkFseventsd(id: string | undefined): void {
+    if (!this.fseventsd) throw new Error(m.fseventsdReadingChanged());
+    this.fseventsd.check(id);
+  }
+
   private projectSetup: ProjectSetupHandler | null = null;
 
   constructor(private readonly core: CrewCore) {}
@@ -138,6 +152,9 @@ export class HostOps {
    */
   runHostOp(effect: HostEffect, answers?: readonly CardAnswer[]): { effect?: ShellEffect } {
     switch (effect.op) {
+      case FSEVENTSD_RESTART_OP:
+        void this.fseventsd?.start(effect.arg);
+        return {};
       case "secrets-decision":
         if (effect.arg) void this.secretsDecision?.(effect.arg);
         return {};

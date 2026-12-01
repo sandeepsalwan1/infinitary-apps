@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "تغير استخدام خدمة تغييرات الملفات للذاكرة من {before} إلى {after}. سيعيد Infinitary فتح جلسات Claude Code المتأثرة في دورها التالي.",
+  "fseventsdAsking": "وافق على إعادة التشغيل في نافذة macOS على هذا الـ Mac.",
+  "fseventsdCancelled": "ألغيت إعادة التشغيل.",
+  "fseventsdChecking": "طلبت من macOS إعادة تشغيل الخدمة. سأتحقق من استخدام العملية الجديدة للذاكرة.",
+  "fseventsdCompressed": "{size} مضغوطة",
+  "fseventsdCpu": "‏{percent}٪ من نواة معالج واحدة",
+  "fseventsdHeld": "من الذاكرة تشغلها خدمة تتبّع تغييرات الملفات في macOS ‏(fseventsd).",
+  "fseventsdLater": "ليس الآن",
+  "fseventsdOffer": "من المتوقع أن تحرر إعادة التشغيل معظم هذه الذاكرة. يطلب macOS موافقة المسؤول، ويحفظ Infinitary عينة تشخيص مدتها عشر ثوانٍ أولًا. قد تحتاج التطبيقات التي تراقب الملفات إلى إعادة فتحها.",
+  "fseventsdPressureLine": "{heading} · بصمة ذاكرة fseventsd: ‏{size} غيغابايت",
+  "fseventsdReadingChanged": "تغيرت القراءة. لم يطلب Infinitary إعادة التشغيل.",
+  "fseventsdRecovered": "تم تحرير {size} على {computer}",
+  "fseventsdReplaced": "أُعيد تشغيل خدمة تغييرات الملفات على {computer}",
+  "fseventsdRestart": "إعادة تشغيل خدمة تغييرات الملفات",
+  "fseventsdSizeGB": "{size} غيغابايت",
+  "fseventsdSizeMB": "{size} ميغابايت",
+  "fseventsdSwap": "{size} من مساحة التبديل قيد الاستخدام",
+  "fseventsdTerminal": "تظهر مطالبة المسؤول على {computer} فقط. إذا كنت تستخدم جهازًا آخر، فافتح الطرفية على جهاز Mac المعني ونفّذ هذا السطر هناك.",
+  "fseventsdTerminalTitle": "إعادة التشغيل من الطرفية",
+  "fseventsdTitle": "وجدت مشكلة في الذاكرة على {computer}",
+  "fseventsdUnconfirmed": "لم أتمكن من تأكيد إعادة التشغيل. تحقق من أحدث قراءة قبل المحاولة مجددًا."
+}

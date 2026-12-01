@@ -14,7 +14,13 @@ import { KEPT_JOB_ORDER } from "@shared/keptJobs";
 import { LEFT_BEHIND_ORDER, leftBehindOrders } from "@shared/leftoverPrograms";
 import { LOAD_ORDER, loadOrders } from "@shared/load";
 import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
-import { DISK_ORDER, RESOURCE_ORDER, type ResourceMemory, resourceOrders } from "@shared/resources";
+import {
+  DISK_ORDER,
+  FSEVENTSD_RESTART_ORDER,
+  RESOURCE_ORDER,
+  type ResourceMemory,
+  resourceOrders,
+} from "@shared/resources";
 import { isSignInOrderChannel } from "@shared/signIns";
 import {
   HOME_GOODBYE_LIVE,
@@ -69,6 +75,8 @@ import type { HostChildSpawner, HostKeychain } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import type { DiskDiscovery } from "../placed/diskVolumes";
+import { fseventsdFixture, fseventsdSampler } from "../placed/fseventsdReading";
+import { requestFseventsdRestart } from "../placed/fseventsdRestart";
 import { LoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
@@ -403,7 +411,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     );
   const place = homePlace(joined.grant, options.interfaces);
   const packaged = options.packaged ?? false;
-  const { placedClaudePolicy } = readStandIns(packaged, process.env);
+  const {
+    placedClaudePolicy,
+    isolatedResources,
+    fseventsdFixture: fileEventsFixture,
+  } = readStandIns(packaged, process.env);
   let loadOverrides = new Set<string>();
   const loadLine = new LoadLine({
     stateFile: join(dataDir, "load", "holds.json"),
@@ -419,6 +431,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   });
   const resources = new ResourceSampler({
     memory: options.resourceMemory,
+    fseventsd: fileEventsFixture
+      ? fseventsdFixture(fileEventsFixture)
+      : isolatedResources
+        ? undefined
+        : fseventsdSampler(),
     processes: readProcesses,
     disk: {
       discovery: options.diskDiscovery,
@@ -1082,6 +1099,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (channel === DISK_ORDER) {
         const [receipt] = resourceOrders[DISK_ORDER].request.parse(args);
         return resources.readDisk(receipt);
+      }
+      if (channel === FSEVENTSD_RESTART_ORDER) {
+        if (isolatedResources) return fileEventsFixture ? "requested" : "failed";
+        const [expected] = resourceOrders[FSEVENTSD_RESTART_ORDER].request.parse(args);
+        return requestFseventsdRestart(expected);
       }
       if (channel === RESOURCE_ORDER) {
         const [receipt] = resourceOrders[RESOURCE_ORDER].request.parse(args);

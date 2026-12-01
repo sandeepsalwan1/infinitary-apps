@@ -1,0 +1,23 @@
+{
+  "fseventsdAfter": "檔案變更服務的記憶體用量由 {before} 降至 {after}。Infinitary 會在下一回合重新開啟受影響的 Claude Code 工作階段。",
+  "fseventsdAsking": "請在這部 Mac 的 macOS 提示中批准重新啟動。",
+  "fseventsdCancelled": "你已取消重新啟動。",
+  "fseventsdChecking": "我已請求 macOS 重新啟動服務，接下來會檢查新程序的記憶體用量。",
+  "fseventsdCompressed": "已壓縮 {size}",
+  "fseventsdCpu": "一個處理器核心的 {percent}%",
+  "fseventsdHeld": "記憶體正由 macOS 的檔案變更服務（fseventsd）佔用。",
+  "fseventsdLater": "現在不要",
+  "fseventsdOffer": "重新啟動應可釋放大部分記憶體。macOS 會要求管理員授權，Infinitary 會先儲存一份 10 秒的診斷樣本。監控檔案的應用程式可能需要重新開啟。",
+  "fseventsdPressureLine": "{heading} · fseventsd 的記憶體用量：{size} GB",
+  "fseventsdReadingChanged": "讀數已變更。Infinitary 未請求重新啟動。",
+  "fseventsdRecovered": "{computer} 釋放了 {size}",
+  "fseventsdReplaced": "{computer} 的檔案變更服務已重新啟動",
+  "fseventsdRestart": "重新啟動檔案變更服務",
+  "fseventsdSizeGB": "{size} GB",
+  "fseventsdSizeMB": "{size} MB",
+  "fseventsdSwap": "已使用的交換空間 {size}",
+  "fseventsdTerminal": "管理員提示只會顯示在 {computer}。如果你在另一部裝置上，請在該部 Mac 開啟終端機並執行這行指令。",
+  "fseventsdTerminalTitle": "從終端機重新啟動",
+  "fseventsdTitle": "我在 {computer} 上發現記憶體問題",
+  "fseventsdUnconfirmed": "我無法確認重新啟動。重試前請查看最新讀數。"
+}
