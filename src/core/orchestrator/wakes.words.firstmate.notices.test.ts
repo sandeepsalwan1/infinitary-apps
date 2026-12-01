@@ -226,6 +226,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
             taskState: "open",
           },
           running: [],
+          moveDestinations: [{ computerId: null, label: "This computer" }],
           destinations: [
             {
               computerId: null,
@@ -237,8 +238,8 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       },
       words: [
         "[fm-op] On Mac mini, a heavy run of task INF-2413 has waited 30 minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.",
-        "Offer the captain one card to move the waiting task to a computer listed with room. Call move_task only on the captain's ask.",
-        'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-2413","taskState":"open"},"running":[],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}]}',
+        "Offer the captain one card to move the waiting task to a computer listed under moveDestinations. Call move_task only on the captain's ask.",
+        'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-2413","taskState":"open"},"running":[],"moveDestinations":[{"computerId":null,"label":"This computer"}],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}]}',
       ].join("\n"),
     },
   ],

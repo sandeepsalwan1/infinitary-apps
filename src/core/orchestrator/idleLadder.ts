@@ -22,6 +22,7 @@ import { raiseStallCard } from "./idleStallCard";
 import { stallCardId, stallCardTitle } from "./idleStallCardNames";
 import { finishedOpenOnce, finishedOpenWake, idleNudge, type WakeNote } from "./idleWakes";
 import {
+  type BoundJob,
   CHECK_BACK_BOUND,
   checkBackBoundOnce,
   checkBackBoundWake,
@@ -189,6 +190,7 @@ export type IdleLadderHost = {
     | undefined;
   hasRunningJobs?: (taskId: string) => boolean;
   oldestRunningJob?: (taskId: string) => RunningJob | undefined;
+  oldestLineJob?: (taskId: string, now: number) => BoundJob | undefined;
   openCards(): Iterable<Card>;
   /** A saved marked answer waits for explicit Done even after it was read. */
   answerNoteForTask?(taskId: string): Card | undefined;
@@ -715,7 +717,7 @@ export class IdleLadder {
   /** A background job of the task runs inside its bound (`JOB_BOUND_MS`). */
   jobInBound(taskId: string, now: number): boolean {
     if (this.host.hasRunningJobs?.(taskId) !== true) return false;
-    const job = this.host.oldestRunningJob?.(taskId);
+    const job = this.oldestBoundJob(taskId, now);
     return !job || now - job.startedAt < JOB_BOUND_MS;
   }
 
@@ -837,6 +839,12 @@ export class IdleLadder {
     return { since: record.idleSince, wakes: count };
   }
 
+  private oldestBoundJob(taskId: string, now: number): BoundJob | undefined {
+    const shell = this.host.oldestRunningJob?.(taskId);
+    const line = this.host.oldestLineJob?.(taskId, now);
+    return line && (!shell || line.startedAt < shell.startedAt) ? line : shell;
+  }
+
   /**
    * A running background job is proof of life for as long as a turn may
    * run (the captain's Q9) and no longer: past the bound, one wake names
@@ -847,7 +855,7 @@ export class IdleLadder {
    */
   private checkJobBound(record: TaskRecord, now: number): void {
     if (this.host.hasRunningJobs?.(record.id) !== true) return;
-    const job = this.host.oldestRunningJob?.(record.id);
+    const job = this.oldestBoundJob(record.id, now);
     if (!job || now - job.startedAt < JOB_BOUND_MS) return;
     if (this.host.inbox.woken(record.id, jobBoundOnce(job))) return;
     // The command's excerpt spills to an overflow file: computed once, here,

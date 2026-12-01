@@ -282,6 +282,7 @@ export type SetupExtras = {
   lineRun?: CrewSupervisorOptions["lineRun"];
   /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
   restartingOf?: CrewSupervisorOptions["restartingOf"];
+  oldestLineJob?: CrewSupervisorOptions["oldestLineJob"];
   oldestRunningJob?: (
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
@@ -626,6 +627,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.hasRunningJobs ? { hasRunningJobs: extras.hasRunningJobs } : {}),
     ...(extras.restartingOf ? { restartingOf: extras.restartingOf } : {}),
     ...(extras.oldestRunningJob ? { oldestRunningJob: extras.oldestRunningJob } : {}),
+    ...(extras.oldestLineJob ? { oldestLineJob: extras.oldestLineJob } : {}),
     ...(extras.lineRun ? { lineRun: extras.lineRun } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),
     ...(extras.leftovers ? { leftovers: extras.leftovers } : {}),

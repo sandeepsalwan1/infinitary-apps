@@ -7,7 +7,7 @@ import {
   loadSnapshotSchema,
 } from "@shared/load";
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
-import type { RunningJob } from "../orchestrator/jobWakes";
+import type { BoundJob } from "../orchestrator/jobWakes";
 import type { LoadLine } from "./loadLine";
 import type { WorkDevices } from "./workDevices";
 
@@ -101,21 +101,18 @@ export class ComputerLoads {
       : undefined;
   }
 
-  oldestTaskJob(
+  oldestLineJob(
     taskId: string,
     computer: { id: string | null; label: string },
     now: number,
-    job?: RunningJob,
-  ): RunningJob | undefined {
+  ): BoundJob | undefined {
     const run = this.oldestTaskRun(taskId, computer.id);
-    if (!run) return job;
-    const joined = now - run.ageMs;
-    if (job && job.startedAt <= joined) return job;
+    if (!run) return undefined;
     return {
       jobId: `load:${computer.id ?? "home"}:${run.id}`,
       // i18n-exempt: A description for the model, not a shell command.
       command: `heavy run on ${computer.label}`,
-      startedAt: joined,
+      startedAt: now - run.ageMs,
       lineState: run.state,
     };
   }

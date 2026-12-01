@@ -1015,7 +1015,7 @@ export class TaskMoves {
    * not answer, for the home move's Ready list, which names that computer
    * once instead of each task (docs/devices.md, "The Ready list").
    */
-  async readMoveOptions(taskId: string): Promise<ReadMoveOptions> {
+  async readMoveOptions(taskId: string, only?: ReadonlySet<string>): Promise<ReadMoveOptions> {
     const record = this.options.tasks.get(taskId);
     if (!record) return { ok: false, text: `Unknown task "${taskId}".` };
     const refused = this.moveRefusal(record);
@@ -1024,7 +1024,7 @@ export class TaskMoves {
     const away = this.eligibility.isAway(from, record.id) ? await this.awayLine(record) : undefined;
     if (away && "refused" in away) return { ok: false, text: away.refused };
     const ids = [RUNS_ON_THIS_MAC, ...(this.options.machines?.computers() ?? [])].filter(
-      (id) => id !== from,
+      (id) => id !== from && (only === undefined || only.has(id)),
     );
     const destinations: ReadDestination[] = [];
     for (const id of ids) {

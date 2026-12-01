@@ -36,10 +36,10 @@ describe("the heavy-run job bound approved in INF-7916 part 2", () => {
       },
     });
     try {
-      const readJob = (taskId: string) => loads.oldestTaskJob(taskId, computer, hostClock());
+      const readJob = (taskId: string) => loads.oldestLineJob(taskId, computer, hostClock());
       const { taskId, at, ops, crewmate, sorts, idleSince } = await stopped({
         hasRunningJobs: (id) => loads.hasTask(id, computer.id),
-        oldestRunningJob: readJob,
+        oldestLineJob: readJob,
       });
       const wakeLines = () => ops.filter((op) => op.includes("Nothing stopped the run."));
       clock.now = idleSince;
@@ -70,6 +70,25 @@ describe("the heavy-run job bound approved in INF-7916 part 2", () => {
       expect(sorts.some(({ rule }) => rule === "idle-nudge")).toBe(true);
       expect(line.snapshot().runs).toMatchObject([{ id: hold.id, state: "waiting" }]);
       await endTurn(crewmate, taskId);
+      clock.now += 100;
+      line.observe(
+        {
+          status: "sampled",
+          epoch: "4f0c2a8e-6b1d-4c3e-9a57-2d8f1e0b7c64",
+          sequence: 1,
+          sampleMs: 2000,
+          cpu: { logicalCpus: 14, idleFraction: 0.8 },
+          memory: {
+            totalBytes: 24 * 1024 ** 3,
+            freeBytes: 16 * 1024 ** 3,
+            availableBytes: 16 * 1024 ** 3,
+            memoryPressure: "normal",
+          },
+        },
+        processes,
+      );
+      expect(line.snapshot().runs).toMatchObject([{ id: hold.id, state: "running" }]);
+      await loads.refresh(computer.id);
       await at(7_200_100);
       expect(wakeLines()).toHaveLength(1);
       const evidence = process.env.INFINITARY_LINE_WAIT_EVIDENCE;

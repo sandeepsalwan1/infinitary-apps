@@ -74,6 +74,8 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
     new LineWait({
       task: (id) => records.get(id),
       takesWork: (id) => id !== "incompatible",
+      moveDestinations: async (_task, computers) =>
+        computers.filter(({ computerId }) => computerId !== "no-account"),
       notify: (wake) => attempts.push(inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, "scheduled")),
       heard: (prefix) => inbox.wokenNames("", prefix),
     });
@@ -92,6 +94,17 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
         load,
         room("Work computer"),
         room("incompatible"),
+        room("no-account"),
+        {
+          ...room("under-pressure"),
+          reading: {
+            ...reading,
+            observation: {
+              ...reading.observation,
+              memory: { ...reading.observation.memory, memoryPressure: "warning" },
+            },
+          },
+        },
         { ...room("unread"), reading: { status: "unknown", reason: "stale" } },
         { ...room("stale line"), load: { status: "unknown", runs: [] } },
         {
@@ -112,6 +125,7 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
     expect(attempts).toEqual([]);
     const staleAtBound = attempts.length;
     watch.observe(view(row(current)));
+    await Promise.resolve();
     const [message] = inbox.allFor(FIRSTMATE_RECIPIENT);
     if (!message) throw new Error("No line-wait wake reached the inbox");
     expect(message.facts).toMatchObject({
@@ -135,7 +149,8 @@ it("queues only a fresh waiting hold at thirty minutes and remembers it after re
           runningMs: 1_800_000,
         },
       ],
-      destinations: [{ computerId: "Work computer" }],
+      destinations: [{ computerId: "Work computer" }, { computerId: "no-account" }],
+      moveDestinations: [{ computerId: "Work computer" }],
     });
     expect(inbox.wokenNames("", "line-wait:")).toEqual([`line-wait:home:${waiting.id}`]);
     inbox.markDelivered([message.id]);

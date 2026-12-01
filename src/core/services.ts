@@ -1346,6 +1346,7 @@ export async function createServices(
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
   attachComputerNotices(homeDevices, {
     tasks,
+    moves: supervisor.moves,
     here: leftBehind,
     work: workDevices,
     notify: (wake) => notifyFirstmate(wake, "scheduled"),

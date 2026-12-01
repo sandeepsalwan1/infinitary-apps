@@ -60,6 +60,7 @@ import type { RunBatchFacts } from "./deliveryWakes";
 import type { WriteAskSent } from "./githubGateway";
 import type { AccountServeability } from "./idleLadder";
 import type { PersonalBriefFacts } from "./intentBrief";
+import type { BoundJob } from "./jobWakes";
 import type { MainBranchReading } from "./mainCheckWake";
 import type { MergedStory } from "./mergedStory";
 import type { ProjectFilter } from "./projectFilter";
@@ -430,6 +431,7 @@ export type CrewSupervisorOptions = {
   oldestRunningJob?: (
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
+  oldestLineJob?: (taskId: string, now: number) => BoundJob | undefined;
   /** Kills a task's background jobs when the task ends (R2). */
   killJobs?: (taskId: string) => void;
   /** What a closed task left running here, stopped at its close (docs/leftover-programs.md). */

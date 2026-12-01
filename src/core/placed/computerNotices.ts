@@ -1,6 +1,8 @@
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { ComputerResourcesView } from "@shared/resources";
+import type { TaskMoves } from "../orchestrator/taskMoves";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { InboxStore } from "../storage/inboxStore";
 import type { LeftBehindHere } from "../tasks/leftBehind";
@@ -28,6 +30,7 @@ export function attachComputerNotices(
   options: {
     tasks: Pick<TaskService, "get" | "resolve" | "leftoverNotes" | "resolveLeftoverNote">;
     here: Pick<LeftBehindHere, "list">;
+    moves: Pick<TaskMoves, "readMoveOptions">;
     work: Pick<WorkDevices, "ask" | "inReach" | "takesCurrentWork">;
     /** Queues a first mate wake; answers null when nothing new was queued. */
     notify: (wake: TypedWake) => unknown;
@@ -86,6 +89,20 @@ export function attachComputerNotices(
       );
     },
     takesWork: (id) => options.work.inReach(id) && options.work.takesCurrentWork(id),
+    moveDestinations: async (taskId, computers) => {
+      const idOf = (computerId: string | null) => computerId ?? RUNS_ON_THIS_MAC;
+      const move = await options.moves.readMoveOptions(
+        taskId,
+        new Set(computers.map(({ computerId }) => idOf(computerId))),
+      );
+      if (!move.ok) return [];
+      const eligible = new Set(
+        move.destinations.filter(({ unavailable }) => !unavailable).map(({ id }) => id),
+      );
+      return computers.flatMap(({ computerId, label }) =>
+        eligible.has(idOf(computerId)) ? [{ computerId, label }] : [],
+      );
+    },
     notify: options.notify,
     heard,
   });

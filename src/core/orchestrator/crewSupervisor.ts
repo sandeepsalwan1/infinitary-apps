@@ -754,6 +754,7 @@ export class CrewSupervisor {
         options.hasRunningJobs?.(taskId) === true ||
         this.starts.clientJobStart(taskId) !== undefined,
       oldestRunningJob: (taskId) => this.starts.oldestJob(taskId),
+      oldestLineJob: (taskId, now) => options.oldestLineJob?.(taskId, now),
       openCards: () => this.cards.values(),
       answerNoteForTask: (taskId) => this.cards.answerNoteForTask(taskId),
       threadsAwaitingAuthor: (taskId) => this.cards.threadsAwaitingAuthor(taskId),

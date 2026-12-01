@@ -1,5 +1,5 @@
 import type { LoadDemand } from "@shared/load";
-import type { ComputerResourceReading } from "@shared/resources";
+import type { ComputerResourceReading, ResourceMemory } from "@shared/resources";
 
 /** Memory kept back from placement and admission: the greater of 512 MiB or 10 percent. */
 export function memoryMarginBytes(totalBytes: number): number {
@@ -15,4 +15,9 @@ export function resourceCapacity(reading: ComputerResourceReading): LoadDemand |
     cpu: cpu.logicalCpus * cpu.idleFraction * 0.8,
     memoryBytes: Math.max(0, Math.floor(usable - memoryMarginBytes(memory.totalBytes))),
   };
+}
+
+/** A pressure warning blocks heavy-run admission even where the sampled room fits. */
+export function pressureBlocksAdmission(memory: ResourceMemory): boolean {
+  return memory.memoryPressure === "warning" || memory.memoryPressure === "critical";
 }

@@ -20,7 +20,7 @@ import { hostPlatform } from "../platform";
 import { memoryUsedBytes } from "./memoryUsed";
 import { type ProcessReading, readProcesses, readReceiptProcess } from "./processResources";
 import { processRoots } from "./processRoots";
-import { memoryMarginBytes, resourceCapacity } from "./resourceCapacity";
+import { memoryMarginBytes, pressureBlocksAdmission, resourceCapacity } from "./resourceCapacity";
 import type { CpuWindow, ProcessWindow } from "./resourceSampler";
 import { windowsJobs } from "./windowsProcesses";
 
@@ -351,7 +351,7 @@ export class LoadLine {
     const elapsed = (at: number) => Math.max(0, Math.floor(wall - at));
     const age = (held: Held) => (held.joined === undefined ? {} : { ageMs: elapsed(held.joined) });
     const unavailable = this.capacity();
-    const pressure = this.observation()?.value.memory.memoryPressure;
+    const memory = this.observation()?.value.memory;
     return {
       runs: this.held.map((held): LoadRun => {
         if (held.state === "running") {
@@ -367,7 +367,7 @@ export class LoadLine {
         }
         const ahead = waiting++;
         const reason =
-          pressure === "warning" || pressure === "critical"
+          memory && pressureBlocksAdmission(memory)
             ? "pressure"
             : unavailable === null
               ? "unavailable"
@@ -623,11 +623,7 @@ export class LoadLine {
     const current = this.observation();
     if (!current) return null;
     const { value: observation, ageMs } = current;
-    if (
-      observation.memory.memoryPressure === "warning" ||
-      observation.memory.memoryPressure === "critical"
-    )
-      return null;
+    if (pressureBlocksAdmission(observation.memory)) return null;
     return resourceCapacity({
       status: "fresh",
       observation,

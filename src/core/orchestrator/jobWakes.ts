@@ -6,7 +6,6 @@
  * kind's words, are in `wakes.ts`.
  */
 
-import type { LoadRun } from "@shared/load";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { capWithOverflow } from "../overflow";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
@@ -21,7 +20,7 @@ export type JobFacts =
       /** The job's command, already capped for a wake. */
       command: string;
       runMs: number;
-      lineState?: LoadRun["state"];
+      lineState?: "waiting" | "running";
     }
   | {
       /**
@@ -53,7 +52,7 @@ export type JobFacts =
        * The task's oldest background job, still running when the wait ended
        * (INF-1244): its command, already capped, and how long it has run.
        */
-      job?: { command: string; runMs: number; lineState?: LoadRun["state"] };
+      job?: { command: string; runMs: number };
     }
   | {
       /**
@@ -66,7 +65,6 @@ export type JobFacts =
       runMs: number;
       /** How long a job counts as the task moving (`JOB_BOUND_MS`). */
       boundMs: number;
-      lineState?: LoadRun["state"];
     }
   | {
       /** A background job finished (R2): its owner's next wake or turn. */
@@ -83,12 +81,8 @@ export type JobFacts =
       interrupted?: "quit" | "crash" | "client";
     };
 
-export type RunningJob = {
-  jobId: string;
-  command: string;
-  startedAt: number;
-  lineState?: LoadRun["state"];
-};
+export type RunningJob = { jobId: string; command: string; startedAt: number };
+export type BoundJob = RunningJob & { lineState?: "waiting" | "running" };
 
 /**
  * The steer a timed wait on an active task ends with (the sweep's active
@@ -110,7 +104,6 @@ export function timedWaitOver(
             job: {
               command: capWithOverflow(job.command, "timed-wait-command"),
               runMs: now - job.startedAt,
-              ...(job.lineState ? { lineState: job.lineState } : {}),
             },
           }
         : {}),
@@ -119,8 +112,8 @@ export function timedWaitOver(
 }
 
 /** The name the job bound's wake goes out once for: the job. */
-export function jobBoundOnce(job: Pick<RunningJob, "jobId" | "startedAt" | "lineState">): string {
-  // A remote sample supplies an elapsed age, not a stable timestamp on this clock.
+export function jobBoundOnce(job: Pick<BoundJob, "jobId" | "startedAt" | "lineState">): string {
+  // A remote sample supplies elapsed age, not a stable timestamp on this clock.
   return job.lineState ? `job-bound:${job.jobId}` : `job-bound:${job.jobId}:${job.startedAt}`;
 }
 
@@ -201,36 +194,28 @@ export function unnamedBackgroundWork(computer?: string): string {
   return computer ? `background work on ${computer}` : "background work in the Claude client";
 }
 
-function jobWords(job: { command: string; runMs: number; lineState?: LoadRun["state"] }): string {
-  if (job.lineState)
-    return `${job.command} is ${job.lineState === "waiting" ? "still waiting" : "running"} after ${formatDurationShort(job.runMs)} in its line.`;
+function jobWords(job: { command: string; runMs: number }): string {
   return `background job is still running after ${formatDurationShort(job.runMs)}: "${job.command}".`;
 }
 
 /** The check-back ask's once-name: one ask per job (INF-1244). */
-export function checkBackAskOnce(
-  job: Pick<RunningJob, "jobId" | "startedAt" | "lineState">,
-): string {
-  return job.lineState
-    ? `check-back-ask:${job.jobId}`
-    : `check-back-ask:${job.jobId}:${job.startedAt}`;
+export function checkBackAskOnce(job: { jobId: string; startedAt: number }): string {
+  return `check-back-ask:${job.jobId}:${job.startedAt}`;
 }
 
 /** The one ask for a check-back time while a job runs (INF-1244). */
-export function checkBackAsk(job: RunningJob, now: number, boundMs: number): TypedWake {
+export function checkBackAsk(
+  job: { jobId: string; command: string; startedAt: number },
+  now: number,
+  boundMs: number,
+): TypedWake {
   return {
-    facts: {
-      kind: "check-back-ask",
-      command: job.command,
-      runMs: now - job.startedAt,
-      boundMs,
-      ...(job.lineState ? { lineState: job.lineState } : {}),
-    },
+    facts: { kind: "check-back-ask", command: job.command, runMs: now - job.startedAt, boundMs },
     once: checkBackAskOnce(job),
   };
 }
 
-export function jobBoundWake(task: WakeTask, job: RunningJob, now: number): TypedWake {
+export function jobBoundWake(task: WakeTask, job: BoundJob, now: number): TypedWake {
   return {
     facts: {
       kind: "job-bound",
@@ -272,7 +257,7 @@ function formatJobDuration(ms: number): string {
 export const JOB_WORDS: KindWords<JobFacts> = {
   "job-bound": (facts) =>
     facts.lineState
-      ? `[fm-op] Task ${facts.task.id} "${facts.task.title}": ${jobWords(facts)} It no longer counts as the task moving, so the idle ladder now watches the task. Nothing stopped the run.`
+      ? `[fm-op] Task ${facts.task.id} "${facts.task.title}": ${facts.command} is ${facts.lineState === "waiting" ? "still waiting" : "running"} after ${formatDurationShort(facts.runMs)} in its line. It no longer counts as the task moving, so the idle ladder now watches the task. Nothing stopped the run.`
       : `[fm-op] task ${facts.task.id} "${facts.task.title}" has had a background job running for ${Math.round((facts.runMs / 3_600_000) * 10) / 10} hours: "${facts.command}". It no longer counts as the task moving, so the idle ladder now watches the task; the job itself keeps running.`,
   // i18n-exempt: a wake served to the first mate, never shown to a person
   "check-back-bound": (facts) =>
@@ -280,7 +265,7 @@ export const JOB_WORDS: KindWords<JobFacts> = {
   "timed-wait-over": (facts) =>
     facts.event !== undefined
       ? `The event this task was waiting for came${facts.reason ? ` (${facts.reason})` : ""}:\n${facts.event}\nCarry on from where you stopped.`
-      : `The time this task was waiting for has come${facts.reason ? ` (${facts.reason})` : ""}.${facts.job ? ` Your ${jobWords(facts.job)} ${facts.job.lineState ? "Check the line and report again with check_back if you need another look." : "Read its output so far: if it is stuck or waiting on something that will not come, stop it and say so; if it is still making progress, report again with check_back for your next look."}` : ""} Carry on from where you stopped.`,
+      : `The time this task was waiting for has come${facts.reason ? ` (${facts.reason})` : ""}.${facts.job ? ` Your ${jobWords(facts.job)} Read its output so far: if it is stuck or waiting on something that will not come, stop it and say so; if it is still making progress, report again with check_back for your next look.` : ""} Carry on from where you stopped.`,
   "check-back-ask": (facts) =>
     `Your turn ended while your ${jobWords(facts)} Nothing tells you if it stalls until it ends or runs for ${formatDurationShort(facts.boundMs)}. Report again with check_back: how many minutes until you look at it again, and what you wait for. The app wakes you then with the job's facts. If you are not waiting on it, say so in that report.`,
   "job-exit": (facts) => renderJobExit(facts),
